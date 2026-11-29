@@ -381,3 +381,8 @@ depth store and controller, the sensitive-gate and decision-question helpers, an
 (`driveTask` takes the host's guarded `decide` port). The page-read types come from the browser
 package; the app keeps its model client and decision guard and supplies `decideGuarded` through a
 shim. Remaining in M4: nothing but the model client itself, which stays host-side by design.
+
+M5 has started: `packages/memory` owns the Cortex stores (history, bookmarks, script vault), the
+LanceDB connection, the Markdown chunker, the local hash-128 embedder and the stable script identity.
+The package is native and separate; the app adapter passes `dataPath('cortex')` and keeps the
+singleton. The optional MCP wrapper is still app-side until the tool runtime is extracted.

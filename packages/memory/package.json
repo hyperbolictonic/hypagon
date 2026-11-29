@@ -1,0 +1,31 @@
+{
+  "name": "@hyperbolictonic/hypagon-memory",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Optional Cortex/LanceDB memory for Hypagon: page history, bookmarks, script vault and local embeddings.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test test/cortex.test.ts"
+  },
+  "dependencies": {
+    "@lancedb/lancedb": "^0.40.0"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "keywords": [
+    "memory",
+    "lancedb",
+    "vector",
+    "browser"
+  ]
+}

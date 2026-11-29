@@ -2,6 +2,10 @@
 
 The Cortex subsystem transforms Mark Eleven from an ephemeral session into a persistent knowledge memory. It embeds **LanceDB** locally inside `./data/cortex/`, giving local LLM agents the ability to semantically recall any web page, research article, or bookmarked resource ever visited.
 
+The stores and connection now live in `packages/memory` (`@hyperbolictonic/hypagon-memory`); this
+folder keeps re-export shims and the app adapter that supplies `dataPath('cortex')` and the
+singleton.
+
 ---
 
 ## 🏛️ Architecture & Components

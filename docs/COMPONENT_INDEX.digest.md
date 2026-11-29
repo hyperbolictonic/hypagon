@@ -2,7 +2,7 @@
 
 <!-- generated: run `node scripts/anti-slop/generate-component-index.mjs` to regenerate -->
 
-437 modules, 1057 exports under `src/`. Full "When to use" descriptions live in [docs/COMPONENT_INDEX.md](COMPONENT_INDEX.md) — grep it by concept before creating a component, hook, or utility (see `reuse-before-create`).
+437 modules, 1026 exports under `src/`. Full "When to use" descriptions live in [docs/COMPONENT_INDEX.md](COMPONENT_INDEX.md) — grep it by concept before creating a component, hook, or utility (see `reuse-before-create`).
 
 | Module | Exports |
 |---|---|
@@ -35,15 +35,7 @@
 | `main/collaboration/service.ts` | 1: CollaborationService |
 | `main/collaboration/store.ts` | 2: CollaborationStore, CreateThreadInput |
 | `main/collaboration/surface.ts` | 3: CollaborationSurface, CollaborationNote, CollaborationSurfaceDeps |
-| `main/cortex/bookmark-store.ts` | 1: BookmarkStore |
-| `main/cortex/chunker.ts` | 3: chunkMarkdown, extractDomain, PageChunk |
-| `main/cortex/connection.ts` | 2: seedHistoryRow, CortexConnection |
 | `main/cortex/cortex-db.ts` | 2: cortex, CortexDB |
-| `main/cortex/embedder.ts` | 9: registerEmbeddingProvider, listEmbeddingProviders, setEmbeddingProvider, getEmbeddingProvider, embedText, generateEmbedding, DEFAULT_PROVIDER_ID, EMBEDDING_DIM, … (9) |
-| `main/cortex/history-store.ts` | 1: HistoryStore |
-| `main/cortex/script-identity.ts` | 2: scriptId, domainMatches |
-| `main/cortex/script-store.ts` | 1: ScriptStore |
-| `main/cortex/types.ts` | 12: tokenizeQuery, toStringArray, bookmarkSearchText, cosineSimilarity, PageHistoryRow, BookmarkRow, RecallResult, HistoryItem, … (12) |
 | `main/data-paths.ts` | 3: dataRoot, dataPath, writeJsonAtomic |
 | `main/decide/config.ts` | 4: resolveDecisionConfig, readStoredDecisionConfig, saveDecisionConfig, decisionStatus |
 | `main/decide/decision-client.ts` | 1: runDecision |
@@ -126,7 +118,15 @@
 | `main/marks/marks-surface.ts` | 2: MarksSurface, MarksSurfaceDeps |
 | `main/media/auth.ts` | 1: needsLogin |
 | `main/media/binaries.ts` | 8: bundledYtDlpPath, writableYtDlpPath, readYtDlpVersion, ensureYtDlp, isMediaBinary, MediaBinarySource, MediaBinary, MediaBinaryError |
+| `main/media/cookie-format.ts` | 1: toNetscape |
+| `main/media/cookies.ts` | 2: writeCookieFile, CookieFile |
+| `main/media/exec.ts` | 2: runYtDlpProcess, CommandResult |
+| `main/media/ffmpeg.ts` | 9: platformKey, managedFfmpegDir, ffmpegFileName, managedFfmpegPath, parseFfmpegVersion, detectFfmpeg, installManagedFfmpeg, FfmpegSource, … (9) |
+| `main/media/info-payload.ts` | 2: warningCodes, buildInfo |
+| `main/media/job-complete.ts` | 3: finishJob, completeJob, CompletionDeps |
+| `main/media/job-files.ts` | 1: listFiles |
+| `main/media/job-format.ts` | 4: buildFormatSelector, buildDownloadArgs, parseProgressLine, blankProgress |
 
-… and 246 more module(s) — grep the full index.
+… and 238 more module(s) — grep the full index.
 
 > Capped at 120 modules so it can be loaded into every session; the full index is the source of truth.

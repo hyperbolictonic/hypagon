@@ -2,7 +2,7 @@
 
 <!-- generated: run `node scripts/anti-slop/generate-component-index.mjs` to regenerate -->
 
-Inventory of shared layouts, components, hooks, services, and utilities under `src/`. 437 files, 1057 exports.
+Inventory of shared layouts, components, hooks, services, and utilities under `src/`. 437 files, 1026 exports.
 
 > Rule of use: before creating any new component, hook, or utility, check this file first (see the `reuse-before-create` skill). When you add a shared abstraction, rerun the generator and fill in the "When to use" column.
 
@@ -17,7 +17,7 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/utils/json-query.ts` | `JsonQueryParams` *(type)* | The sources `query_json_data` can read. |
 | `main/utils/json-query.ts` | `JsonQueryDeps` *(type)* | Where the query reads its raw JSON from. |
 
-## Types (767)
+## Types (743)
 
 | File | Export | When to use |
 |---|---|---|
@@ -77,30 +77,6 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/collaboration/surface.ts` | `CollaborationSurface` | The element picker and the page overlay signal channel. |
 | `main/collaboration/surface.ts` | `CollaborationNote` *(type)* | A note the page overlay posted for the collaboration store. |
 | `main/collaboration/surface.ts` | `CollaborationSurfaceDeps` *(type)* | Dependencies the collaboration surface needs from the deck and the tab. |
-| `main/cortex/chunker.ts` | `chunkMarkdown` | When to use: indexing a page into Cortex — split Markdown into overlapping chunks. |
-| `main/cortex/chunker.ts` | `extractDomain` | When to use: labelling a memory source — the hostname without `www.`, or 'unknown'. |
-| `main/cortex/chunker.ts` | `PageChunk` *(type)* | Kuang Grade Mark Eleven - Cortex Markdown Chunker |
-| `main/cortex/embedder.ts` | `registerEmbeddingProvider` | Register (or replace) a provider so it can be selected by id. |
-| `main/cortex/embedder.ts` | `listEmbeddingProviders` | Ids of every registered provider. |
-| `main/cortex/embedder.ts` | `setEmbeddingProvider` | Select the active provider by id. Throws when the id is unknown. |
-| `main/cortex/embedder.ts` | `getEmbeddingProvider` | The provider used for all new embeddings. |
-| `main/cortex/embedder.ts` | `embedText` | Embed `text` with the active provider. |
-| `main/cortex/embedder.ts` | `generateEmbedding` | When to use: legacy synchronous embeddings only — prefer `embedText` so stored vectors match |
-| `main/cortex/embedder.ts` | `DEFAULT_PROVIDER_ID` | When to use: naming the built-in `hash-128` embedding provider in settings and stored metadata. |
-| `main/cortex/embedder.ts` | `EMBEDDING_DIM` | Legacy dimension constant for the default provider (kept for compatibility). |
-| `main/cortex/embedder.ts` | `EmbeddingProvider` *(type)* | Kuang Grade Mark Eleven - Cortex Embedding Provider |
-| `main/cortex/types.ts` | `tokenizeQuery` | Split a search query into lowercase, punctuation-stripped terms. |
-| `main/cortex/types.ts` | `toStringArray` | LanceDB returns list columns as Apache Arrow `Vector`s, not JS arrays, so |
-| `main/cortex/types.ts` | `bookmarkSearchText` | The text a bookmark query is matched against (title, notes, URL, tags). |
-| `main/cortex/types.ts` | `cosineSimilarity` | Cosine similarity of two L2-normalized vectors (equal-length dot product). |
-| `main/cortex/types.ts` | `PageHistoryRow` *(type)* | When to use: a chunk of a visited page as stored in `page_history`. |
-| `main/cortex/types.ts` | `BookmarkRow` *(type)* | When to use: a saved bookmark as stored in `bookmarks`. |
-| `main/cortex/types.ts` | `RecallResult` *(type)* | When to use: one memory hit from `history.recall`. |
-| `main/cortex/types.ts` | `HistoryItem` *(type)* | When to use: one row of the chronological history list. |
-| `main/cortex/types.ts` | `UrlSuggestion` *(type)* | When to use: one URL-bar suggestion, merged from history, bookmarks and recall. |
-| `main/cortex/types.ts` | `BookmarkItem` *(type)* | When to use: a bookmark as the HUD reads it. |
-| `main/cortex/types.ts` | `ScriptRow` *(type)* | When to use: a saved script as stored in `scripts`. |
-| `main/cortex/types.ts` | `ScriptItem` *(type)* | When to use: a saved script as the HUD and the tool surface read it. |
 | `main/decide/decision-guard.ts` | `validateAnswers` | Validate one answer set. Returns the offending (question, option) pairs so the caller can |
 | `main/decide/decision-guard.ts` | `decideGuarded` | Ask, validate, eliminate, repeat. `maxAttempts` includes the first call (default 3). |
 | `main/decide/decision-guard.ts` | `DecisionGuard` *(type)* | When to use: `decideGuarded` and the decide route — the confidence floor, the allowed operations and the offered components. |
@@ -789,7 +765,7 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `shared/zoom.ts` | `ZoomSettings` *(type)* | When to use: the persisted zoom policy file. |
 | `shared/zoom.ts` | `ZoomState` *(type)* | When to use: the zoom readout, the status consumers and `browser_zoom`. |
 
-## Modules (284)
+## Modules (277)
 
 | File | Export | When to use |
 |---|---|---|
@@ -819,15 +795,8 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/collaboration/assets/overlay-body.ts` | `OVERLAY_BODY_C` | When to use: composing the overlay — the part after the exit-prefix line. |
 | `main/collaboration/assets/picker-body.ts` | `PICKER_BODY` | When to use: composing the picker script after its drawer/inset head. |
 | `main/collaboration/service.ts` | `CollaborationService` | When to use: collaboration mode and the collab tools — threads, targets and the in-page overlay. |
-| `main/cortex/bookmark-store.ts` | `BookmarkStore` | When to use: constructing `CortexDB` — the store shares the connection. |
-| `main/cortex/connection.ts` | `seedHistoryRow` | The history table's seed row: the manual page an agent can always recall. |
-| `main/cortex/connection.ts` | `CortexConnection` | When to use: constructing `CortexDB` — one connection per storage directory. |
 | `main/cortex/cortex-db.ts` | `cortex` | When to use: the app-wide Cortex handle the memory tools and services share. |
-| `main/cortex/cortex-db.ts` | `CortexDB` | When to use: the bookmarks, scripts and history stores — one connection over the Cortex data directory. |
-| `main/cortex/history-store.ts` | `HistoryStore` | When to use: constructing `CortexDB` — history reads bookmarks for suggestions. |
-| `main/cortex/script-identity.ts` | `scriptId` | When to use: saving a script — the id derived from its exact, trimmed name. |
-| `main/cortex/script-identity.ts` | `domainMatches` | When to use: `list_scripts`/recall — whether a stored domain covers the requested one. |
-| `main/cortex/script-store.ts` | `ScriptStore` | When to use: constructing `CortexDB` — the store shares the connection. |
+| `main/cortex/cortex-db.ts` | `CortexDB` | When to use: the bookmarks, scripts and history stores over the app's Cortex directory. |
 | `main/data-paths.ts` | `dataRoot` | When to use: resolving where runtime data lives — `HB_DATA_DIR`/`KUANG_DATA_DIR` or the Electron user data directory. |
 | `main/data-paths.ts` | `dataPath` | When to use: building a file path under the data root (settings, caches, logs). |
 | `main/data-paths.ts` | `writeJsonAtomic` | When to use: persisting a JSON settings/state file — mkdir, write to a temp |

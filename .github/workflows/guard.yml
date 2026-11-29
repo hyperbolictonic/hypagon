@@ -48,5 +48,7 @@ jobs:
         run: npm run typecheck:research
       - name: Agent package types
         run: npm run typecheck:agent
+      - name: Memory package types
+        run: npm run typecheck:memory
       - name: SDK tests
         run: npm run test:sdk

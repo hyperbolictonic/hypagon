@@ -34,6 +34,9 @@
       ],
       "@hyperbolictonic/hypagon-agent": [
         "./packages/agent/src/index.ts"
+      ],
+      "@hyperbolictonic/hypagon-memory": [
+        "./packages/memory/src/index.ts"
       ]
     }
   },
