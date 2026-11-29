@@ -59,19 +59,26 @@ memory can skip `hypagon-memory` and its native dependency. `hypagon-research` b
 
 ## 3. Install and import status
 
-The packages are **private `0.1.0`** while the seam settles. Two import paths exist today:
+The packages are **private `0.1.0`**. The source is the working tree; the publishable form is a
+`dist` folder with `.js` and `.d.ts` files.
 
 1. **In this repository** (the app and the SDK tests): source imports with explicit `.ts` extensions,
-   run by Node's type stripping (`node --test`, Node 22.18+). The app also has re-export shims under
-   `src/main/*`, so app call sites did not change.
-2. **In another repository, after the packaging pass:** normal package imports, for example
-   `import { Primitives } from '@hyperbolictonic/hypagon-browser'`. That requires the `dist` + `.d.ts`
-   build, `exports` maps and a publish. It is the next engineering item, not a current promise.
+   run by Node's type stripping (`node --test`, Node 22.18+). The app has re-export shims under
+   `src/main/*`, a Vite alias for the package names, and a small Node loader for the source tests.
+2. **Build locally:** `npm run build:sdk` emits `packages/<name>/dist` with declarations.
+   `npm run pack:sdk` builds all six and checks the real `npm pack --dry-run` file list.
+3. **In another repository, after a publish:** normal package imports, for example
+   `import { Primitives } from '@hyperbolictonic/hypagon-browser'`.
+
+The cross-package runtime imports are package specifiers in the built output, not relative paths
+into another package's `src`. The build rewrites them, so a consumer can install `hypagon-stealth`
+and get `hypagon-browser` as a declared dependency.
 
 Do not copy the repository's relative `.ts` imports into a consumer. The package specifiers in this
 guide are the intended published surface.
 
-> Until the first publish, treat the API as pre-1.0: pin a commit, not a range.
+> The tarballs have passed `npm pack`, `publint` and a clean consumer install. They are still private
+> and not on npm; publishing is the remaining step, and `"private": true` must be removed first.
 
 ---
 
@@ -644,11 +651,14 @@ a harvested page. The app's live suites are the reference for coverage.
 
 ## 16. What is still moving
 
-- **Packaging:** `dist` + `.d.ts`, `exports`/`files`, `npm pack`, `publint`, and the cross-package
-  runtime import strategy. Stealth currently imports browser source by relative path; that must
-  become a built dependency before publication.
-- **Versions:** all six packages are `0.1.0` and private. They will be published as
-  `@hyperbolictonic/*` only after the packaging pass and a clean consumer smoke test.
+- **Packaging is implemented.** Each package builds to `dist` with `.d.ts`, has `main`/`types` and
+  an `exports` map, and ships only `dist` + `README.md`. Cross-package imports are package
+  specifiers in the built output. `npm run pack:sdk` checks the real tarball contents.
+- **Publishing is the remaining step.** All six packages are `private: true` and unpublished. Remove
+  that flag at publish time, publish in dependency order (`browser` first), and rerun the consumer
+  smoke test against the registry versions.
+- **Versions:** all six packages are `0.1.0`. Treat the API as pre-1.0 until a consumer has used it
+  through the published package names.
 - **Electron research surfaces:** detached view, hand-off, LLM surface and settings stay app-side.
   The portable research core is already in `hypagon-research`.
 - **Model clients:** never part of the SDK. The decision model, LLM surface and embeddings provider

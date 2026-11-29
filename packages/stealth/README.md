@@ -66,6 +66,9 @@ fingerprint, the consent-wall breaker and sealed (closed shadow root) discovery
 (scan, measure, cache/rate limit, tokens). The app keeps its `WebContents` adapters
 and supplies the Shadow Walk settings and metrics counters.
 
+The publishable build is `dist` + `.d.ts`; run `npm run build:sdk` from the repository root.
+Publishing is deferred.
+
 ## Scripts
 
 ```sh

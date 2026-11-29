@@ -19,8 +19,7 @@
  * attach/detach both phases share. This module is the policy: validate, reuse or scan, filter,
  * measure, report.
  */
-import type { BrowserTarget } from '@hyperbolictonic/hypagon-browser';
-import { listFrames } from '../../../browser/src/frames/frames.ts';
+import { listFrames, type BrowserTarget } from '@hyperbolictonic/hypagon-browser';
 import { SealedScanGate } from './sealed-gate.ts';
 import { measureSealedControls } from './sealed-measure.ts';
 import { SealedScanner } from './sealed-scan.ts';

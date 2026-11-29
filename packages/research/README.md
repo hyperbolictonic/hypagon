@@ -53,6 +53,9 @@ warm origins. `relocateCitation` / `anchorHighlights` do the matching through
 Electron surfaces, settings, detached view, hand-off and citation controllers and
 imports these modules through re-export shims.
 
+The publishable build is `dist` + `.d.ts`; run `npm run build:sdk` from the repository root.
+Publishing is deferred.
+
 For a complete host guide, including the search, crawl and research ports, see
 [`docs/SDK.md`](../../docs/SDK.md).
 

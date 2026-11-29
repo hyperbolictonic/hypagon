@@ -62,6 +62,20 @@ Windows (x64), Linux (x64) and macOS (Apple Silicon) artefacts; publishing is au
 Naming: keep `artifactName` explicit so the updater and humans agree — e.g.
 `${productName}-${version}-${os}-${arch}.${ext}`.
 
+### SDK packages
+
+The app also builds the six `@hyperbolictonic/hypagon-*` packages, but they are **not** part of the
+installer artefact and they stay `private: true` until publication.
+
+```sh
+npm run build:sdk   # tsc per package -> packages/<name>/dist (js + d.ts)
+npm run pack:sdk    # build, then check the real npm pack file list
+```
+
+The build rewrites cross-package imports to package names, so a published `hypagon-stealth` depends
+on `hypagon-browser` instead of reaching into its `src`. `npm pack` and `publint` are the packaging
+gates; the host guide is [`SDK.md`](./SDK.md).
+
 ---
 
 ## 3. CI: build matrix

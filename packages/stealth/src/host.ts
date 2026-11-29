@@ -6,10 +6,13 @@
  * the pointer/keyboard driver and sealed discovery, and the caller supplies only
  * the target (and any optional policy ports).
  */
-import type { BrowserHostOptions, BrowserInputPort } from '../../browser/src/host.ts';
-import { createBrowserHost } from '../../browser/src/host.ts';
-import type { PrimitivesHost } from '../../browser/src/primitives/contracts.ts';
-import { Primitives } from '../../browser/src/primitives/primitives.ts';
+import {
+  createBrowserHost,
+  Primitives,
+  type BrowserHostOptions,
+  type BrowserInputPort,
+  type PrimitivesHost,
+} from '@hyperbolictonic/hypagon-browser';
 import { HumanizedInput } from './input/driver.ts';
 import type { ClipboardPort, InputMetrics, InputTelemetryReporter, NativeInputPort } from './input/context.ts';
 import { DEFAULT_INPUT_PROFILE, type InputProfile } from './input/profile.ts';

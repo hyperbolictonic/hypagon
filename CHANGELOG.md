@@ -16,6 +16,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > therefore reports `1.4.2` in `/health`. This is a deliberate, temporary deviation from strict semver; each
 > increment still gets its own Added/Fixed/Changed section here.
 
+## [Unreleased]
+
+### Changed
+
+- **The six SDK packages now build and pack.** `npm run build:sdk` emits `packages/<name>/dist` with
+  `.js` and `.d.ts`; `npm run pack:sdk` also checks the real `npm pack` file list. Cross-package
+  imports are package specifiers in the built output, so `hypagon-stealth` depends on
+  `hypagon-browser` instead of reaching into its `src`.
+- The app resolves the package names through Vite aliases and the source tests through a small Node
+  loader. No app behaviour changes.
+- All six tarballs pass `publint` and a clean consumer install. The packages are still
+  `private: true`; publication is the remaining step.
+
 ## [2.5.0] - 2026-11-29
 
 ### Added

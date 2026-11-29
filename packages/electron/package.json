@@ -6,15 +6,20 @@
   "description": "The Electron adapter for the Hypagon browser SDK.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
   },
   "files": [
-    "src",
+    "dist",
     "README.md"
   ],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test test/target.test.ts"
+    "test": "node --test test/target.test.ts",
+    "build": "node ../../scripts/build-sdk.mjs electron"
   },
   "peerDependencies": {
     "electron": ">=30"
@@ -32,5 +37,23 @@
     "automation",
     "electron",
     "cdp"
-  ]
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyperbolictonic/hypagon.git",
+    "directory": "packages/electron"
+  },
+  "homepage": "https://github.com/hyperbolictonic/hypagon#readme",
+  "bugs": {
+    "url": "https://github.com/hyperbolictonic/hypagon/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@hyperbolictonic/hypagon-browser": "0.1.0"
+  }
 }

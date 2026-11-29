@@ -6,15 +6,20 @@
   "description": "Portable agent layer for Hypagon: the JEV read funnel, depth store, sensitive-gate policy and decision helpers.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
   },
   "files": [
-    "src",
+    "dist",
     "README.md"
   ],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test test/jev.test.ts test/decide.test.ts test/drive.test.ts"
+    "test": "node --test test/jev.test.ts test/decide.test.ts test/drive.test.ts",
+    "build": "node ../../scripts/build-sdk.mjs agent"
   },
   "dependencies": {
     "@hyperbolictonic/hypagon-browser": "0.1.0"
@@ -27,5 +32,20 @@
     "jev",
     "decision",
     "browser"
-  ]
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyperbolictonic/hypagon.git",
+    "directory": "packages/agent"
+  },
+  "homepage": "https://github.com/hyperbolictonic/hypagon#readme",
+  "bugs": {
+    "url": "https://github.com/hyperbolictonic/hypagon/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

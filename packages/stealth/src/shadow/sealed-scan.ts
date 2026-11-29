@@ -11,8 +11,13 @@
  * throwing when a frame cannot be read, and releases every domain and session in
  * `release()`.
  */
-import type { BrowserTarget, CdpEvent, FrameInfo } from '@hyperbolictonic/hypagon-browser';
-import { normalizeSurface, type ComponentSurface } from '../../../browser/src/shadow-walk/component-signature.ts';
+import {
+  normalizeSurface,
+  type BrowserTarget,
+  type CdpEvent,
+  type ComponentSurface,
+  type FrameInfo,
+} from '@hyperbolictonic/hypagon-browser';
 import { axProperty, cdpSend } from './cdp.ts';
 import { attachOopifSessions, detachOopifSessions, sessionOf, type SealedSend } from './sealed-cdp.ts';
 import { clearSealedTokens } from './sealed-targets.ts';

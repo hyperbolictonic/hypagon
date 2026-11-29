@@ -40,8 +40,8 @@ For a complete host guide, including a `WebContentsView` example, see
 
 ## Status
 
-`0.1.0`, private. `electron` is an optional peer dependency, so a headless host
-never installs it.
+`0.1.0`, private. The publishable build is `dist` + `.d.ts`; run `npm run build:sdk` from the
+repository root. Publishing is deferred.
 
 ## Scripts
 

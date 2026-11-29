@@ -23,6 +23,9 @@ nothing here reads app settings.
 `0.1.0`, private. Extracted from the Hypagon Gateway app; the app adapter passes
 `dataPath('cortex')` and keeps the app-wide singleton.
 
+The publishable build is `dist` + `.d.ts`; run `npm run build:sdk` from the repository root.
+Publishing is deferred.
+
 For a complete host guide, including the storage directory rule and the embedding provider, see
 [`docs/SDK.md`](../../docs/SDK.md).
 

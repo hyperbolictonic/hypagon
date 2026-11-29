@@ -406,7 +406,7 @@ generated MCP catalog over an HTTP facade.
 
 ### Current status (2026-11-29)
 
-The extraction and live verification are complete. What remains is packaging and publication.
+The extraction, live verification and packaging are complete. What remains is publication.
 
 | Item | State |
 | --- | --- |
@@ -419,7 +419,7 @@ The extraction and live verification are complete. What remains is packaging and
 | Typechecks | root + all six packages clean |
 | Live suites | browser/stealth, research, JEV, Cortex, Shadow Walk and component signatures pass |
 | Anti-slop, no-local-paths, MCP contract | green |
-| Packaging (`dist` + `.d.ts`, exports, `npm pack`, `publint`) | pending |
-| Publish to `@hyperbolictonic/*` | deferred until packaging and a consumer smoke test pass |
+| Packaging (`dist` + `.d.ts`, exports, `npm pack`, `publint`) | complete; all six tarballs pass a clean consumer install |
+| Publish to `@hyperbolictonic/*` | deferred; packages are still `private: true` |
 
 The host guide for another product is [`docs/SDK.md`](./SDK.md).

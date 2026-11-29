@@ -36,6 +36,9 @@ exhausted candidates, a failed action, a missing typed value or the step cap.
 guard, and supplies `decideGuarded` to `driveTask` through a shim; the JEV controller and the drive
 loop are portable.
 
+The publishable build is `dist` + `.d.ts`; run `npm run build:sdk` from the repository root.
+Publishing is deferred.
+
 For a complete host guide, including the JEV wiring and the `driveTask` decision port, see
 [`docs/SDK.md`](../../docs/SDK.md).
 

@@ -10,9 +10,7 @@
  * navigation (the backend node is gone). They are capabilities for one scan, not durable ids.
  */
 import crypto from 'node:crypto';
-import type { BrowserTarget } from '@hyperbolictonic/hypagon-browser';
-import { listFrames } from '../../../browser/src/frames/frames.ts';
-import { discoverFrames } from '../../../browser/src/frames/frame-tree.ts';
+import { discoverFrames, listFrames, type BrowserTarget } from '@hyperbolictonic/hypagon-browser';
 import { contentRect } from './cdp.ts';
 import { sealedMetric } from './metrics.ts';
 

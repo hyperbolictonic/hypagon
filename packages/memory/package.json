@@ -6,15 +6,20 @@
   "description": "Optional Cortex/LanceDB memory for Hypagon: page history, bookmarks, script vault and local embeddings.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
   },
   "files": [
-    "src",
+    "dist",
     "README.md"
   ],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test test/cortex.test.ts"
+    "test": "node --test test/cortex.test.ts",
+    "build": "node ../../scripts/build-sdk.mjs memory"
   },
   "dependencies": {
     "@lancedb/lancedb": "^0.40.0"
@@ -27,5 +32,20 @@
     "lancedb",
     "vector",
     "browser"
-  ]
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyperbolictonic/hypagon.git",
+    "directory": "packages/memory"
+  },
+  "homepage": "https://github.com/hyperbolictonic/hypagon#readme",
+  "bugs": {
+    "url": "https://github.com/hyperbolictonic/hypagon/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

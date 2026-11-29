@@ -91,8 +91,20 @@ adapter, see [`docs/SDK.md`](../../docs/SDK.md).
 
 ## Status
 
-`0.1.0`, private. The source is exported directly as TypeScript while the seam
-settles; bundling and publishing follow the first full milestone.
+`0.1.0`, private. The package builds to `dist` with `.d.ts` declarations; publishing is deferred
+until the remaining release checks pass.
+
+## Build
+
+From the repository root:
+
+```sh
+npm run build:sdk   # all six packages -> packages/<name>/dist
+npm run pack:sdk    # build, then verify the real npm pack file list
+```
+
+Cross-package imports are rewritten to package names in the built output, so a published
+`hypagon-stealth` depends on `hypagon-browser` instead of reaching into its `src`.
 
 ## Scripts
 

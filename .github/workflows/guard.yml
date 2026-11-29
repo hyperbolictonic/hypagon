@@ -52,3 +52,5 @@ jobs:
         run: npm run typecheck:memory
       - name: SDK tests
         run: npm run test:sdk
+      - name: SDK package build and pack check
+        run: npm run pack:sdk

@@ -1,0 +1,20 @@
+/**
+ * Resolve the unpublished SDK package names to their source entry points.
+ *
+ * The packages are private, and the repository has no workspace links, so a
+ * plain `node --test` cannot resolve `@hyperbolictonic/hypagon-*`. The published
+ * build uses the real packages; this hook only keeps the source tests and the
+ * app's Vite aliases on the same source.
+ */
+const PACKAGES = new Set(['browser', 'electron', 'stealth', 'research', 'agent', 'memory']);
+
+export async function resolve(specifier, context, nextResolve) {
+  const match = /^@hyperbolictonic\/hypagon-([a-z-]+)$/.exec(specifier);
+  if (match && PACKAGES.has(match[1])) {
+    return {
+      url: new URL(`../packages/${match[1]}/src/index.ts`, import.meta.url).href,
+      shortCircuit: true,
+    };
+  }
+  return nextResolve(specifier, context);
+}

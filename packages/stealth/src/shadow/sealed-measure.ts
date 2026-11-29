@@ -10,8 +10,7 @@
  * OOPIF geometry: a cross-process frame measures against its own root viewport,
  * so the root frame's top-level rect is added. Nested OOPIFs compose the same way.
  */
-import type { BrowserTarget, FrameInfo } from '@hyperbolictonic/hypagon-browser';
-import { layoutViewport } from '../../../browser/src/frames/layout-viewport.ts';
+import { layoutViewport, type BrowserTarget, type FrameInfo } from '@hyperbolictonic/hypagon-browser';
 import { cdpSend, contentRect, type ContentRect } from './cdp.ts';
 import { attachOopifSessions, detachOopifSessions, sessionOf } from './sealed-cdp.ts';
 import { issueSealedToken } from './sealed-targets.ts';

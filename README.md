@@ -92,8 +92,9 @@ const page = await primitives.observe({ as: 'markdown' });
 await primitives.act({ markId: 3, action: 'click' });
 ```
 
-The packages are `0.1.0`, **private**, and not on npm yet; publishing is deferred until the packaging
-pass and a clean consumer smoke test. The full host guide, including an Electron `WebContentsView`
+The packages are `0.1.0`, **private**, and not on npm yet. They build to `dist` with declarations,
+pass `npm pack`/`publint` and a clean consumer install; publishing is the remaining step. Run
+`npm run build:sdk` to build all six. The full host guide, including an Electron `WebContentsView`
 example and a CDP/Playwright adapter, is in [`docs/SDK.md`](./docs/SDK.md).
 
 <a id="sec-a-punk-ethos-diy-alternative-to-browser-use-play" name="sec-a-punk-ethos-diy-alternative-to-browser-use-play"></a>
