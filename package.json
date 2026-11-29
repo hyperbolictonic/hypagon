@@ -102,7 +102,7 @@
     "fetch:media": "node scripts/fetch-media.mjs",
     "test:media": "node --test scripts/test-media-unit.mjs",
     "test:media:mcp": "node scripts/test-media-mcp.mjs",
-    "anti-slop:check": "node scripts/anti-slop/check-modularity.mjs && node scripts/anti-slop/check-imports.mjs && node scripts/anti-slop/check-docs.mjs && node scripts/anti-slop/check-duplicates.mjs && node scripts/anti-slop/check-encoding.mjs && node scripts/anti-slop/check-class-literals.mjs",
+    "anti-slop:check": "node scripts/anti-slop/check-modularity.mjs && node scripts/anti-slop/check-imports.mjs && node scripts/anti-slop/check-docs.mjs && node scripts/anti-slop/check-duplicates.mjs && node scripts/anti-slop/check-encoding.mjs && node scripts/anti-slop/check-class-literals.mjs && node scripts/anti-slop/check-surfaces.mjs",
     "anti-slop:index": "node scripts/anti-slop/generate-component-index.mjs",
     "anti-slop:dupes": "node scripts/anti-slop/check-duplicates.mjs",
     "anti-slop:review": "node scripts/anti-slop/review-scope.mjs",
@@ -111,7 +111,11 @@
     "typecheck:agent": "tsc -p packages/agent/tsconfig.json",
     "typecheck:memory": "tsc -p packages/memory/tsconfig.json",
     "build:sdk": "node scripts/build-sdk.mjs",
-    "pack:sdk": "npm run build:sdk && node scripts/verify-sdk-packages.mjs"
+    "pack:sdk": "npm run build:sdk && node scripts/verify-sdk-packages.mjs",
+    "anti-slop:surfaces": "node scripts/anti-slop/check-surfaces.mjs",
+    "anti-slop:find-surface": "node scripts/anti-slop/check-surfaces.mjs --find",
+    "anti-slop:reuse": "node scripts/anti-slop/find-reuse.mjs",
+    "anti-slop:reuse:scope": "node scripts/anti-slop/reuse-scope.mjs"
   },
   "keywords": [
     "mcp",
