@@ -10,7 +10,7 @@
 > — **Dade Murphy (AKA Crash Override)**, Circa 1995
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-2.3.3-22d3ee" />
+  <img alt="version" src="https://img.shields.io/badge/version-2.4.0-22d3ee" />
   <img alt="tools" src="https://img.shields.io/badge/MCP%20tools-16%20%2B2%20optional-a3e635" />
   <img alt="resources" src="https://img.shields.io/badge/MCP%20resources-7-f472b6" />
   <img alt="license" src="https://img.shields.io/badge/license-MIT-blue" />
@@ -26,7 +26,7 @@
 - **Memory & data** — [Cortex](#sec-lancedb-persistent-cortex-semantic-recall) · [Downloads](#sec-download-manager-cortex-harvester) · [Media download integration](#sec-media-download-integration) · [Session vault](#sec-session-cookie-jar-vault) · [Script vault](#sec-script-vault-lancedb-semantic-macro-engine) · [Timelapse recorder](#sec-timelapse-recorder)
 - **Inspection** — [Network & API streams](#sec-live-network-api-stream-interceptor) · [WebSocket & SSE](#sec-real-time-websocket-sse-interceptor)
 - **Operating it** — [System tray](#sec-system-tray-background-minimization-out-of-the-w) · [MCP tools (16 advertised · +2 decision · +3 JEV)](#sec-standardized-semantic-mcp-tools-63-advertised) · [Agent skills](#sec-agent-skills) · [REST wrappers](#sec-rest-wrappers-hb-rest)
-- **Building on it** — [Architecture lowdown](./docs/CODEBASE.md) · [Codebase & docs](#sec-codebase-directory-structure-documentation) · [Quickstart](#sec-quickstart) · [Testing](#sec-testing) · [OKF knowledge](#sec-documentation-knowledge-okf)
+- **Building on it** — [Hypagon SDK](#sec-build-with-the-hypagon-sdk) · [Architecture lowdown](./docs/CODEBASE.md) · [Codebase & docs](#sec-codebase-directory-structure-documentation) · [Quickstart](#sec-quickstart) · [Testing](#sec-testing) · [OKF knowledge](#sec-documentation-knowledge-okf)
 - **Optional decision layer** — [`decide` / `drive` design notes](./docs/DECISION_MODELS.md) · [Control layer: targeting, consent, human takeover](./docs/CONTROL_LAYER.md) · [Shadow DOM & iframes: what Hypagon Gateway can see and click](./docs/SHADOW_DOM_AND_FRAMES.md) · [Shadow Walk: sealed-content plan](./docs/SHADOW_WALK.md) · [Field notes from dogfooding](./docs/FIELD_NOTES_2026-10-20_SIGNUP.md) · [Changelog](./CHANGELOG.md)
 - **Release notes** — [What shipped](#sec-release-notes) · [All releases](./CHANGELOG.md)
 - **Lore** — [Neuromancer inspiration](#sec-neuromancer-inspiration-cyberpunk-canon)
@@ -65,6 +65,36 @@ where you already run it — local or remote — and Hypagon Gateway supplies th
 > **RESEARCH PURPOSES ONLY**: This software is provided strictly for educational, testing, and local AI agent research purposes. It is **not intended for malicious use**, automated credential stuffing, unauthorized exploitation, or violating third-party websites' Terms of Service. Users are responsible for complying with all applicable laws and terms.
 
 **Installers:** grab them from [Releases](https://github.com/hyperbolictonic/hypagon/releases) — Windows `Setup`/`Portable`/`zip`, macOS `dmg`/`zip` (x64 + arm64), Linux `AppImage`/`deb`/`tar.gz`. macOS is **unsigned** for now: right-click → **Open** (or `xattr -dr com.apple.quarantine "/Applications/Hypagon Gateway.app"`). Built by GitHub Actions; see [`docs/BUILDING.md`](./docs/BUILDING.md).
+
+<a id="sec-build-with-the-hypagon-sdk" name="sec-build-with-the-hypagon-sdk"></a>
+
+## 🧱 Build with the Hypagon SDK
+
+Hypagon Gateway is also the first host of a portable SDK. The core packages do not open a window, and
+only `hypagon-electron` imports Electron (types only). Your app supplies one page driver
+(`BrowserTarget`), and the SDK supplies the page model, humanised input, research loop, agent helpers
+and optional local memory.
+
+| Package | What it gives you |
+| --- | --- |
+| `@hyperbolictonic/hypagon-browser` | `BrowserTarget`, `Primitives`, marks, harvesting, frames, network |
+| `@hyperbolictonic/hypagon-electron` | `ElectronTarget` over a `WebContents` |
+| `@hyperbolictonic/hypagon-stealth` | humanised pointer/keyboard, sealed shadow roots, consent shield |
+| `@hyperbolictonic/hypagon-research` | search, crawl, research escalation, citation anchors |
+| `@hyperbolictonic/hypagon-agent` | JEV, sensitive gate, decision helpers, `driveTask` |
+| `@hyperbolictonic/hypagon-memory` | LanceDB history, bookmarks and script vault (native, optional) |
+
+```ts
+import { createHumanizedBrowserTools } from '@hyperbolictonic/hypagon-stealth';
+
+const { primitives } = createHumanizedBrowserTools({ target });
+const page = await primitives.observe({ as: 'markdown' });
+await primitives.act({ markId: 3, action: 'click' });
+```
+
+The packages are `0.1.0`, **private**, and not on npm yet; publishing is deferred until the packaging
+pass and a clean consumer smoke test. The full host guide, including an Electron `WebContentsView`
+example and a CDP/Playwright adapter, is in [`docs/SDK.md`](./docs/SDK.md).
 
 <a id="sec-a-punk-ethos-diy-alternative-to-browser-use-play" name="sec-a-punk-ethos-diy-alternative-to-browser-use-play"></a>
 

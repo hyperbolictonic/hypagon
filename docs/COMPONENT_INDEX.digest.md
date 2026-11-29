@@ -2,7 +2,7 @@
 
 <!-- generated: run `node scripts/anti-slop/generate-component-index.mjs` to regenerate -->
 
-439 modules, 1278 exports under `src/`. Full "When to use" descriptions live in [docs/COMPONENT_INDEX.md](COMPONENT_INDEX.md) — grep it by concept before creating a component, hook, or utility (see `reuse-before-create`).
+437 modules, 1026 exports under `src/`. Full "When to use" descriptions live in [docs/COMPONENT_INDEX.md](COMPONENT_INDEX.md) — grep it by concept before creating a component, hook, or utility (see `reuse-before-create`).
 
 | Module | Exports |
 |---|---|
@@ -13,12 +13,8 @@
 | `main/boot/window-boot.ts` | 3: WindowBootSurface, DownloadNotice, WindowBootDeps |
 | `main/brand-icon.ts` | 2: brandIconPath, brandIcon |
 | `main/browser-chassis.ts` | 1: BrowserChassis |
-| `main/browser/frame-eval.ts` | 3: evaluateInFrames, FrameEvalOptions, FrameEvalResult |
-| `main/browser/frame-marks.ts` | 3: clearFrameMarks, registerFrameMarks, resolveFrameMark |
-| `main/browser/frame-tree.ts` | 3: discoverFrames, FrameHandle, FrameContext |
+| `main/browser/electron-targets.ts` | 1: electronTargetFor |
 | `main/browser/frames-inventory.ts` | 5: inventoryFrames, FrameInventoryResult, FramesInventoryDeps, FrameShot, FramesInventoryOptions |
-| `main/browser/frames.ts` | 3: listFrames, FrameRect, FrameInfo |
-| `main/browser/layout-viewport.ts` | 2: layoutViewport, ViewportRect |
 | `main/browser/page-script-surface.ts` | 2: PageScriptSurface, PageScriptSurfaceDeps |
 | `main/browser/stealth.ts` | 3: stealthHeaders, applyHostProfile, applyStealthHeaders |
 | `main/capabilities.ts` | 1: BRIDGE_CAPABILITIES |
@@ -39,24 +35,14 @@
 | `main/collaboration/service.ts` | 1: CollaborationService |
 | `main/collaboration/store.ts` | 2: CollaborationStore, CreateThreadInput |
 | `main/collaboration/surface.ts` | 3: CollaborationSurface, CollaborationNote, CollaborationSurfaceDeps |
-| `main/cortex/bookmark-store.ts` | 1: BookmarkStore |
-| `main/cortex/chunker.ts` | 3: chunkMarkdown, extractDomain, PageChunk |
-| `main/cortex/connection.ts` | 2: seedHistoryRow, CortexConnection |
 | `main/cortex/cortex-db.ts` | 2: cortex, CortexDB |
-| `main/cortex/embedder.ts` | 9: registerEmbeddingProvider, listEmbeddingProviders, setEmbeddingProvider, getEmbeddingProvider, embedText, generateEmbedding, DEFAULT_PROVIDER_ID, EMBEDDING_DIM, … (9) |
-| `main/cortex/history-store.ts` | 1: HistoryStore |
-| `main/cortex/script-store.ts` | 1: ScriptStore |
-| `main/cortex/types.ts` | 12: tokenizeQuery, toStringArray, bookmarkSearchText, cosineSimilarity, PageHistoryRow, BookmarkRow, RecallResult, HistoryItem, … (12) |
-| `main/crawl/crawler.ts` | 9: normalizeUrl, matchesAnyPattern, linksFromMarkdown, Crawler, HumanAssistInfo, CrawlOptions, CrawlPage, CrawlOutcome, … (9) |
 | `main/data-paths.ts` | 3: dataRoot, dataPath, writeJsonAtomic |
 | `main/decide/config.ts` | 4: resolveDecisionConfig, readStoredDecisionConfig, saveDecisionConfig, decisionStatus |
 | `main/decide/decision-client.ts` | 1: runDecision |
 | `main/decide/decision-guard.ts` | 5: validateAnswers, decideGuarded, DecisionGuard, GuardRejection, GuardedDecision |
-| `main/decide/decision-questions.ts` | 2: summarizeQuestions, DecisionQuestionSummary |
 | `main/decide/decision-surface.ts` | 2: DecisionSurface, DecisionSurfaceDeps |
 | `main/decide/events.ts` | 2: onDecision, emitDecisionEvent |
 | `main/decide/local.ts` | 1: runLocalOnnx |
-| `main/decide/sensitive-gate.ts` | 3: detectSensitiveGate, SensitiveGate, GateDetection |
 | `main/decide/transport.ts` | 1: runTypesafe |
 | `main/decide/types.ts` | 6: DecisionProtocol, DecisionConfig, DecisionCall, DecisionFailureCode, DecisionResult, DecisionEvent |
 | `main/deck/bounds.ts` | 15: pageInsetOf, panelBounds, orbDragBounds, nearestEdge, PAGE_SCROLLBAR_GUTTER, PANEL_WIDTH, DECK_ORB_SIZE, DECK_ORB_VIEW, … (15) |
@@ -71,11 +57,9 @@
 | `main/diagnostics/main-log.ts` | 2: mainLogFile, logMainEvent |
 | `main/downloads/download-manager.ts` | 2: DownloadManager, DownloadRecord |
 | `main/downloads/download-surface.ts` | 2: DownloadSurface, DownloadSurfaceDeps |
-| `main/drive/driver.ts` | 5: driveTask, DriveStatus, DriveStep, DriveResult, DriveOptions |
+| `main/drive/driver.ts` | 1: driveTask |
 | `main/harvest/harvest-surface.ts` | 2: HarvestSurface, HarvestSurfaceDeps |
 | `main/harvest/screenshots.ts` | 3: ScreenshotStore, ScreenshotStoreDeps, ScreenshotPayload |
-| `main/harvester/dom-serializer.ts` | 3: captureComposedDom, COMPOSE_DOM_SCRIPT, ComposedDom |
-| `main/harvester/markdown.ts` | 2: ConstructHarvester, HarvestStats |
 | `main/hil/hil-banner.ts` | 4: hilBannerScript, hilBannerRemovalScript, HilPageBanner, HilPageBannerDeps |
 | `main/hil/hil-ipc.ts` | 2: registerHilIpc, HilIpcTarget |
 | `main/hil/hil-manager.ts` | 2: HilManager, HilManagerOptions |
@@ -113,7 +97,6 @@
 | `main/http/workspace-routes.ts` | 1: handleWorkspaceRoutes |
 | `main/http/wrap-routes.ts` | 3: handleWrapRoutes, WrapBridge, WrapRouteContext |
 | `main/input-actions.ts` | 3: InputActionsController, InputActionsStatus, InputActionsDeps |
-| `main/input/human-activity.ts` | 6: shouldCountAsHuman, humanListenerScript, SYNTHETIC_GRACE_MS, HUMAN_CONSOLE_PREFIX, HumanActivityMonitor, HumanActivity |
 | `main/input/human-control.ts` | 2: HumanControlSurface, HumanControlDeps |
 | `main/input/input-surface.ts` | 2: InputSurface, InputSurfaceDeps |
 | `main/ipc/collaboration-ipc.ts` | 2: registerCollaborationIpc, CollaborationIpcDeps |
@@ -125,8 +108,25 @@
 | `main/ipc/settings-ipc.ts` | 3: registerSettingsIpc, JevPayload, SettingsIpcDeps |
 | `main/ipc/web-state-ipc.ts` | 1: registerWebStateIpc |
 | `main/ipc/wrap-ipc.ts` | 2: registerWrapIpc, WrapIpcDeps |
-| `main/jev/controller.ts` | 2: JevController, JevControllerDeps |
+| `main/llm/alternates.ts` | 1: readAlternates |
+| `main/llm/llm-surface.ts` | 1: LlmSurface |
+| `main/llm/probe-transport.ts` | 3: ProbeTransport, ProbeResponse, ProbeTransportDeps |
+| `main/llm/read-surface.ts` | 2: ReadSurface, ReadSurfaceDeps |
+| `main/llm/surface-probe.ts` | 2: SurfaceProbe, SurfaceProbeDeps |
+| `main/llm/surface-types.ts` | 18: coded, TEXT_ACCEPT, NEGOTIATE_ACCEPT, MARKDOWN_LINK_RE, TEXT_LINK_RE, DEFAULT_READ_CHARS, MAX_READ_CHARS, LlmSurfaceKind, … (18) |
+| `main/llm/surface-url.ts` | 4: isPageUrl, kindScope, resolveSurfaceUrl, normalizeUrl |
+| `main/marks/marks-surface.ts` | 2: MarksSurface, MarksSurfaceDeps |
+| `main/media/auth.ts` | 1: needsLogin |
+| `main/media/binaries.ts` | 8: bundledYtDlpPath, writableYtDlpPath, readYtDlpVersion, ensureYtDlp, isMediaBinary, MediaBinarySource, MediaBinary, MediaBinaryError |
+| `main/media/cookie-format.ts` | 1: toNetscape |
+| `main/media/cookies.ts` | 2: writeCookieFile, CookieFile |
+| `main/media/exec.ts` | 2: runYtDlpProcess, CommandResult |
+| `main/media/ffmpeg.ts` | 9: platformKey, managedFfmpegDir, ffmpegFileName, managedFfmpegPath, parseFfmpegVersion, detectFfmpeg, installManagedFfmpeg, FfmpegSource, … (9) |
+| `main/media/info-payload.ts` | 2: warningCodes, buildInfo |
+| `main/media/job-complete.ts` | 3: finishJob, completeJob, CompletionDeps |
+| `main/media/job-files.ts` | 1: listFiles |
+| `main/media/job-format.ts` | 4: buildFormatSelector, buildDownloadArgs, parseProgressLine, blankProgress |
 
-… and 314 more module(s) — grep the full index.
+… and 238 more module(s) — grep the full index.
 
 > Capped at 120 modules so it can be loaded into every session; the full index is the source of truth.

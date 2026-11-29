@@ -2,16 +2,9 @@
 
 <!-- generated: run `node scripts/anti-slop/generate-component-index.mjs` to regenerate -->
 
-Inventory of shared layouts, components, hooks, services, and utilities under `src/`. 439 files, 1278 exports.
+Inventory of shared layouts, components, hooks, services, and utilities under `src/`. 437 files, 1026 exports.
 
 > Rule of use: before creating any new component, hook, or utility, check this file first (see the `reuse-before-create` skill). When you add a shared abstraction, rerun the generator and fill in the "When to use" column.
-
-## Layouts (2)
-
-| File | Export | When to use |
-|---|---|---|
-| `main/browser/layout-viewport.ts` | `layoutViewport` | When to use: reading `Page.getLayoutMetrics` for the top-level viewport size. |
-| `main/browser/layout-viewport.ts` | `ViewportRect` *(type)* | A viewport rect in CSS pixels, origin at the top-left of the page. |
 
 ## Utils (6)
 
@@ -24,7 +17,7 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/utils/json-query.ts` | `JsonQueryParams` *(type)* | The sources `query_json_data` can read. |
 | `main/utils/json-query.ts` | `JsonQueryDeps` *(type)* | Where the query reads its raw JSON from. |
 
-## Types (956)
+## Types (743)
 
 | File | Export | When to use |
 |---|---|---|
@@ -39,20 +32,11 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/boot/window-boot.ts` | `WindowBootSurface` | The shell-window boot sequence, bound once. |
 | `main/boot/window-boot.ts` | `DownloadNotice` *(type)* | A finished download, as the boot hook reports it. |
 | `main/boot/window-boot.ts` | `WindowBootDeps` *(type)* | Dependencies the boot sequence needs from the chassis surfaces. |
-| `main/browser/frame-eval.ts` | `evaluateInFrames` | Evaluate `expression` in the main frame and up to `maxFrames` child frames. |
-| `main/browser/frame-eval.ts` | `FrameEvalOptions` *(type)* | When to use: `evaluateInFrames` — the frame cap, the per-command timeout, blank-frame inclusion and an optional per-frame expression. |
-| `main/browser/frame-eval.ts` | `FrameEvalResult` *(type)* | When to use: one frame's evaluation reply — id, URL, depth/OOPIF and the value or error. |
-| `main/browser/frame-tree.ts` | `discoverFrames` | When to use: an operation that must reach inside iframes — enumerate the frame tree and open the sessions it needs. |
-| `main/browser/frame-tree.ts` | `FrameHandle` *(type)* | When to use: one child frame discovered by `discoverFrames` — id, depth, URL and the OOPIF session that can see it. |
-| `main/browser/frame-tree.ts` | `FrameContext` *(type)* | When to use: frame-aware evaluation and marks — the frame list plus the CDP session routing and release helpers. |
 | `main/browser/frames-inventory.ts` | `inventoryFrames` | When to use: the chassis frames route — walk the frame tree, attach control facts and per-frame screenshots. |
 | `main/browser/frames-inventory.ts` | `FrameInventoryResult` *(type)* | When to use: the frames result — one row per frame, with controls and screenshots attached. |
 | `main/browser/frames-inventory.ts` | `FramesInventoryDeps` *(type)* | When to use: the inventory reads through these two collaborators. |
 | `main/browser/frames-inventory.ts` | `FrameShot` *(type)* | One cropped frame screenshot, already encoded for the bridge response. |
 | `main/browser/frames-inventory.ts` | `FramesInventoryOptions` *(type)* | When to use: the inventory options, before settings and bounds are applied. |
-| `main/browser/frames.ts` | `listFrames` | List the main frame and its children with top-level content-box rects. |
-| `main/browser/frames.ts` | `FrameRect` *(type)* | When to use: a frame's box — top-level viewport coordinates as x/y/width/height. |
-| `main/browser/frames.ts` | `FrameInfo` *(type)* | When to use: `list_frames` — one frame's identity, geometry, visibility, cross-origin/OOPIF state and loader id. |
 | `main/browser/page-script-surface.ts` | `PageScriptSurface` | The script-evaluation and control-description surface over the active tab. |
 | `main/browser/page-script-surface.ts` | `PageScriptSurfaceDeps` *(type)* | Dependencies the page-script surface needs from the active tab. |
 | `main/capture/screenshot-jpeg.ts` | `captureScreenshotJpeg` | When to use: `decide(include_screenshot)` — a bounded baseline JPEG of the viewport. |
@@ -93,51 +77,13 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/collaboration/surface.ts` | `CollaborationSurface` | The element picker and the page overlay signal channel. |
 | `main/collaboration/surface.ts` | `CollaborationNote` *(type)* | A note the page overlay posted for the collaboration store. |
 | `main/collaboration/surface.ts` | `CollaborationSurfaceDeps` *(type)* | Dependencies the collaboration surface needs from the deck and the tab. |
-| `main/cortex/chunker.ts` | `chunkMarkdown` | When to use: indexing a page into Cortex — split Markdown into overlapping chunks. |
-| `main/cortex/chunker.ts` | `extractDomain` | When to use: labelling a memory source — the hostname without `www.`, or 'unknown'. |
-| `main/cortex/chunker.ts` | `PageChunk` *(type)* | Kuang Grade Mark Eleven - Cortex Markdown Chunker |
-| `main/cortex/embedder.ts` | `registerEmbeddingProvider` | Register (or replace) a provider so it can be selected by id. |
-| `main/cortex/embedder.ts` | `listEmbeddingProviders` | Ids of every registered provider. |
-| `main/cortex/embedder.ts` | `setEmbeddingProvider` | Select the active provider by id. Throws when the id is unknown. |
-| `main/cortex/embedder.ts` | `getEmbeddingProvider` | The provider used for all new embeddings. |
-| `main/cortex/embedder.ts` | `embedText` | Embed `text` with the active provider. |
-| `main/cortex/embedder.ts` | `generateEmbedding` | When to use: legacy synchronous embeddings only — prefer `embedText` so stored vectors match |
-| `main/cortex/embedder.ts` | `DEFAULT_PROVIDER_ID` | When to use: naming the built-in `hash-128` embedding provider in settings and stored metadata. |
-| `main/cortex/embedder.ts` | `EMBEDDING_DIM` | Legacy dimension constant for the default provider (kept for compatibility). |
-| `main/cortex/embedder.ts` | `EmbeddingProvider` *(type)* | Kuang Grade Mark Eleven - Cortex Embedding Provider |
-| `main/cortex/types.ts` | `tokenizeQuery` | Split a search query into lowercase, punctuation-stripped terms. |
-| `main/cortex/types.ts` | `toStringArray` | LanceDB returns list columns as Apache Arrow `Vector`s, not JS arrays, so |
-| `main/cortex/types.ts` | `bookmarkSearchText` | The text a bookmark query is matched against (title, notes, URL, tags). |
-| `main/cortex/types.ts` | `cosineSimilarity` | Cosine similarity of two L2-normalized vectors (equal-length dot product). |
-| `main/cortex/types.ts` | `PageHistoryRow` *(type)* | When to use: a chunk of a visited page as stored in `page_history`. |
-| `main/cortex/types.ts` | `BookmarkRow` *(type)* | When to use: a saved bookmark as stored in `bookmarks`. |
-| `main/cortex/types.ts` | `RecallResult` *(type)* | When to use: one memory hit from `history.recall`. |
-| `main/cortex/types.ts` | `HistoryItem` *(type)* | When to use: one row of the chronological history list. |
-| `main/cortex/types.ts` | `UrlSuggestion` *(type)* | When to use: one URL-bar suggestion, merged from history, bookmarks and recall. |
-| `main/cortex/types.ts` | `BookmarkItem` *(type)* | When to use: a bookmark as the HUD reads it. |
-| `main/cortex/types.ts` | `ScriptRow` *(type)* | When to use: a saved script as stored in `scripts`. |
-| `main/cortex/types.ts` | `ScriptItem` *(type)* | When to use: a saved script as the HUD and the tool surface read it. |
-| `main/crawl/crawler.ts` | `normalizeUrl` | Strips the fragment so `/a` and `/a#x` are one page. |
-| `main/crawl/crawler.ts` | `matchesAnyPattern` | True when the URL matches any pattern (glob by default, `/regex/` when wrapped in slashes). |
-| `main/crawl/crawler.ts` | `linksFromMarkdown` | Extracts absolute links from Markdown (`[text](href)`), resolved against the page URL. |
-| `main/crawl/crawler.ts` | `Crawler` | When to use: `deep_crawl` and a research run — one BFS crawl over the research session. |
-| `main/crawl/crawler.ts` | `HumanAssistInfo` *(type)* | When to use: the crawler's `onHuman` callback — a page needs a person (needed) and later does not (done). |
-| `main/crawl/crawler.ts` | `CrawlOptions` *(type)* | When to use: `deep_crawl` and a research run — the seed, the depth/page budgets, the scope and the per-page flags. |
-| `main/crawl/crawler.ts` | `CrawlPage` *(type)* | When to use: one row of a crawl result and the research feed's source events. |
-| `main/crawl/crawler.ts` | `CrawlOutcome` *(type)* | When to use: the `deep_crawl` reply — pages, depth reached, indexing count and truncation. |
-| `main/crawl/crawler.ts` | `CrawlerDeps` *(type)* | When to use: building the chassis — the tier readers and handlers a crawl composes. |
 | `main/decide/decision-guard.ts` | `validateAnswers` | Validate one answer set. Returns the offending (question, option) pairs so the caller can |
 | `main/decide/decision-guard.ts` | `decideGuarded` | Ask, validate, eliminate, repeat. `maxAttempts` includes the first call (default 3). |
 | `main/decide/decision-guard.ts` | `DecisionGuard` *(type)* | When to use: `decideGuarded` and the decide route — the confidence floor, the allowed operations and the offered components. |
 | `main/decide/decision-guard.ts` | `GuardRejection` *(type)* | When to use: reading why a decision candidate was eliminated — question, option and reason. |
 | `main/decide/decision-guard.ts` | `GuardedDecision` *(type)* | When to use: the decide route and `drive` — the accepted answer plus attempts, eliminations, fallbacks and gates. |
-| `main/decide/decision-questions.ts` | `summarizeQuestions` | When to use: one call's questions, flattened for the event log. |
-| `main/decide/decision-questions.ts` | `DecisionQuestionSummary` *(type)* | When to use: recording what a decision call was asked. |
 | `main/decide/decision-surface.ts` | `DecisionSurface` | The decision log and the guard-driven human hand-off. |
 | `main/decide/decision-surface.ts` | `DecisionSurfaceDeps` *(type)* | Dependencies the decision surface needs from the HIL layer. |
-| `main/decide/sensitive-gate.ts` | `detectSensitiveGate` | Inspect the state Kuang is about to send. `state` may be the composed page text or the component |
-| `main/decide/sensitive-gate.ts` | `SensitiveGate` *(type)* | Sensitive gates — situations where the correct action is **a human**, never a click. |
-| `main/decide/sensitive-gate.ts` | `GateDetection` *(type)* | When to use: the decide path stopping before the model — the gate kind, evidence and reason. |
 | `main/decide/types.ts` | `DecisionProtocol` *(type)* | When to use: naming the transport in config and results. |
 | `main/decide/types.ts` | `DecisionConfig` *(type)* | When to use: resolving what `decide` will call. |
 | `main/decide/types.ts` | `DecisionCall` *(type)* | When to use: passing a page state and typed questions to the model. |
@@ -175,21 +121,11 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/downloads/download-manager.ts` | `DownloadRecord` *(type)* | When to use: one download row — file, path, bytes, state and timing. |
 | `main/downloads/download-surface.ts` | `DownloadSurface` | The download list and downloaded-document reader. |
 | `main/downloads/download-surface.ts` | `DownloadSurfaceDeps` *(type)* | Dependencies the download surface needs for directive logging. |
-| `main/drive/driver.ts` | `driveTask` | Run the loop until a stop condition. Never throws: every failure is a typed status. |
-| `main/drive/driver.ts` | `DriveStatus` *(type)* | When to use: reading a `drive` result — how the loop ended (done, blocked, needs input/agent, failed, cap). |
-| `main/drive/driver.ts` | `DriveStep` *(type)* | When to use: one transcript row of a `drive` run — the operation, target, outcome and URL change. |
-| `main/drive/driver.ts` | `DriveResult` *(type)* | When to use: the `drive` reply — status, transcript, stop message, and the field/gate when it stopped. |
-| `main/drive/driver.ts` | `DriveOptions` *(type)* | When to use: calling `drive` — the goal, the values the caller supplies, and the step/threshold budget. |
 | `main/harvest/harvest-surface.ts` | `HarvestSurface` | The agent-facing harvest and screenshot surface. |
 | `main/harvest/harvest-surface.ts` | `HarvestSurfaceDeps` *(type)* | Dependencies the harvest surface needs from the active tab and chassis state. |
 | `main/harvest/screenshots.ts` | `ScreenshotStore` | When to use: the chassis — own screenshot persistence: directory, retention, capture retry and the encode/save tail. |
 | `main/harvest/screenshots.ts` | `ScreenshotStoreDeps` *(type)* | When to use: building the chassis — log and telemetry come from the chassis. |
 | `main/harvest/screenshots.ts` | `ScreenshotPayload` *(type)* | The screenshot payload both capture paths (live viewport and annotated marks) return. |
-| `main/harvester/dom-serializer.ts` | `captureComposedDom` | Serialise the active page's composed DOM (light + open shadow roots). |
-| `main/harvester/dom-serializer.ts` | `COMPOSE_DOM_SCRIPT` | JS evaluated in the page. Must stay self-contained: no imports, no template |
-| `main/harvester/dom-serializer.ts` | `ComposedDom` *(type)* | Composed-DOM serialisation for the Markdown harvester. |
-| `main/harvester/markdown.ts` | `ConstructHarvester` | When to use: `observe`/harvest — convert a DOM into one composed, budget-capped construct. |
-| `main/harvester/markdown.ts` | `HarvestStats` *(type)* | When to use: the harvest reply — how many shadow roots the composed-DOM serialiser inlined. |
 | `main/hil/hil-banner.ts` | `hilBannerScript` | When to use: `inject` — the banner markup, wired to the local resolve route. |
 | `main/hil/hil-banner.ts` | `hilBannerRemovalScript` | When to use: `remove` — drop the banner and its keyframes. |
 | `main/hil/hil-banner.ts` | `HilPageBanner` | When to use: `HilManager` — own the page banner for the active hand-off. |
@@ -224,12 +160,6 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/http/wrap-routes.ts` | `handleWrapRoutes` | When to use: the bridge request handler — dispatch `/wrap/*` (auth first). |
 | `main/http/wrap-routes.ts` | `WrapBridge` *(type)* | When to use: wiring the bridge — the wrapper core and the store it serves. |
 | `main/http/wrap-routes.ts` | `WrapRouteContext` *(type)* | When to use: building the wrap dispatcher — the wrapper core plus the raw headers its token lives in. |
-| `main/input/human-activity.ts` | `shouldCountAsHuman` | Pure decision used by the monitor and by tests. |
-| `main/input/human-activity.ts` | `humanListenerScript` | Self-contained listener. Idempotent: a second injection is a no-op. |
-| `main/input/human-activity.ts` | `SYNTHETIC_GRACE_MS` | How long after our own dispatch a trusted event is still considered synthetic. |
-| `main/input/human-activity.ts` | `HUMAN_CONSOLE_PREFIX` | Console prefix the page uses; anything else is ignored. |
-| `main/input/human-activity.ts` | `HumanActivityMonitor` | When to use: the input simulator and the bridge — decide whether trusted input is the human taking over. |
-| `main/input/human-activity.ts` | `HumanActivity` *(type)* | Human takeover detection. |
 | `main/input/human-control.ts` | `HumanControlSurface` | The explicit human-takeover latch and its activity monitor. |
 | `main/input/human-control.ts` | `HumanControlDeps` *(type)* | Dependencies the latch needs from the agent status and telemetry. |
 | `main/input/input-surface.ts` | `InputSurface` | The humanized input path shared by the primitive actions and the bridge routes. |
@@ -251,30 +181,6 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/ipc/settings-ipc.ts` | `SettingsIpcDeps` *(type)* | When to use: once at startup — every store is created lazily by the caller. |
 | `main/ipc/wrap-ipc.ts` | `registerWrapIpc` | When to use: once at startup, before the first window exists. |
 | `main/ipc/wrap-ipc.ts` | `WrapIpcDeps` *(type)* | When to use: once at startup — every dependency is live only after boot. |
-| `main/jev/controller.ts` | `JevController` | When to use: the chassis — own the JEV gate, funnel, store and counters. |
-| `main/jev/controller.ts` | `JevControllerDeps` *(type)* | When to use: building the chassis — the collaborators JEV reads through. |
-| `main/jev/depth-store.ts` | `JevDepthStore` | When to use: `JevController` — own the depth store and the reads over it. |
-| `main/jev/depth-store.ts` | `JevDepthStoreDeps` *(type)* | When to use: constructing the controller — the policy and the page lookups. |
-| `main/jev/engine.ts` | `JevEngine` | When to use: `observe`, `read_page`, `search_page` and `read_section` — build the section index and serve depth reads. |
-| `main/jev/engine.ts` | `JevSection` *(type)* | Just-Enough-View (JEV) page compaction. |
-| `main/jev/engine.ts` | `JevSession` *(type)* | When to use: the in-memory depth store for one page — its section map, order and token totals. |
-| `main/jev/engine.ts` | `JevStatus` *(type)* | When to use: `jev_status` and the settings badge — availability, page stats and the funnel mode. |
-| `main/jev/engine.ts` | `JevSearchHit` *(type)* | When to use: one `search_page` hit — section id, heading, match count and a snippet. |
-| `main/jev/funnel.ts` | `JevFunnel` | When to use: `JevController` — own both funnels, the loop breaker and the counters. |
-| `main/jev/funnel.ts` | `JevFunnelDeps` *(type)* | When to use: constructing the controller — the policy, the page and the section count. |
-| `main/jev/policy-gate.ts` | `JevPolicyGate` | When to use: `JevController` — own the policy provider and its normalisation. |
-| `main/jev/policy-gate.ts` | `JevPolicy` *(type)* | When to use: declaring the optional JEV gate; wired by index.ts to the settings store + decision status. |
-| `main/jev/policy.ts` | `decideFunnel` | When to use: the content-read gate — decide whether a read may bypass the JEV index, and why. |
-| `main/jev/policy.ts` | `DEFAULT_FUNNEL_MIN_TOKENS` | When to use: the small-page exemption shared by the funnel and the settings UI. |
-| `main/jev/policy.ts` | `FunnelBreaker` | Loop breaker: after two refusals for the same URL inside the window, the next |
-| `main/jev/policy.ts` | `FunnelReason` *(type)* | JEV hard-funnel policy. |
-| `main/jev/policy.ts` | `FunnelInput` *(type)* | When to use: calling `decideFunnel` — the read shape and the page size it applies to. |
-| `main/jev/policy.ts` | `FunnelDecision` *(type)* | When to use: the funnel verdict a read primitive acts on — allowed plus the reason. |
-| `main/jev/read-contract.ts` | `PageReadRequest` *(type)* | A page read the agent asked for, before the JEV funnel judges it. |
-| `main/jev/read-contract.ts` | `PrecheckPageReadResult` *(type)* | Cheap pre-harvest check: refuse an obviously oversized read in ~30 ms. |
-| `main/jev/read-contract.ts` | `GuardPageReadInput` *(type)* | The guard adds the post-harvest facts (tokens, url, title, content). |
-| `main/jev/read-contract.ts` | `PageReadRefusal` *(type)* | What a refusal names: the page facts, the next call to make, the override. |
-| `main/jev/read-contract.ts` | `GuardPageReadResult` *(type)* | When to use: the JEV funnel's verdict for a page read — allowed plus the reason, note and refusal. |
 | `main/llm/probe-transport.ts` | `ProbeTransport` | When to use: any `llm_surface` request — well-known files, a HEAD, or a gated fetch. |
 | `main/llm/probe-transport.ts` | `ProbeResponse` *(type)* | What one probe request returned. |
 | `main/llm/probe-transport.ts` | `ProbeTransportDeps` *(type)* | When to use: constructing the transport — the session comes from the chassis. |
@@ -300,10 +206,6 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/llm/surface-types.ts` | `LlmSurfaceDeps` *(type)* | Everything `LlmSurface` needs from the chassis. |
 | `main/llm/surface-types.ts` | `OriginProbe` *(type)* | The origin-level probe shape (well-known files only). |
 | `main/llm/surface-types.ts` | `PageProbe` *(type)* | The page-level probe shape (live DOM alternates + one negotiation HEAD). |
-| `main/marks/inject-script.ts` | `marksInjectorScript` | When to use: `MarksOverlay.injectMarks` — renders the page-side Set-of-Marks scan. |
-| `main/marks/inject-script.ts` | `MarksInjectorOptions` *(type)* | When to use: building one mark scan — the sticky anchors and the two scope flags. |
-| `main/marks/marks-overlay.ts` | `MarksOverlay` | When to use: stamping and resolving marks on a view — the active set plus sticky structural anchors. |
-| `main/marks/marks-overlay.ts` | `MarkItem` *(type)* | When to use: one Set-of-Marks badge — geometry, text, role/state, actions, landmark and optional component/frame. |
 | `main/marks/marks-surface.ts` | `MarksSurface` | The agent-facing marks discovery surface over MarksOverlay. |
 | `main/marks/marks-surface.ts` | `MarksSurfaceDeps` *(type)* | Dependencies the marks surface needs from the active tab and policy. |
 | `main/media/binaries.ts` | `bundledYtDlpPath` | When to use: the packaged/dev lookup of the shipped yt-dlp, before any download. |
@@ -383,8 +285,6 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/navigation/navigation-surface.ts` | `NavigationSurfaceDeps` *(type)* | Dependencies the navigation surface needs from the active tab and chassis state. |
 | `main/navigation-error.ts` | `classifyNavigationFailure` | When to use: a failed `loadURL` — map it to the stable code and message the bridge returns. |
 | `main/navigation-error.ts` | `NavigationFailure` *(type)* | Turn Electron `loadURL` failures into stable, user-facing navigation errors. |
-| `main/network/cdp-events.ts` | `NetworkEvents` | When to use: `NetworkInterceptor` — dispatch every debugger message here. |
-| `main/network/cdp-events.ts` | `CdpEventDeps` *(type)* | When to use: `new NetworkInterceptor` — the buffers the events write into. |
 | `main/network/impersonate.ts` | `resolveCurlBinaryPath` | Resolve the pinned binary robustly. |
 | `main/network/impersonate.ts` | `hostPlatformHeaders` | The impersonate profile fixes the TLS/H2 fingerprint (and the Chrome major). The user agent and |
 | `main/network/impersonate.ts` | `impersonateAvailable` | When to use: the static fetch tier deciding whether the curl-impersonate binary is installed before trying it. |
@@ -394,60 +294,8 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/network/impersonate.ts` | `StaticFetchOutcome` *(type)* | When to use: the static tier's reply — ok, a detected challenge, an unavailable binary, or a transport error. |
 | `main/network/network-surface.ts` | `NetworkSurface` | The captured traffic, payloads and stream reads. |
 | `main/network/network-surface.ts` | `NetworkSurfaceDeps` *(type)* | Dependencies the network surface needs for directive logging. |
-| `main/network/stream-messages.ts` | `StreamMessages` | When to use: `NetworkInterceptor.messages` — one log per interceptor. |
-| `main/network/stream-messages.ts` | `FrameInput` *(type)* | One frame as the CDP router saw it, before the log stamps it. |
-| `main/network/types.ts` | `CapturedNetworkRequest` *(type)* | When to use: `get_traffic`, `get_api_payload` and the CDP request lifecycle. |
-| `main/network/types.ts` | `RealtimeStream` *(type)* | When to use: `get_streams` and the websocket/SSE lifecycle. |
-| `main/network/types.ts` | `StreamMessage` *(type)* | When to use: `get_stream_messages` — one websocket frame or one SSE event. |
-| `main/network/types.ts` | `NetworkFilter` *(type)* | When to use: `getTraffic` — narrow by URL, method, resource type, status and count. |
 | `main/prerender/types.ts` | `PrerenderItem` *(type)* | When to use: one warm background view in the prerender pool. |
 | `main/prerender/types.ts` | `PrerenderOptions` *(type)* | When to use: the `prerender_links` tool call. |
-| `main/primitives/act-address.ts` | `ActAddressResolver` | When to use: `ActController` — resolve whichever address the caller gave. |
-| `main/primitives/act-address.ts` | `ActPlan` *(type)* | The addressing decision `act` makes once, before it touches the page. |
-| `main/primitives/act-address.ts` | `ResolvedAddress` *(type)* | What resolving the address produced: the label, the centre and the control facts. |
-| `main/primitives/act-controller.ts` | `ActController` | When to use: `Primitives` — own the act flow and its evidence. |
-| `main/primitives/act-controller.ts` | `ActControllerDeps` *(type)* | When to use: the facade — the host and the readiness gate act may call. |
-| `main/primitives/act-target.ts` | `actSnapshot` | When to use: act — one cheap read of the identity it reports a delta against. |
-| `main/primitives/act-target.ts` | `ActTarget` | When to use: `ActController` — resolving a locator to page geometry and facts. |
-| `main/primitives/act-target.ts` | `ActSnapshot` *(type)* | When to use: act's delta — the cheap identity of the page at one moment. |
-| `main/primitives/contracts.ts` | `DEFAULT_MARKDOWN_BUDGET` | When to use: observe(markdown) — the default view size when the caller gives no budget. |
-| `main/primitives/contracts.ts` | `PrimitiveError` | When to use: every refusal the primitives raise — code, message and optional detail. |
-| `main/primitives/contracts.ts` | `PrimitivesHost` *(type)* | When to use: the chassis — what the primitives may ask of the active tab. |
-| `main/primitives/contracts.ts` | `PrimitiveErrorCode` *(type)* | When to use: a thrown primitive failure — the code the tool layer maps to a hint. |
-| `main/primitives/contracts.ts` | `ConditionResult` *(type)* | When to use: wait_for — one condition’s outcome and evidence. |
-| `main/primitives/contracts.ts` | `WaitResult` *(type)* | When to use: wait_for / expect — the whole poll result. |
-| `main/primitives/contracts.ts` | `PageState` *(type)* | When to use: page_state — the cheap identity snapshot diff() compares. |
-| `main/primitives/contracts.ts` | `ObserveOptions` *(type)* | When to use: observe() — the view, the region, the budget and the JEV switch. |
-| `main/primitives/contracts.ts` | `FindOptions` *(type)* | When to use: find() — the semantic query and the optional sources. |
-| `main/primitives/contracts.ts` | `ActOptions` *(type)* | When to use: act() — the address, the action and the awaited conditions. |
-| `main/primitives/control-facts.ts` | `controlFactsExpression` | Build the self-contained expression. Callers only ever pass plain JSON-able options. |
-| `main/primitives/control-facts.ts` | `parseControlFacts` | Parse the expression result into typed facts, tolerating an adapter that returned a string. |
-| `main/primitives/control-facts.ts` | `ControlAction` *(type)* | When to use: naming what a resolved control can do — click, type, hover, select, press or scroll. |
-| `main/primitives/control-facts.ts` | `ControlFacts` *(type)* | When to use: one inspected control — mark id, role, label, box, affordances and the addressing data. |
-| `main/primitives/control-facts.ts` | `ControlFactsOptions` *(type)* | When to use: limiting `controlFactsExpression` to one selector or scanning every interactive candidate. |
-| `main/primitives/dom-targeting.ts` | `elementExpr` | A page-side expression yielding the addressed element (shadow-aware for selectors). |
-| `main/primitives/dom-targeting.ts` | `targetBoxScript` | Resolve a locator to the box of the **control** to act on, scrolling it into view. |
-| `main/primitives/dom-targeting.ts` | `fieldFactsScript` | Typed facts about the control a locator addresses — the same shape as the previous |
-| `main/primitives/dom-targeting.ts` | `focusControlScript` | Focus the resolved control and report where focus actually ended up. |
-| `main/primitives/dom-targeting.ts` | `diagnosticsScript` | Page/window diagnostics including the **deepest** focused element. |
-| `main/primitives/dom-targeting.ts` | `inputProbeInstallScript` | Install a one-shot input probe around a typing action: snapshot the addressed control's |
-| `main/primitives/dom-targeting.ts` | `inputProbeReadScript` | Read and remove the probe installed by {@link inputProbeInstallScript}. |
-| `main/primitives/dom-targeting.ts` | `DEEP_DOM_HELPERS` | Shared helper functions, inlined into every script below. |
-| `main/primitives/dom-targeting.ts` | `TargetLocator` *(type)* | When to use: resolving an action target — mark id, selector or viewport point. |
-| `main/primitives/dom-targeting.ts` | `TargetBox` *(type)* | When to use: the resolved control box — coordinates, control flag, text and viewport facts. |
-| `main/primitives/frame-controls.ts` | `addressedFrameControls` | When to use: turning a `getFrames({ includeControls: true })` result into |
-| `main/primitives/frame-controls.ts` | `AddressedFrameControl` *(type)* | One addressable control plus the frame it lives in. |
-| `main/primitives/observe-controller.ts` | `ObserveController` | When to use: `Primitives` — own the observe projections. |
-| `main/primitives/observe-controller.ts` | `ObserveControllerDeps` *(type)* | When to use: `Primitives` — the host, the read tools and the read funnel. |
-| `main/primitives/options.ts` | `WaitCondition` *(type)* | When to use: wait_for and expect — one declarative readiness condition. |
-| `main/primitives/options.ts` | `ExtractOptions` *(type)* | When to use: extract() — which structure to read and where. |
-| `main/primitives/options.ts` | `CollectOptions` *(type)* | When to use: collect_all() — which container to scroll and how far. |
-| `main/primitives/text-target.ts` | `textTargetExpression` | Deepest visible element whose trimmed text matches. "Deepest" matters: a card <div> and its |
-| `main/primitives/text-target.ts` | `parseTextTargets` | When to use: turning the injected script's raw result into a `TextTargetResult`; a malformed result reads as no matches. |
-| `main/primitives/text-target.ts` | `resolveTextTargets` | Convenience for callers that already hold a WebContents. |
-| `main/primitives/text-target.ts` | `TextTargetOptions` *(type)* | When to use: text-anchored targeting — exact vs substring, case sensitivity, the candidate cap and optional component surface. |
-| `main/primitives/text-target.ts` | `TextTargetMatch` *(type)* | When to use: one resolved target — text, tag, viewport box, document-order index and optional component surface. |
-| `main/primitives/text-target.ts` | `TextTargetResult` *(type)* | When to use: the text-target reply — the query, ranked matches and whether one is unambiguous. |
 | `main/recipes/compile.ts` | `compileDriveSteps` | Map drive steps to recipe steps. Click steps always become `click`; a `type_text` step becomes a |
 | `main/recipes/compile.ts` | `DriveStepLike` *(type)* | When to use: `recipe_compile` — one verified drive step to turn into a recipe step. |
 | `main/recipes/compile.ts` | `CompileOptions` *(type)* | When to use: `recipe_compile` — the typed values that let a `type_text` step be replayed. |
@@ -502,16 +350,6 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/remote/settings.ts` | `RemoteSettings` *(type)* | When to use: the remote-access settings document — its schema version plus the stored tunnel and port options. |
 | `main/remote/tunnel.ts` | `RemoteTunnel` | When to use: `RemoteService` — one tunnel per service. |
 | `main/remote/tunnel.ts` | `RemoteTunnelDeps` *(type)* | When to use: the service constructor — the paths and the gateway it fronts. |
-| `main/research/anchor-store.ts` | `AnchorStore` | When to use: `revalidate_citations` and research — persist anchors and record their re-checks. |
-| `main/research/anchor-store.ts` | `StoredAnchor` *(type)* | When to use: one durable citation anchor and its last revalidation outcome. |
-| `main/research/anchors.ts` | `relocateCitation` | Revalidate a stored anchor against fresh HTML. |
-| `main/research/anchors.ts` | `relocateCitations` | When to use: `revalidate_citations` — re-check a page's stored anchors in small batches. |
-| `main/research/anchors.ts` | `anchorHighlights` | When to use: `research_topic` and the crawl feed — pick the query-relevant blocks and fingerprint them. |
-| `main/research/anchors.ts` | `CitationAnchor` *(type)* | When to use: storing one extracted highlight with the DOM fingerprint that lets a later run relocate it. |
-| `main/research/anchors.ts` | `CitationCandidate` *(type)* | When to use: a near-miss row in a `CitationRelocation` — structural score versus text similarity. |
-| `main/research/anchors.ts` | `CitationRelocation` *(type)* | When to use: the revalidation result for one anchor — found, score/path/text, ranked candidates and the fetch tier. |
-| `main/research/citation-anchors.ts` | `CitationAnchors` | When to use: `CitationController` — the anchors and the fetch it revalidates with. |
-| `main/research/citation-anchors.ts` | `RevalidationSummary` *(type)* | The outcome of revalidating stored anchors across URLs. |
 | `main/research/citation-controller.ts` | `CitationController` | When to use: the chassis — own the anchors, the hand-off and the fetch policy. |
 | `main/research/citation-controller.ts` | `CitationControllerDeps` *(type)* | When to use: building the chassis — everything the citation pipeline reads through. |
 | `main/research/citation-fetch.ts` | `CitationFetcher` | When to use: `CitationController` — one fetcher per controller. |
@@ -538,12 +376,6 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/research/research-session-surface.ts` | `ResearchSessionSurfaceDeps` *(type)* | Dependencies the research session surface needs to boot its isolated session. |
 | `main/research/research-view-surface.ts` | `ResearchViewSurface` | The detached research view and the citation/hand-off pipeline over it. |
 | `main/research/research-view-surface.ts` | `ResearchViewSurfaceDeps` *(type)* | Dependencies the research view needs from the window and the HIL manager. |
-| `main/research/researcher.ts` | `extractHighlights` | Extractive highlights: paragraphs of the source that mention the most query terms, best first. |
-| `main/research/researcher.ts` | `Researcher` | When to use: `research_topic` — search, then fetch and distill each source, then index it. |
-| `main/research/researcher.ts` | `ResearchOptions` *(type)* | When to use: `research_topic` — the query plus the source budget, engine chain and acquisition toggles. |
-| `main/research/researcher.ts` | `ResearchSource` *(type)* | When to use: one gathered source in the research feed — rank, tier, timing, highlights and anchors. |
-| `main/research/researcher.ts` | `ResearchOutcome` *(type)* | When to use: the `research_topic` reply — sources, Cortex counts, tier totals and search attempts. |
-| `main/research/researcher.ts` | `ResearcherDeps` *(type)* | When to use: wiring the researcher — the search hub, the crawler, logging and live run events. |
 | `main/research/session-controller.ts` | `ResearchSessionController` | When to use: the chassis — own the stealth research session, its settings and WAF cooldowns. |
 | `main/research/session-controller.ts` | `ResearchSessionDeps` *(type)* | When to use: building the chassis — the collaborators the research session reads through. |
 | `main/research/settings.ts` | `normalizeResearchSettings` | When to use: saving or loading the research settings — coerce and validate every field against its range. |
@@ -555,19 +387,10 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/research/settings.ts` | `ResearchSettingsResult` *(type)* | When to use: the save result — the normalized settings plus the human-readable validation errors. |
 | `main/research/stealth-session.ts` | `StealthSession` | When to use: `ResearchSessionController.stealth` — one per controller. |
 | `main/research/stealth-session.ts` | `StealthSessionDeps` *(type)* | When to use: `new ResearchSessionController` — the profile the session must present. |
-| `main/research/surface-activity.ts` | `SurfaceActivityDeps` *(type)* | The activity feed + directive log every research surface takes. |
 | `main/scripts/script-vault.ts` | `ScriptVault` | When to use: `save_script`/`list_scripts`/`run_script` — store scripts and index them in Cortex. |
 | `main/scripts/script-vault.ts` | `SavedScriptMeta` *(type)* | When to use: the script vault — one saved script's name, code, domain and tags. |
 | `main/scripts/scripts-surface.ts` | `ScriptsSurface` | The saved-script vault behind the script routes. |
 | `main/scripts/scripts-surface.ts` | `ScriptsSurfaceDeps` *(type)* | Dependencies the script surface needs from the active tab and telemetry. |
-| `main/search/search-engine.ts` | `engineHost` | The host an engine loads in; the custom engine resolves the settings template. |
-| `main/search/search-engine.ts` | `KNOWN_ENGINES` | When to use: validating `engine`/`engines` and naming the custom template engine. |
-| `main/search/search-engine.ts` | `DEFAULT_ENGINE_CHAIN` | Default fallback chain: JS-free, consent-resistant providers first; Google last (it challenges often). |
-| `main/search/search-engine.ts` | `SearchHub` | When to use: `search_web` — run a query in a detached view and fall back across engines. |
-| `main/search/search-engine.ts` | `SearchResult` *(type)* | `search_web` — a configurable, multi-engine search hub (TODO_RESEARCH_CRAWL.md §5, Feature 5). |
-| `main/search/search-engine.ts` | `SearchAttempt` *(type)* | When to use: one engine try in the reply — result count, blocked flag and error. |
-| `main/search/search-engine.ts` | `SearchOutcome` *(type)* | When to use: the `search_web` reply — chosen engine, ranked results and every attempt. |
-| `main/search/search-engine.ts` | `SearchHubDeps` *(type)* | When to use: constructing the hub — the detached loader and the log sink. |
 | `main/search/search-surface.ts` | `SearchSurface` | The agent-facing web-search adapter over SearchHub. |
 | `main/search/search-surface.ts` | `SearchPolicyTarget` *(type)* | The subset of search options the engine policy rewrites. |
 | `main/search/search-surface.ts` | `SearchSurfaceDeps` *(type)* | Dependencies the search surface needs from the research policy and hub. |
@@ -583,15 +406,6 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/settings/json-settings.ts` | `saveJsonSettings` | Normalize and atomically write; a write failure is reported in the result. |
 | `main/settings/json-settings.ts` | `settingsSource` | The object-shape guard every settings normalizer shares; null means "not an object". |
 | `main/settings/json-settings.ts` | `SettingsResult` *(type)* | The result every settings normalizer returns. |
-| `main/shadow-walk/cdp.ts` | `axProperty` | When to use: reading one accessibility property off a CDP AX node. |
-| `main/shadow-walk/cdp.ts` | `axRole` | When to use: reading an AX node's role as a lower-cased label. |
-| `main/shadow-walk/cdp.ts` | `contentRect` | When to use: turning a `DOM.getBoxModel` response into a drawable rect; null without a box. |
-| `main/shadow-walk/cdp.ts` | `cdpSend` | When to use: a CDP send that targets the root session when no session id is given. |
-| `main/shadow-walk/cdp.ts` | `ContentRect` *(type)* | The axis-aligned viewport rect a CDP box model describes. |
-| `main/shadow-walk/component-signature.ts` | `componentSignatureOf` | When to use: `observe` and recipe steps — derive the stable `tag:hash` component anchor. |
-| `main/shadow-walk/component-signature.ts` | `normalizeSurface` | When to use: parsing a page-reported component surface before signing it. |
-| `main/shadow-walk/component-signature.ts` | `COMPONENT_SIGNATURE_HELPERS` | Page-side helpers, inlined into the marks/observe and text-target scripts. |
-| `main/shadow-walk/component-signature.ts` | `ComponentSurface` *(type)* | Component signatures. |
 | `main/shadow-walk/force-open.ts` | `isForceOpenArmed` | When to use: deciding whether the Shadow Walk force-open overlay is armed for a view. |
 | `main/shadow-walk/force-open.ts` | `syncForceOpen` | Arm or disarm the document-start patch for one tab. |
 | `main/shadow-walk/force-open.ts` | `detectForceOpen` | Ask the current document what a fingerprinting script would see. |
@@ -599,17 +413,6 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/shadow-walk/force-open.ts` | `ForceOpenDetection` *(type)* | When to use: the detection probe's reply — whether the overlay is armed and what was found. |
 | `main/shadow-walk/part-highlight-css.ts` | `buildPartHighlightCss` | When to use: the part-highlight screenshot lever — build the outline rules for the exported parts. |
 | `main/shadow-walk/part-highlight-css.ts` | `PartHost` *(type)* | Pure part-highlight rule builder. |
-| `main/shadow-walk/sealed-cdp.ts` | `sessionOf` | When to use: resolving a frame's OOPIF session; undefined means the parent session. |
-| `main/shadow-walk/sealed-cdp.ts` | `attachOopifSessions` | When to use: the start of a scan or a measurement — attach each OOPIF target |
-| `main/shadow-walk/sealed-cdp.ts` | `detachOopifSessions` | When to use: the finally block of a scan or a measurement. |
-| `main/shadow-walk/sealed-cdp.ts` | `MAX_TARGETS` | How many cross-process targets one sealed call may attach. |
-| `main/shadow-walk/sealed-cdp.ts` | `SealedSend` *(type)* | One session send: `sessionId` undefined targets the root frame. |
-| `main/shadow-walk/sealed-types.ts` | `SealedRect` *(type)* | When to use: any screen-space rect the sealed path reports. |
-| `main/shadow-walk/sealed-types.ts` | `SealedControl` *(type)* | When to use: one interactive control found under a closed shadow root. |
-| `main/shadow-walk/sealed-types.ts` | `SealedFindOptions` *(type)* | When to use: the `find(sealed:true)` filters. |
-| `main/shadow-walk/sealed-types.ts` | `SealedFindResult` *(type)* | When to use: the `find(sealed:true)` result. |
-| `main/shadow-walk/sealed-types.ts` | `SealedIdentity` *(type)* | One control as the AX tree describes it, before any geometry is measured. |
-| `main/shadow-walk/sealed-types.ts` | `SealedCacheEntry` *(type)* | When to use: the per-tab cache entry the scan writes and the next call reads. |
 | `main/shadow-walk/settings.ts` | `normalizeShadowWalkSettings` | When to use: loading or saving the file — coerce an untrusted object into the shape the guards read. |
 | `main/shadow-walk/settings.ts` | `loadShadowWalkSettings` | When to use: any Shadow Walk path — the levers with the two environment overrides applied. |
 | `main/shadow-walk/settings.ts` | `saveShadowWalkSettings` | When to use: Settings → Shadow Walk save (IPC only; there is no HTTP write route). |
@@ -634,9 +437,6 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/shell/event-bus.ts` | `ShellBusDeps` *(type)* | Dependencies the bus needs to reach the two render surfaces. |
 | `main/shield/consent-controller.ts` | `ConsentController` | When to use: the chassis — own the consent sweep: answered-origins memory, timed attempts and the explicit dismiss. |
 | `main/shield/consent-controller.ts` | `ConsentControllerDeps` *(type)* | When to use: building the chassis — the wall breaker, the policy and the log/telemetry come from it. |
-| `main/shield/shield-breaker.ts` | `ShieldBreaker` | When to use: a consent wall during navigation — answer it the way a person would. |
-| `main/shield/shield-breaker.ts` | `ShieldDismissResult` *(type)* | When to use: the shield-breaker reply — dismissed/blocked, the chosen control and the intent. |
-| `main/shield/shield-breaker.ts` | `ConsentPolicy` *(type)* | How to answer a consent wall. This is a *preference*, not a licence to click anything that says |
 | `main/snapshots/rendered-snapshot.ts` | `RenderedSnapshotEngine` | When to use: `snapshot` — settle the page, read the chosen format and optionally write it. |
 | `main/snapshots/rendered-snapshot.ts` | `RenderedSnapshotOptions` *(type)* | When to use: `snapshot` — the output format and the optional save path. |
 | `main/snapshots/rendered-snapshot.ts` | `RenderedSnapshotResult` *(type)* | When to use: the `snapshot` reply — the format, the content and where it was written. |
@@ -667,26 +467,10 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/tabs/window-open-policy.ts` | `WindowOpenRequest` *(type)* | How a renderer's `window.open()` / `target="_blank"` request should be handled. |
 | `main/tabs/window-open-policy.ts` | `PopupSize` *(type)* | When to use: a sign-in popup — the window size parsed from its features string. |
 | `main/telemetry/action-ledger.ts` | `ActionLedger` | When to use: the primitives layer recording each action, and `/ledger` reading it back. |
-| `main/telemetry/action-ledger.ts` | `FieldFacts` *(type)* | Typed facts about the form control an action addressed. |
-| `main/telemetry/action-ledger.ts` | `TransitionTarget` *(type)* | When to use: a ledger record's target — mark id/selector plus the form-control facts when it was a field. |
-| `main/telemetry/action-ledger.ts` | `AddressMode` *(type)* | When to use: recording how an action addressed its target — mark id, selector, coordinates or none. |
-| `main/telemetry/action-ledger.ts` | `TransitionRecord` *(type)* | When to use: one ledger line — what was done, whether the page changed, and the evidence collected. |
-| `main/telemetry/action-ledger.ts` | `TypingOutcome` *(type)* | Evidence collected around a typing action (all in-page; the value itself never leaves the page). |
-| `main/telemetry/action-ledger.ts` | `TypingChannel` *(type)* | When to use: naming the input channel that produced (or was attempted for) a typed value. |
 | `main/telemetry/action-ledger.ts` | `ActionLedgerOptions` *(type)* | When to use: constructing the ledger — its directory, rotation size and log sink. |
-| `main/telemetry/chaos-kinematics.ts` | `generateChaosTrajectory` | Generates an advanced bio-kinematic trajectory incorporating chaos math, |
-| `main/telemetry/chaos-kinematics.ts` | `Point` *(type)* | Kuang Grade Mark Eleven — Bio-Kinematic Chaos & Neuromotor Mouse Engine |
-| `main/telemetry/chaos-kinematics.ts` | `PathStep` *(type)* | When to use: a generated pointer path — one point plus its delay, velocity and curvature. |
-| `main/telemetry/chaos-kinematics.ts` | `ChaosKinematicsOptions` *(type)* | When to use: tuning `generateChaosTrajectory` — step count, deviation, pacing and noise. |
-| `main/telemetry/host-fingerprint.ts` | `detectHostBrowserProfile` | Clean, zero-subprocess host browser profile detector. |
-| `main/telemetry/host-fingerprint.ts` | `HostBrowserProfile` *(type)* | When to use: telemetry and the static tier — the host browser's UA and client-hint profile. |
-| `main/telemetry/input/context.ts` | `InputState` | When to use: `HumanizedInputSimulator` — one state object per simulator. |
-| `main/telemetry/input/context.ts` | `InputTelemetryReporter` *(type)* | When to use: a caller that wants input telemetry (the HUD and the replay recorder). |
-| `main/telemetry/input/context.ts` | `HumanProfile` *(type)* | The human pacing knobs; replaced at runtime by Settings → INPUT. |
-| `main/telemetry/input-profile.ts` | `loadInputProfile` | Resolve the active profile: defaults, then the file, then env overrides. |
-| `main/telemetry/input-profile.ts` | `saveInputProfile` | Persist a (partial) profile, clamped, and return the profile that is now active. |
-| `main/telemetry/input-profile.ts` | `DEFAULT_INPUT_PROFILE` | When to use: Settings → Input's initial values and the fallback when no profile file exists. |
-| `main/telemetry/input-profile.ts` | `InputProfile` *(type)* | When to use: the human input simulator and Settings → Input — pointer speed, typing pace and click dwell. |
+| `main/telemetry/input-simulator.ts` | `HumanizedInputSimulator` | When to use: act/drive and the shield breaker — dispatch humanised pointer and keyboard input. |
+| `main/telemetry/input-simulator.ts` | `SimulatorPointer` *(type)* | The pointer methods that still take the app's `WebContents`. |
+| `main/telemetry/input-simulator.ts` | `SimulatorKeyboard` *(type)* | The keyboard methods that still take the app's `WebContents`. |
 | `main/telemetry/telemetry-surface.ts` | `TelemetrySurface` | The log ring, state broadcast and telemetry fan-out shared by every chassis surface. |
 | `main/telemetry/telemetry-surface.ts` | `LogEntry` *(type)* | One HUD log line; newest entries sit at the head of the ring. |
 | `main/telemetry/telemetry-surface.ts` | `TelemetrySurfaceDeps` *(type)* | Dependencies the telemetry surface needs from the chassis and its renderers. |
@@ -937,10 +721,6 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `shared/remote.ts` | `RemoteTunnelStatus` *(type)* | When to use: the Remote panel and `remote_status` — the tunnel state, hostname and error. |
 | `shared/remote.ts` | `RemoteStatus` *(type)* | When to use: `remote_status` and Settings — the gateway plus both cloudflared and tunnel halves. |
 | `shared/remote.ts` | `RemoteInfo` *(type)* | When to use: the connect-info read — everything a client needs to point at this app. |
-| `shared/research-events.ts` | `ResearchTier` *(type)* | Research run events. |
-| `shared/research-events.ts` | `ResearchEscalation` *(type)* | When to use: a research event that moved to the render tier, and the outcome carrying its reason. |
-| `shared/research-events.ts` | `ResearchAnchorDetail` *(type)* | When to use: a source's captured anchor — text, path and fingerprint for revalidation. |
-| `shared/research-events.ts` | `ResearchEvent` *(type)* | When to use: `onResearchEvent` — the run timeline the panel renders and the agent observes. |
 | `shared/tool-instructions.ts` | `normalizeInstructionMap` | When to use: `instructions` — a name → text map from persisted settings or the bridge. |
 | `shared/tool-instructions.ts` | `normalizeActionInstructions` | When to use: `actionInstructions` — a tool → action → text map. |
 | `shared/tool-instructions.ts` | `InstructionLimits` *(type)* | When to use: the callers that need an allow-list and/or a length cap. |
@@ -985,16 +765,14 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `shared/zoom.ts` | `ZoomSettings` *(type)* | When to use: the persisted zoom policy file. |
 | `shared/zoom.ts` | `ZoomState` *(type)* | When to use: the zoom readout, the status consumers and `browser_zoom`. |
 
-## Modules (314)
+## Modules (277)
 
 | File | Export | When to use |
 |---|---|---|
 | `main/boot/start-loops.ts` | `startLoops` | When to use: the chassis constructor — start the uptime tick and the HUD watchdog. |
 | `main/brand-icon.ts` | `brandIconPath` | When to use: a surface that needs the asset path itself (window icon). |
 | `main/brand-icon.ts` | `brandIcon` | When to use: a tray/HIL icon — the brand mark at the requested square size, |
-| `main/browser/frame-marks.ts` | `clearFrameMarks` | When to use: navigation or a new mark pass — drop the frame-id registry for a view. |
-| `main/browser/frame-marks.ts` | `registerFrameMarks` | When to use: after stamping child frames — remember which frame hosts each mark id (100+). |
-| `main/browser/frame-marks.ts` | `resolveFrameMark` | Resolve a frame mark to a live page-space target. Returns null when the frame navigated, the |
+| `main/browser/electron-targets.ts` | `electronTargetFor` | When to use: any app surface that needs the SDK target for a view. |
 | `main/browser/stealth.ts` | `stealthHeaders` | When to use: any request that must carry the host's client hints. |
 | `main/browser/stealth.ts` | `applyHostProfile` | When to use: a `WebContents` that must present as the host browser. |
 | `main/browser/stealth.ts` | `applyStealthHeaders` | When to use: a bare session (the research view) that only needs the headers. |
@@ -1017,13 +795,8 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/collaboration/assets/overlay-body.ts` | `OVERLAY_BODY_C` | When to use: composing the overlay — the part after the exit-prefix line. |
 | `main/collaboration/assets/picker-body.ts` | `PICKER_BODY` | When to use: composing the picker script after its drawer/inset head. |
 | `main/collaboration/service.ts` | `CollaborationService` | When to use: collaboration mode and the collab tools — threads, targets and the in-page overlay. |
-| `main/cortex/bookmark-store.ts` | `BookmarkStore` | When to use: constructing `CortexDB` — the store shares the connection. |
-| `main/cortex/connection.ts` | `seedHistoryRow` | The history table's seed row: the manual page an agent can always recall. |
-| `main/cortex/connection.ts` | `CortexConnection` | When to use: constructing `CortexDB` — one connection per storage directory. |
 | `main/cortex/cortex-db.ts` | `cortex` | When to use: the app-wide Cortex handle the memory tools and services share. |
-| `main/cortex/cortex-db.ts` | `CortexDB` | When to use: the bookmarks, scripts and history stores — one connection over the Cortex data directory. |
-| `main/cortex/history-store.ts` | `HistoryStore` | When to use: constructing `CortexDB` — history reads bookmarks for suggestions. |
-| `main/cortex/script-store.ts` | `ScriptStore` | When to use: constructing `CortexDB` — the store shares the connection. |
+| `main/cortex/cortex-db.ts` | `CortexDB` | When to use: the bookmarks, scripts and history stores over the app's Cortex directory. |
 | `main/data-paths.ts` | `dataRoot` | When to use: resolving where runtime data lives — `HB_DATA_DIR`/`KUANG_DATA_DIR` or the Electron user data directory. |
 | `main/data-paths.ts` | `dataPath` | When to use: building a file path under the data root (settings, caches, logs). |
 | `main/data-paths.ts` | `writeJsonAtomic` | When to use: persisting a JSON settings/state file — mkdir, write to a temp |
@@ -1040,6 +813,7 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/deck/page-script.ts` | `runInPage` | When to use: any collab in-page call — returns undefined when the tab is gone. |
 | `main/diagnostics/main-log.ts` | `mainLogFile` | When to use: showing or exporting the diagnostics log path; empty string when it cannot be resolved. |
 | `main/diagnostics/main-log.ts` | `logMainEvent` | When to use: a crash, process exit, unresponsive window or recovery that must leave a trace in a packaged build. |
+| `main/drive/driver.ts` | `driveTask` | When to use: the drive route — run the loop with the app's decision guard. |
 | `main/hil/hil-store.ts` | `HilRequestStore` | When to use: `HilManager` — one store per process. |
 | `main/http/bookmarks-routes.ts` | `handleBookmarkRoutes` | When to use: the bridge request handler — dispatch `/bookmarks`. Returns |
 | `main/http/bridge-errors.ts` | `sendBridgeError` | When to use: the bridge's catch block — translate a thrown error into the |
@@ -1073,7 +847,6 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/llm/surface-url.ts` | `kindScope` | Origin-level kinds cover the whole site; markdown/text cover one page. |
 | `main/llm/surface-url.ts` | `resolveSurfaceUrl` | The URL the caller meant: the explicit one, or the active tab's. Anything |
 | `main/llm/surface-url.ts` | `normalizeUrl` | Cache key: the URL without its hash or a trailing slash. |
-| `main/marks/format-mark.ts` | `formatMark` | Renders one Set-of-Marks entry as a compact, accessibility-aware line: |
 | `main/media/auth.ts` | `needsLogin` | Does yt-dlp's output say the site wants a signed-in session? |
 | `main/media/cookie-format.ts` | `toNetscape` | Netscape cookie-file text for yt-dlp's `--cookies`. |
 | `main/media/info-payload.ts` | `warningCodes` | stderr markers worth surfacing as warnings rather than failures. |
@@ -1093,66 +866,36 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/metrics.ts` | `snapshot` | When to use: diagnostics that need every counter — a copy without exposing the live map. |
 | `main/metrics.ts` | `summary` | Grouped summary for `bridge_health` — three numbers instead of a wall of keys. |
 | `main/metrics.ts` | `resetMetrics` | When to use: the diagnostics reset — zero the counters and report how long the window was. |
-| `main/network/network-interceptor.ts` | `NetworkInterceptor` | When to use: the chassis network surface — one interceptor per app. |
-| `main/network/stream-registry.ts` | `StreamRegistry` | When to use: `NetworkInterceptor.streams` — one registry per interceptor. |
-| `main/network/traffic-buffer.ts` | `TrafficBuffer` | When to use: `NetworkInterceptor.traffic` — one buffer per interceptor. |
 | `main/prerender/candidate-links.ts` | `extractCandidateLinks` | When to use: `prerender` without an explicit URL list — top outgoing links. |
 | `main/prerender/harvest.ts` | `harvestPrerenderedItem` | When to use: after a view is pooled — index it so the read is already warm. |
 | `main/prerender/pool.ts` | `PrerenderPool` | When to use: `PrerenderEngine` — one pool per process. |
 | `main/prerender/prerender-engine.ts` | `PrerenderEngine` | When to use: the chassis — own the warm views and the background harvest. |
 | `main/prerender/url.ts` | `normalizePrerenderUrl` | When to use: comparing a requested URL to a pooled one (query order-insensitive). |
 | `main/prerender/view-factory.ts` | `spawnPrerenderView` | When to use: `PrerenderEngine.prerender` — one warm view for `targetUrl`, |
-| `main/primitives/act-verdicts.ts` | `ActVerdicts` | When to use: `ActController` — the typing/verdict and gate-warning reads. |
-| `main/primitives/find-controller.ts` | `FindController` | When to use: `Primitives` — own the find merge. |
-| `main/primitives/net-controller.ts` | `NetController` | When to use: `Primitives` — the trafficSince / export_har surface. |
-| `main/primitives/page-scripts.ts` | `buildWaitProbe` | When to use: wait_for and expect — the declarative condition probe. |
-| `main/primitives/page-scripts.ts` | `buildExtractScript` | When to use: extract() and observe(list\|table\|app_data). |
-| `main/primitives/page-scripts.ts` | `buildCollectScript` | When to use: collect_all — the scroll-and-dedupe collector (bindings, then the loop). |
-| `main/primitives/page-scripts.ts` | `SIGNATURE_SCRIPT` | When to use: pageState and diff — one cheap signature round trip, no DOM mutation. |
-| `main/primitives/page-scripts.ts` | `STABILITY_SCRIPT` | When to use: the `stable` wait condition — the height/text/nodes triple it compares. |
-| `main/primitives/page-scripts.ts` | `PROBE_HELPERS` | When to use: every probe that needs clean / isVisible / accName / resolveRoot. |
-| `main/primitives/primitives.ts` | `Primitives` | When to use: the tool layer and the drive loop — the observe/act/wait/extract/collect facade over the chassis. |
-| `main/primitives/projection.ts` | `markLine` | When to use: any view that prints one mark — the shared badge format. |
-| `main/primitives/projection.ts` | `componentsText` | When to use: observe(components) — compact, region-grouped rendering of the table. |
-| `main/primitives/projection.ts` | `pageText` | When to use: every observe view — one envelope with the page identity, the |
-| `main/primitives/projection.ts` | `renderExtract` | When to use: observe(list\|table\|app_data) — the one-line preview of an extract. |
-| `main/primitives/read-controller.ts` | `ReadController` | When to use: `Primitives` — the read tools that are not page dumps. |
-| `main/primitives/read-funnel.ts` | `PageReadFunnel` | When to use: `ObserveController` — the read policy for unscoped page dumps. |
-| `main/primitives/state-controller.ts` | `StateController` | When to use: `Primitives` — the state()/diff() pair. |
-| `main/primitives/wait-controller.ts` | `WaitController` | When to use: `Primitives` — the wait_for / expect entry points. |
 | `main/remote/cloudflared.ts` | `findCloudflared` | Find cloudflared without installing or downloading it. |
 | `main/remote/ipc.ts` | `registerRemoteIpc` | When to use: main-process startup — register every `remote:*` channel. The |
-| `main/research/errors.ts` | `researchError` | When to use: a research failure an agent should see by code rather than by message. |
+| `main/research/citation-anchors.ts` | `CitationAnchors` | When to use: `CitationController` — the app's durable anchor store. |
 | `main/research/handoff-probe.ts` | `ACTIONABLE_PROBE` | When to use: `HumanHandoff.probeActionable` — the actionable-page probe. |
 | `main/security/capability-token.ts` | `tokenPathIn` | The token file path inside a capability directory. |
 | `main/security/capability-token.ts` | `createCapabilityToken` | Create (or rotate) the token in `dir`. The caller owns the directory. |
 | `main/security/capability-token.ts` | `readCapabilityToken` | Read and validate a token file. A missing, malformed or empty file returns undefined. |
 | `main/security/private-file.ts` | `writePrivateFile` | When to use: any file that holds a secret — a token, a client secret, a key. |
 | `main/settings/experimental.ts` | `ExperimentalSettingsStore` | Experimental feature flags persisted next to the other user settings. |
-| `main/shadow-walk/ax-controls.ts` | `findSealedControls` | Find interactive controls inside closed shadow roots. |
+| `main/shadow-walk/ax-controls.ts` | `findSealedControls` | When to use: `find(sealed:true)` on the active view. |
 | `main/shadow-walk/guard.ts` | `assertShadowSurface` | When to use: before a surface that Settings → Shadow Walk can disable. |
 | `main/shadow-walk/part-highlight.ts` | `injectPartHighlight` | When to use: a screenshot with the part-highlight lever on — outline the exported parts. |
 | `main/shadow-walk/part-highlight.ts` | `removePartHighlight` | When to use: after that screenshot — remove the injected stylesheet. |
 | `main/shadow-walk/part-highlight.ts` | `withPartHighlight` | Run a screenshot capture with exported parts outlined when the lever is on. |
-| `main/shadow-walk/sealed-gate.ts` | `SealedRateLimitError` | When to use: caught by the tool layer to return a retry hint instead of a failure. |
-| `main/shadow-walk/sealed-gate.ts` | `SealedScanGate` | When to use: `findSealedControls` — one gate per call, shared state per tab. |
-| `main/shadow-walk/sealed-measure.ts` | `measureSealedControls` | When to use: after the identity filter — measures the matching controls, in |
-| `main/shadow-walk/sealed-scan.ts` | `SealedScanner` | When to use: `findSealedControls` — one scan of one frame set. |
 | `main/shadow-walk/sealed-targets.ts` | `clearSealedTokens` | When to use: a fresh sealed scan or a navigation — invalidate the tab's sealed tokens. |
 | `main/shadow-walk/sealed-targets.ts` | `issueSealedToken` | When to use: a sealed result — mint an opaque token that can scroll and measure the node later. |
-| `main/shadow-walk/sealed-targets.ts` | `resolveSealedToken` | Resolve a sealed token to a live top-level viewport centre, scrolling the real node into view. |
+| `main/shadow-walk/sealed-targets.ts` | `resolveSealedToken` | When to use: `act` with a sealed token — resolve it to a live top-level centre. |
+| `main/shield/shield-breaker.ts` | `ShieldBreaker` | When to use: a consent wall during navigation — answer it the way a person would. |
 | `main/tabs/tab-manager.ts` | `TabManager` | When to use: the window and the tab tools — create, switch, close and lay out the tab views. |
 | `main/tabs/tab-registry.ts` | `TabRegistry` | When to use: `TabManager` — one registry per window. |
 | `main/tabs/welcome-page.ts` | `welcomePagePath` | When to use: a tab with no URL, or the last tab being reset to the manual. |
 | `main/takeover-key.ts` | `isTakeoverShortcut` | When to use: a `before-input-event` handler that must fire the takeover toggle. |
-| `main/telemetry/bezier.ts` | `generateOrganicTrajectory` | Generates an organic, human-like trajectory between two coordinates. |
-| `main/telemetry/input/cdp-input.ts` | `CdpInput` | When to use: `HumanizedInputSimulator` — the pointer and keyboard controllers. |
-| `main/telemetry/input/cursor-overlay.ts` | `VISUAL_CURSOR_SCRIPT` | The in-page ghost cursor: a full-viewport canvas drawing the phosphor trail, the |
-| `main/telemetry/input/keyboard.ts` | `HumanKeyboard` | When to use: `HumanizedInputSimulator` — everything that presses keys. |
-| `main/telemetry/input/keys.ts` | `keyDescriptor` | Best-effort US-layout descriptor for a single typed character. |
-| `main/telemetry/input/keys.ts` | `keyEventParams` | The CDP `Input.dispatchKeyEvent` payload for a descriptor; `phase` picks down or up. |
-| `main/telemetry/input/pointer.ts` | `HumanPointer` | When to use: `HumanizedInputSimulator` — everything that moves the pointer. |
-| `main/telemetry/input-simulator.ts` | `HumanizedInputSimulator` | When to use: act/drive and the shield breaker — dispatch humanised pointer and keyboard input. |
+| `main/telemetry/input-profile.ts` | `loadInputProfile` | Resolve the active profile: defaults, then the file, then env overrides. |
+| `main/telemetry/input-profile.ts` | `saveInputProfile` | Persist a (partial) profile, clamped, and return the profile that is now active. |
 | `main/tools/ipc.ts` | `registerToolSettingsIpc` | Human-only writes over IPC. The bridge exposes a read-only config route to MCP processes. |
 | `main/tools/state.ts` | `sanitizeToolSettings` | When to use: loading or saving the tool settings — keep only advertised names and valid instructions. |
 | `main/tools/state.ts` | `buildToolManagerState` | When to use: the tools panel and `tools/list` — merge the saved order/disabled/instructions with the catalog. |
