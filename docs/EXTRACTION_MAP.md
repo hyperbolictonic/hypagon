@@ -291,7 +291,7 @@ profile, not by folder, so a consumer installs only what their host can run.
 | `hypagon-agent` | decide, drive, JEV | browser |
 | `hypagon-memory` | Cortex/LanceDB, anchor store | native dependencies |
 | `hypagon-electron` | `ElectronTarget`, detached-view reader, HIL adapter | peer `electron` |
-| `hypagon-mcp` | MCP tools over a `ToolRuntime` | browser/research (optional) |
+| `hypagon-mcp` | Not planned for now: the app keeps its bridge tool catalog, and `anyapi-to-mcp` already covers REST/API wrappers | browser/research (if ever needed) |
 
 Ports every feature depends on: `BrowserTarget`, `PageReader`/`Fetcher`, `MemoryStore`,
 `HumanApproval`. The Electron app supplies the adapters; another Electron host supplies its own;
@@ -378,8 +378,8 @@ citation controllers. `npm run typecheck:research` and the research tests are pa
 and CI.
 
 Remaining milestones: the Electron research surfaces (detached view, hand-off, LLM surface,
-settings), M4 (`hypagon-agent`: decide/drive/JEV) and M5 (`hypagon-memory` + `hypagon-mcp`).
-Publishing is deferred until all of it is verified.
+settings), M4 (`hypagon-agent`: decide/drive/JEV) and M5 (`hypagon-memory`). Publishing is
+deferred until all of it is verified.
 
 M4 has started: `packages/agent` owns the JEV engine, funnel policy and loop breaker, policy gate,
 depth store and controller, the sensitive-gate and decision-question helpers, and the drive loop
@@ -390,4 +390,7 @@ shim. Remaining in M4: nothing but the model client itself, which stays host-sid
 M5 has started: `packages/memory` owns the Cortex stores (history, bookmarks, script vault), the
 LanceDB connection, the Markdown chunker, the local hash-128 embedder and the stable script identity.
 The package is native and separate; the app adapter passes `dataPath('cortex')` and keeps the
-singleton. The optional MCP wrapper is still app-side until the tool runtime is extracted.
+singleton. The MCP wrapper is not planned as a package: the app keeps its hand-written bridge tool
+catalog, `anyapi-to-mcp` already covers REST/API wrappers, and another host can either import the
+SDK directly or expose its own small tool surface. Add `hypagon-mcp` only if a real consumer needs a
+generated MCP catalog over an HTTP facade.
