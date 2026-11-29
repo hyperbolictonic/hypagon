@@ -16,6 +16,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > therefore reports `1.4.2` in `/health`. This is a deliberate, temporary deviation from strict semver; each
 > increment still gets its own Added/Fixed/Changed section here.
 
+## [2.5.0] - 2026-11-29
+
+### Added
+
+- **Portable Hypagon SDK packages.** The browser, stealth, research, agent and memory layers now live
+  in `packages/` as `@hyperbolictonic/hypagon-*` packages, with the Electron app as their first host.
+  The packages are `0.1.0` and **private**; publishing is deferred until the packaging pass and a
+  consumer smoke test.
+  - `hypagon-browser`: `BrowserTarget`, primitives, marks, harvesting, frames and network capture.
+  - `hypagon-electron`: `ElectronTarget` over a `WebContents`, including full-page screenshots and
+    cookie mapping.
+  - `hypagon-stealth`: chaos kinematics, humanised pointer/keyboard input, profile pacing,
+    human-activity detection, the consent shield and sealed shadow-root discovery.
+  - `hypagon-research`: the search hub, crawler, researcher escalation, citation anchors and the
+    durable anchor store.
+  - `hypagon-agent`: the JEV engine and funnel, the sensitive gate, decision-question helpers and the
+    `driveTask` loop behind an injected `decide` port.
+  - `hypagon-memory`: the Cortex/LanceDB history, bookmark and script stores, the Markdown chunker and
+    the local hash-128 embedder.
+- **Host guide.** [`docs/SDK.md`](./docs/SDK.md) documents the `BrowserTarget` seam, an Electron
+  `WebContentsView` host, a CDP/Playwright adapter, the one-call hosts, every package surface,
+  lifecycle rules and the remaining packaging work. The root README and docs index link it.
+
+### Changed
+
+- The app imports the extracted layers through re-export shims, so existing call sites and bridge
+  routes are unchanged. Policy, settings, the model client, the decision guard and HIL stay host-side.
+- One `ElectronTarget` is now shared per `WebContents` (`src/main/browser/electron-targets.ts`).
+- CI typechecks all six SDK packages and runs `test:sdk` on every push and pull request.
+
+### Fixed
+
+- **Frame marks now resolve from their originating adapter.** A fresh target per call made
+  `act(mark_id=100+)` fail with `STALE_REF`; the shared target fixes clicks and typing in frames,
+  including OOPIFs.
+
+### Verified
+
+- 148/148 SDK unit tests; root and all six package typechecks clean.
+- Live suites against an isolated dev instance: primitives, act, harvest, frames, sealed targets,
+  Shadow Walk, components, human activity, consent, research, JEV, Cortex bookmarks/scripts and the
+  citation suites.
+- Anti-slop gates, the no-local-paths check and `test:mcp:contract` pass.
+
 ## [2.4.0] - 2026-11-26
 
 ### Added
