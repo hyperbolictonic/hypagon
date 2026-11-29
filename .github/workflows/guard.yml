@@ -46,5 +46,7 @@ jobs:
         run: npm run typecheck:stealth
       - name: Research package types
         run: npm run typecheck:research
+      - name: Agent package types
+        run: npm run typecheck:agent
       - name: SDK tests
         run: npm run test:sdk

@@ -2,7 +2,7 @@
 
 <!-- generated: run `node scripts/anti-slop/generate-component-index.mjs` to regenerate -->
 
-437 modules, 1085 exports under `src/`. Full "When to use" descriptions live in [docs/COMPONENT_INDEX.md](COMPONENT_INDEX.md) — grep it by concept before creating a component, hook, or utility (see `reuse-before-create`).
+437 modules, 1061 exports under `src/`. Full "When to use" descriptions live in [docs/COMPONENT_INDEX.md](COMPONENT_INDEX.md) — grep it by concept before creating a component, hook, or utility (see `reuse-before-create`).
 
 | Module | Exports |
 |---|---|
@@ -48,11 +48,9 @@
 | `main/decide/config.ts` | 4: resolveDecisionConfig, readStoredDecisionConfig, saveDecisionConfig, decisionStatus |
 | `main/decide/decision-client.ts` | 1: runDecision |
 | `main/decide/decision-guard.ts` | 5: validateAnswers, decideGuarded, DecisionGuard, GuardRejection, GuardedDecision |
-| `main/decide/decision-questions.ts` | 2: summarizeQuestions, DecisionQuestionSummary |
 | `main/decide/decision-surface.ts` | 2: DecisionSurface, DecisionSurfaceDeps |
 | `main/decide/events.ts` | 2: onDecision, emitDecisionEvent |
 | `main/decide/local.ts` | 1: runLocalOnnx |
-| `main/decide/sensitive-gate.ts` | 3: detectSensitiveGate, SensitiveGate, GateDetection |
 | `main/decide/transport.ts` | 1: runTypesafe |
 | `main/decide/types.ts` | 6: DecisionProtocol, DecisionConfig, DecisionCall, DecisionFailureCode, DecisionResult, DecisionEvent |
 | `main/deck/bounds.ts` | 15: pageInsetOf, panelBounds, orbDragBounds, nearestEdge, PAGE_SCROLLBAR_GUTTER, PANEL_WIDTH, DECK_ORB_SIZE, DECK_ORB_VIEW, … (15) |
@@ -118,15 +116,17 @@
 | `main/ipc/settings-ipc.ts` | 3: registerSettingsIpc, JevPayload, SettingsIpcDeps |
 | `main/ipc/web-state-ipc.ts` | 1: registerWebStateIpc |
 | `main/ipc/wrap-ipc.ts` | 2: registerWrapIpc, WrapIpcDeps |
-| `main/jev/controller.ts` | 2: JevController, JevControllerDeps |
-| `main/jev/depth-store.ts` | 2: JevDepthStore, JevDepthStoreDeps |
-| `main/jev/engine.ts` | 5: JevEngine, JevSection, JevSession, JevStatus, JevSearchHit |
-| `main/jev/funnel.ts` | 2: JevFunnel, JevFunnelDeps |
-| `main/jev/policy-gate.ts` | 2: JevPolicyGate, JevPolicy |
-| `main/jev/policy.ts` | 6: decideFunnel, DEFAULT_FUNNEL_MIN_TOKENS, FunnelBreaker, FunnelReason, FunnelInput, FunnelDecision |
 | `main/llm/alternates.ts` | 1: readAlternates |
 | `main/llm/llm-surface.ts` | 1: LlmSurface |
+| `main/llm/probe-transport.ts` | 3: ProbeTransport, ProbeResponse, ProbeTransportDeps |
+| `main/llm/read-surface.ts` | 2: ReadSurface, ReadSurfaceDeps |
+| `main/llm/surface-probe.ts` | 2: SurfaceProbe, SurfaceProbeDeps |
+| `main/llm/surface-types.ts` | 18: coded, TEXT_ACCEPT, NEGOTIATE_ACCEPT, MARKDOWN_LINK_RE, TEXT_LINK_RE, DEFAULT_READ_CHARS, MAX_READ_CHARS, LlmSurfaceKind, … (18) |
+| `main/llm/surface-url.ts` | 4: isPageUrl, kindScope, resolveSurfaceUrl, normalizeUrl |
+| `main/marks/marks-surface.ts` | 2: MarksSurface, MarksSurfaceDeps |
+| `main/media/auth.ts` | 1: needsLogin |
+| `main/media/binaries.ts` | 8: bundledYtDlpPath, writableYtDlpPath, readYtDlpVersion, ensureYtDlp, isMediaBinary, MediaBinarySource, MediaBinary, MediaBinaryError |
 
-… and 254 more module(s) — grep the full index.
+… and 246 more module(s) — grep the full index.
 
 > Capped at 120 modules so it can be loaded into every session; the full index is the source of truth.

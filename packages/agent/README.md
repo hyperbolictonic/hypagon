@@ -1,0 +1,38 @@
+# @hyperbolictonic/hypagon-agent
+
+The portable agent layer for the Hypagon browser SDK: the JEV (Just-Enough-View)
+read funnel, its depth store, the sensitive-gate policy and the decision
+question helpers.
+
+The package is host-agnostic. It imports no Electron and opens no window; the
+host supplies page info, harvesting and the model. The page-read types are the
+browser package's public contracts.
+
+## JEV
+
+- `JevEngine` folds a page's Markdown into sections, renders a bounded index,
+  reads one section and searches the page.
+- `decideFunnel` decides whether an unscoped read is allowed, and `FunnelBreaker`
+  releases a page refused twice in 60s so an agent cannot dead-loop.
+- `JevPolicyGate` is the enforce switch; `JevFunnel` is the precheck + guard;
+  `JevDepthStore` is index/read/search over the engine; `JevController` composes
+  them and exposes the `guardPageRead` / `precheckPageRead` hooks the browser
+  host expects.
+
+## Decide
+
+- `detectSensitiveGate(text, { url })` stops the agent before age/captcha walls.
+- `summarizeQuestions` renders a decision request's options for the guard.
+
+## Status
+
+`0.1.0`, private. Extracted from the Hypagon Gateway app; the app keeps its
+model client, decision guard and drive loop and imports these modules through
+re-export shims.
+
+## Scripts
+
+```sh
+npm run typecheck:agent
+npm run test:sdk
+```

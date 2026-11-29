@@ -31,6 +31,9 @@
       ],
       "@hyperbolictonic/hypagon-research": [
         "./packages/research/src/index.ts"
+      ],
+      "@hyperbolictonic/hypagon-agent": [
+        "./packages/agent/src/index.ts"
       ]
     }
   },

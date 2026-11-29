@@ -2,7 +2,7 @@
 
 <!-- generated: run `node scripts/anti-slop/generate-component-index.mjs` to regenerate -->
 
-Inventory of shared layouts, components, hooks, services, and utilities under `src/`. 437 files, 1085 exports.
+Inventory of shared layouts, components, hooks, services, and utilities under `src/`. 437 files, 1061 exports.
 
 > Rule of use: before creating any new component, hook, or utility, check this file first (see the `reuse-before-create` skill). When you add a shared abstraction, rerun the generator and fill in the "When to use" column.
 
@@ -17,7 +17,7 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/utils/json-query.ts` | `JsonQueryParams` *(type)* | The sources `query_json_data` can read. |
 | `main/utils/json-query.ts` | `JsonQueryDeps` *(type)* | Where the query reads its raw JSON from. |
 
-## Types (796)
+## Types (772)
 
 | File | Export | When to use |
 |---|---|---|
@@ -106,13 +106,8 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/decide/decision-guard.ts` | `DecisionGuard` *(type)* | When to use: `decideGuarded` and the decide route — the confidence floor, the allowed operations and the offered components. |
 | `main/decide/decision-guard.ts` | `GuardRejection` *(type)* | When to use: reading why a decision candidate was eliminated — question, option and reason. |
 | `main/decide/decision-guard.ts` | `GuardedDecision` *(type)* | When to use: the decide route and `drive` — the accepted answer plus attempts, eliminations, fallbacks and gates. |
-| `main/decide/decision-questions.ts` | `summarizeQuestions` | When to use: one call's questions, flattened for the event log. |
-| `main/decide/decision-questions.ts` | `DecisionQuestionSummary` *(type)* | When to use: recording what a decision call was asked. |
 | `main/decide/decision-surface.ts` | `DecisionSurface` | The decision log and the guard-driven human hand-off. |
 | `main/decide/decision-surface.ts` | `DecisionSurfaceDeps` *(type)* | Dependencies the decision surface needs from the HIL layer. |
-| `main/decide/sensitive-gate.ts` | `detectSensitiveGate` | Inspect the state Kuang is about to send. `state` may be the composed page text or the component |
-| `main/decide/sensitive-gate.ts` | `SensitiveGate` *(type)* | Sensitive gates — situations where the correct action is **a human**, never a click. |
-| `main/decide/sensitive-gate.ts` | `GateDetection` *(type)* | When to use: the decide path stopping before the model — the gate kind, evidence and reason. |
 | `main/decide/types.ts` | `DecisionProtocol` *(type)* | When to use: naming the transport in config and results. |
 | `main/decide/types.ts` | `DecisionConfig` *(type)* | When to use: resolving what `decide` will call. |
 | `main/decide/types.ts` | `DecisionCall` *(type)* | When to use: passing a page state and typed questions to the model. |
@@ -215,25 +210,6 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/ipc/settings-ipc.ts` | `SettingsIpcDeps` *(type)* | When to use: once at startup — every store is created lazily by the caller. |
 | `main/ipc/wrap-ipc.ts` | `registerWrapIpc` | When to use: once at startup, before the first window exists. |
 | `main/ipc/wrap-ipc.ts` | `WrapIpcDeps` *(type)* | When to use: once at startup — every dependency is live only after boot. |
-| `main/jev/controller.ts` | `JevController` | When to use: the chassis — own the JEV gate, funnel, store and counters. |
-| `main/jev/controller.ts` | `JevControllerDeps` *(type)* | When to use: building the chassis — the collaborators JEV reads through. |
-| `main/jev/depth-store.ts` | `JevDepthStore` | When to use: `JevController` — own the depth store and the reads over it. |
-| `main/jev/depth-store.ts` | `JevDepthStoreDeps` *(type)* | When to use: constructing the controller — the policy and the page lookups. |
-| `main/jev/engine.ts` | `JevEngine` | When to use: `observe`, `read_page`, `search_page` and `read_section` — build the section index and serve depth reads. |
-| `main/jev/engine.ts` | `JevSection` *(type)* | Just-Enough-View (JEV) page compaction. |
-| `main/jev/engine.ts` | `JevSession` *(type)* | When to use: the in-memory depth store for one page — its section map, order and token totals. |
-| `main/jev/engine.ts` | `JevStatus` *(type)* | When to use: `jev_status` and the settings badge — availability, page stats and the funnel mode. |
-| `main/jev/engine.ts` | `JevSearchHit` *(type)* | When to use: one `search_page` hit — section id, heading, match count and a snippet. |
-| `main/jev/funnel.ts` | `JevFunnel` | When to use: `JevController` — own both funnels, the loop breaker and the counters. |
-| `main/jev/funnel.ts` | `JevFunnelDeps` *(type)* | When to use: constructing the controller — the policy, the page and the section count. |
-| `main/jev/policy-gate.ts` | `JevPolicyGate` | When to use: `JevController` — own the policy provider and its normalisation. |
-| `main/jev/policy-gate.ts` | `JevPolicy` *(type)* | When to use: declaring the optional JEV gate; wired by index.ts to the settings store + decision status. |
-| `main/jev/policy.ts` | `decideFunnel` | When to use: the content-read gate — decide whether a read may bypass the JEV index, and why. |
-| `main/jev/policy.ts` | `DEFAULT_FUNNEL_MIN_TOKENS` | When to use: the small-page exemption shared by the funnel and the settings UI. |
-| `main/jev/policy.ts` | `FunnelBreaker` | Loop breaker: after two refusals for the same URL inside the window, the next |
-| `main/jev/policy.ts` | `FunnelReason` *(type)* | JEV hard-funnel policy. |
-| `main/jev/policy.ts` | `FunnelInput` *(type)* | When to use: calling `decideFunnel` — the read shape and the page size it applies to. |
-| `main/jev/policy.ts` | `FunnelDecision` *(type)* | When to use: the funnel verdict a read primitive acts on — allowed plus the reason. |
 | `main/llm/probe-transport.ts` | `ProbeTransport` | When to use: any `llm_surface` request — well-known files, a HEAD, or a gated fetch. |
 | `main/llm/probe-transport.ts` | `ProbeResponse` *(type)* | What one probe request returned. |
 | `main/llm/probe-transport.ts` | `ProbeTransportDeps` *(type)* | When to use: constructing the transport — the session comes from the chassis. |

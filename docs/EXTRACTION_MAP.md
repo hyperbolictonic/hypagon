@@ -375,3 +375,8 @@ and CI.
 Remaining milestones: the Electron research surfaces (detached view, hand-off, LLM surface,
 settings), M4 (`hypagon-agent`: decide/drive/JEV) and M5 (`hypagon-memory` + `hypagon-mcp`).
 Publishing is deferred until all of it is verified.
+
+M4 has started: `packages/agent` owns the JEV engine, funnel policy and loop breaker, policy gate,
+depth store and controller, plus the sensitive-gate and decision-question helpers. The page-read
+types come from the browser package; the app keeps its model client, decision guard and drive loop.
+Next: inject the model/drive ports so `drive` can move too.
