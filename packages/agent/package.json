@@ -1,7 +1,6 @@
 {
   "name": "@hyperbolictonic/hypagon-agent",
   "version": "0.1.0",
-  "private": true,
   "license": "MIT",
   "description": "Portable agent layer for Hypagon: the JEV read funnel, depth store, sensitive-gate policy and decision helpers.",
   "type": "module",

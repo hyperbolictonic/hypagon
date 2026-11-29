@@ -1,7 +1,6 @@
 {
   "name": "@hyperbolictonic/hypagon-browser",
   "version": "0.1.0",
-  "private": true,
   "license": "MIT",
   "description": "The portable browser seam for Hypagon: one BrowserTarget interface for primitives, marks, frames, network and input.",
   "type": "module",

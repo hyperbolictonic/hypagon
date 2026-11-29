@@ -1,7 +1,6 @@
 {
   "name": "@hyperbolictonic/hypagon-memory",
   "version": "0.1.0",
-  "private": true,
   "license": "MIT",
   "description": "Optional Cortex/LanceDB memory for Hypagon: page history, bookmarks, script vault and local embeddings.",
   "type": "module",

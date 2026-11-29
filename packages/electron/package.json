@@ -1,7 +1,6 @@
 {
   "name": "@hyperbolictonic/hypagon-electron",
   "version": "0.1.0",
-  "private": true,
   "license": "MIT",
   "description": "The Electron adapter for the Hypagon browser SDK.",
   "type": "module",

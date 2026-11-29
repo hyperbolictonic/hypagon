@@ -1,7 +1,6 @@
 {
   "name": "@hyperbolictonic/hypagon-research",
   "version": "0.1.0",
-  "private": true,
   "license": "MIT",
   "description": "Portable research layer for Hypagon: search hub, crawler, researcher and citation anchors over injected fetch/render ports.",
   "type": "module",
