@@ -81,9 +81,13 @@ Extracted from the app, with the app still importing through re-export shims:
 - **harvesting** — composed-DOM serialisation and Readability/Turndown Markdown.
 - **shadow-walk** — component signatures.
 
-Still app-side and planned next: sealed (closed shadow root) scanning and the
-humanised input driver (which becomes `@hyperbolictonic/hypagon-stealth`). Frame
-discovery, geometry and evaluation, and network capture are already here.
+Still in the browser package: frame discovery, geometry and evaluation, and network capture.
+Sealed (closed shadow root) discovery and the humanised input driver live in
+`@hyperbolictonic/hypagon-stealth`, which builds on this package without making it depend on the
+stealth profile.
+
+For a complete host guide, including an Electron `WebContentsView` example and a CDP/Playwright
+adapter, see [`docs/SDK.md`](../../docs/SDK.md).
 
 ## Status
 

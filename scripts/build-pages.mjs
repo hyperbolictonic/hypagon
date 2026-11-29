@@ -24,6 +24,7 @@ const pageDocs = [
   'docs/MEDIA.md',
   'docs/PACKAGING.md',
   'docs/RESEARCH_STEALTH.md',
+  'docs/SDK.md',
   'docs/SETTINGS_LAYOUT.md',
   'docs/SHADOW_DOM_AND_FRAMES.md',
   'docs/SHADOW_WALK.md',

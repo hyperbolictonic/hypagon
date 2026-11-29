@@ -30,6 +30,14 @@ const shot = await target.screenshot({ fullPage: true });
 The host still owns the `WebContents` and the `WebContentsView`; `close()` only
 releases adapter-held resources.
 
+Keep one `ElectronTarget` per `WebContents` for the life of the view. Marks, frame ids and network
+deduplication are keyed by the target identity; constructing a fresh adapter per call breaks frame
+mark resolution. Call `ensureAttached()` when network capture is disabled and you intend to send CDP
+input, and stop using the target after the view is destroyed.
+
+For a complete host guide, including a `WebContentsView` example, see
+[`docs/SDK.md`](../../docs/SDK.md).
+
 ## Status
 
 `0.1.0`, private. `electron` is an optional peer dependency, so a headless host

@@ -14,6 +14,7 @@ handoffs are intentionally not published here; links to them go back to the repo
 
 ## Developer documentation
 
+- [Build with the SDK](./SDK.html) — use the browser, stealth, research, agent and memory packages in another product.
 - [Developer guide](../developer/index.html) — the standard OKF v0.2 bundle for API and integration work.
 - [Connect an MCP client](../developer/getting-started/mcp-clients.html) — `hb-browser`, `hb-rest`, bundled runtime and environment variables.
 - [Agent skills](../developer/getting-started/skills.html) — install the `hb-browser` and `hb-wrap` skills from GitHub.

@@ -32,9 +32,12 @@ exhausted candidates, a failed action, a missing typed value or the step cap.
 
 ## Status
 
-`0.1.0`, private. Extracted from the Hypagon Gateway app; the app keeps its
-model client, decision guard and drive loop and imports these modules through
-re-export shims.
+`0.1.0`, private. Extracted from the Hypagon Gateway app. The app keeps its model client and decision
+guard, and supplies `decideGuarded` to `driveTask` through a shim; the JEV controller and the drive
+loop are portable.
+
+For a complete host guide, including the JEV wiring and the `driveTask` decision port, see
+[`docs/SDK.md`](../../docs/SDK.md).
 
 ## Scripts
 

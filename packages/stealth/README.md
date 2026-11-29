@@ -55,6 +55,9 @@ await primitives.act({ markId: 3, action: 'click' });
 `input` is exposed so a host can set the human-takeover gate and synthetic marker.
 The sealed policy and pacing profile are optional options.
 
+For a complete host guide, including the profile, metrics and sealed options, see
+[`docs/SDK.md`](../../docs/SDK.md).
+
 ## Status
 
 `0.1.0`, private. M2 is complete here: movement, key tables, ghost cursor,

@@ -1,10 +1,10 @@
 # Extraction and reuse map
 
-**Status:** architecture note · **Date:** 2026-11-17 · **Related:** [Real browser sessions](./REAL_BROWSER_SESSIONS.md), [Codebase map](./CODEBASE.md), [Control layer](./CONTROL_LAYER.md)
+**Status:** architecture note + implementation status · **Date:** 2026-11-29 · **Related:** [SDK usage guide](./SDK.md), [Real browser sessions](./REAL_BROWSER_SESSIONS.md), [Codebase map](./CODEBASE.md), [Control layer](./CONTROL_LAYER.md)
 
 This note maps which parts of Hypagon Gateway are reusable in another app, which parts are
-application-specific, and a concrete order for extracting a headless core. It is a plan, not an
-implementation.
+application-specific, and the order the headless core was extracted in. The extraction is now
+implemented; publishing is the remaining step.
 
 The short version: **do not rewrite the web stack.** Extract a `core` and keep the Electron app as
 one host. HG is a strong foundation for the tool half of an internet-using agent; it is not a
@@ -19,18 +19,22 @@ Electron shell (Command Deck, tabs, tray, updater, menus, HIL UI)
         │
         ├── BrowserChassis (~4.2k lines; state + tabs + research + viewport + policy)
         │      ├── TabManager / WebContentsView
-        │      ├── Primitives / Marks / Shadow Walk / Frames / Network / Input
+        │      ├── Primitive host wiring / Marks / Shadow Walk / Frames / Network / Input
         │      ├── Search → Crawler → Researcher → Anchors
         │      ├── SessionVault / Cortex / Wrap / Media / Decide / JEV
         │      └── HTTP bridge / IPC
         │
         ├── MCP servers (stdio + HTTP) → tool catalog → bridge
-        └── packages/ (@kuang/recipe, mcp-http, mcp-oauth, cloudflared, cloudflared-tunnel)
+        └── packages/
+              hypagon-browser · hypagon-electron · hypagon-stealth
+              hypagon-research · hypagon-agent · hypagon-memory
+              recipe · mcp-http · mcp-oauth · cloudflared · cloudflared-tunnel
 ```
 
-The reusable seams are real, but they are **inside** the app: `CrawlerDeps`, `SearchHubDeps`,
-`PrimitivesHost`, `LlmSurfaceDeps`, injected stores. The main blocker is `BrowserChassis`, which
-wires domain logic to Electron, state and UI.
+The reusable seams are real, and the core now lives in `packages/`. The app keeps the
+composition root and supplies the adapters: `ElectronTarget`, the `WebContents`-shaped input
+adapter, the model client, the decision guard, settings and HIL. `BrowserChassis` still wires domain
+logic to Electron, state and UI, but the domain logic itself is a package import.
 
 ---
 
@@ -45,18 +49,22 @@ wires domain logic to Electron, state and UI.
 | `packages/mcp-oauth` | ✅ drop-in | Generic OAuth authorization server |
 | `packages/cloudflared` | ✅ drop-in | Managed binary, checksums, lifecycle |
 | `packages/cloudflared-tunnel` | ✅ drop-in | Tunnel orchestration |
+| `packages/browser` | ✅ drop-in over a `BrowserTarget` | Python-free page model; no Electron |
+| `packages/electron` | ✅ adapter | `ElectronTarget` over `WebContents` |
+| `packages/stealth` | ✅ drop-in over a target | humanised input, sealed discovery, shield |
+| `packages/research` | ✅ over injected ports | search, crawl, researcher, anchors |
+| `packages/agent` | ✅ over injected ports | JEV, sensitive gate, `driveTask` |
+| `packages/memory` | ✅ native, optional | LanceDB history, bookmarks, scripts |
 | `src/main/wrap/*` | ✅ Node | Wrapper format, executor, render, secrets, audit |
-| `src/main/harvester/markdown.ts` | ✅ Node | HTML/DOM → Markdown |
-| `src/main/search/*` | ✅ Node | `SearchHubDeps.load` is injected |
-| `src/main/crawl/crawler.ts` | ✅ Node | `CrawlerDeps` is fully injected |
-| `src/main/research/*` | ✅ Node | `ResearcherDeps`; anchors; tier policy |
+| `src/main/harvester/markdown.ts` | ✅ Node→package | Re-export shim over `packages/browser` |
+| `packages/research` | ✅ over injected ports | search hub, crawler, researcher, anchors |
 | `src/main/network/impersonate.ts` | ✅ Node | Static tier; needs pinned binary |
-| `src/main/llm/*` | ✅ Node | `LlmSurfaceDeps` |
-| `src/main/cortex/*` | ✅ Node | LanceDB; storage dir injected |
+| `src/main/llm/*` | ✅ Node | `LlmSurfaceDeps`; app-side surface |
+| `packages/memory` | ✅ native, optional | LanceDB; storage dir injected |
 | `src/main/media/*` | ⚠️ mostly | Some Electron imports for notifications/dialogs |
 | `src/main/session/*` | ⚠️ types only | Electron types; storage semantics reusable |
-| `src/main/decide/*`, `src/main/jev/*` | ✅ Node | Model calls, guards, compaction |
-| `src/main/drive/*` | ⚠️ depends on Primitives | Observe→decide→act loop; reusable after the browser seam |
+| `packages/agent` | ✅ over injected ports | JEV, sensitive gate, decision guard helpers, drive |
+| `src/main/drive/*` | ✅ shim | Adapter supplies `decideGuarded` to `packages/agent` |
 
 ### 2.2 Reusable behind a browser abstraction
 
@@ -115,6 +123,9 @@ Rules:
 - `@hg/research` depends on `@hg/browser` (or a narrower `Fetcher`/`PageReader`) and `@hg/core`.
 - `@hg/mcp` depends on `@hg/core` and a `ToolRuntime` interface; it never imports Chassis.
 - The Electron app depends on packages; packages never depend on the app.
+
+The implemented family is `@hyperbolictonic/hypagon-*`; `@hg/mcp` is not planned and `@hg/wrap`
+stays private. The graph records the original layering idea; see §10 for the shipped packages.
 
 Namespace decision (resolved 2026-11-26): publish as `@hyperbolictonic/*` (the npm user scope). No
 npm org is required, and the scope matches the GitHub owner, so npm and GitHub Packages can use the
@@ -268,13 +279,15 @@ with real Chrome”. Only do 5 if the product is the agent itself.
 - **Namespace/versioning:** `@kuang/*` is private; publishing is a separate decision.
 - **Dual maintenance:** the app must keep working during extraction; avoid long-lived forks.
 
-## 9. Open decisions
+## 9. Resolved decisions
 
-- Is the next product a shell (stay Electron) or a service (headless core)?
-- Does the first release need real Chrome, or is Electron + cookie sync enough?
-- Which package gets published first: `recipe`, `mcp-http`, or `wrap`?
-- Do we keep `@kuang/*` or rename to `@hypagon/*` at publication?
-- Should `drive` become a strategy plugin for `@hg/agent`, or stay a standalone primitive?
+- The SDK is the first product: the Electron app is the first host, not the only target.
+- The first release is Electron-first; a Chrome/CDP or Playwright adapter implements the same
+  `BrowserTarget` and reuses the packages unchanged.
+- `hypagon-browser` is the base package; stealth, research and agent sit on it.
+- The published scope is `@hyperbolictonic/*`; `@kuang/*` stays private.
+- `drive` stays a standalone latency primitive; it is not generalised into an agent framework.
+- The model client, decision guard, settings and HIL stay host-side by design.
 
 ---
 
@@ -305,7 +318,7 @@ Milestones:
 2. **M2 — stealth.** Humanised input, chaos kinematics, host profile, human activity, shield.
 3. **M3 — research.** Search/crawl/research/LLM/anchors against the `Fetcher` port.
 4. **M4 — agent.** Decide, drive, JEV on top of browser.
-5. **M5 — memory + MCP.** Optional Cortex and the MCP wrapper.
+5. **M5 — memory.** Optional Cortex memory. The MCP wrapper is not a package (see [§14 of the SDK guide](./SDK.md#14-mcp-and-why-there-is-no-hypagon-mcp-package)).
 
 `cloudflared`, `recipe` and `wrap` are not part of this SDK; they stay private until a separate
 product needs them.
@@ -328,10 +341,10 @@ What is already in `packages/browser` (app imports go through re-export shims):
 - network capture: the request/body buffer, the websocket/SSE registry and frame log, the CDP
   event router and the interceptor.
 
-Remaining for M1: sealed (closed shadow root) scanning and the humanised input driver. The input
-driver is the first slice of `hypagon-stealth`, because its chaos kinematics and profile belong to
-that package. The host surfaces that combine these pieces (`marks-surface`,
-`frames-inventory`) stay app-side until their stealth and settings dependencies are ported.
+M1 is complete. Sealed (closed shadow root) scanning and the humanised input driver moved to
+`hypagon-stealth` in M2, and the browser package remains Electron-free. The host surfaces that
+combine these pieces (`marks-surface`, `frames-inventory`) stay app-side because they are settings-
+and policy-shaped.
 
 The app already uses `ElectronTarget` where the SDK expects a target (harvest, marks, frames and
 network), and the host literal in `src/main/chassis/interaction-stack.ts` supplies `appIdentity` and
@@ -370,27 +383,43 @@ Both packages now ship one-call hosts: `createBrowserTools({ target })` in the b
 `createHumanizedBrowserTools({ target })` in stealth (the same plus the humanised driver and
 sealed discovery). A new host no longer implements the whole `PrimitivesHost` surface by hand.
 
-M3 has started: `packages/research` owns the search hub, the crawler, the researcher escalation
+M3 is complete: `packages/research` owns the search hub, the crawler, the researcher escalation
 model, citation anchors, the durable anchor store, the citation revalidation policy and the shared
 research-event types, all over injected ports (`load`, `renderPage`, `fetchStatic`, `tryLlm`,
-`indexPage`, `fetch`). The app keeps the Electron surfaces, settings, detached view, hand-off and
-citation controllers. `npm run typecheck:research` and the research tests are part of `test:sdk`
-and CI.
+`indexPage`, `fetch`). The app keeps the Electron research surfaces (detached view, hand-off, LLM
+surface and settings) because they are window- and policy-shaped. `npm run typecheck:research` and
+the research tests are part of `test:sdk` and CI.
 
-Remaining milestones: the Electron research surfaces (detached view, hand-off, LLM surface,
-settings), M4 (`hypagon-agent`: decide/drive/JEV) and M5 (`hypagon-memory`). Publishing is
-deferred until all of it is verified.
-
-M4 has started: `packages/agent` owns the JEV engine, funnel policy and loop breaker, policy gate,
+M4 is complete: `packages/agent` owns the JEV engine, funnel policy and loop breaker, policy gate,
 depth store and controller, the sensitive-gate and decision-question helpers, and the drive loop
 (`driveTask` takes the host's guarded `decide` port). The page-read types come from the browser
 package; the app keeps its model client and decision guard and supplies `decideGuarded` through a
-shim. Remaining in M4: nothing but the model client itself, which stays host-side by design.
+shim. The model client itself stays host-side by design.
 
-M5 has started: `packages/memory` owns the Cortex stores (history, bookmarks, script vault), the
+M5 is complete: `packages/memory` owns the Cortex stores (history, bookmarks, script vault), the
 LanceDB connection, the Markdown chunker, the local hash-128 embedder and the stable script identity.
 The package is native and separate; the app adapter passes `dataPath('cortex')` and keeps the
 singleton. The MCP wrapper is not planned as a package: the app keeps its hand-written bridge tool
 catalog, `anyapi-to-mcp` already covers REST/API wrappers, and another host can either import the
 SDK directly or expose its own small tool surface. Add `hypagon-mcp` only if a real consumer needs a
 generated MCP catalog over an HTTP facade.
+
+### Current status (2026-11-29)
+
+The extraction and live verification are complete. What remains is packaging and publication.
+
+| Item | State |
+| --- | --- |
+| M1 browser + electron | complete; one shared target per view |
+| M2 stealth | complete; sealed discovery and humanised driver in the package |
+| M3 research core | complete; Electron research surfaces stay app-side |
+| M4 agent | complete; model client and decision guard stay host-side |
+| M5 memory | complete; native dependency isolated |
+| Unit/package tests | 148/148 |
+| Typechecks | root + all six packages clean |
+| Live suites | browser/stealth, research, JEV, Cortex, Shadow Walk and component signatures pass |
+| Anti-slop, no-local-paths, MCP contract | green |
+| Packaging (`dist` + `.d.ts`, exports, `npm pack`, `publint`) | pending |
+| Publish to `@hyperbolictonic/*` | deferred until packaging and a consumer smoke test pass |
+
+The host guide for another product is [`docs/SDK.md`](./SDK.md).
