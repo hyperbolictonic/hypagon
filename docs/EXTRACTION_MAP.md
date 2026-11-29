@@ -360,6 +360,11 @@ The live run found one real regression: frame marks were registered against a pe
 shared target per view; the frame-mark suite then passed including OOPIF clicks and typing.
 `npx vite build` passes cleanly.
 
+A second live pass after the agent and memory extraction covered `test:jev`,
+`test:jev:funnel`, `test:cortex:bookmarks` (7) and `test:cortex:scripts` (6); all passed.
+`test:decide` still reports its known unrelated failures (4 of 23, issue #12) in the
+guard/fallback cases; the gate-detection cases pass.
+
 Both packages now ship one-call hosts: `createBrowserTools({ target })` in the browser package
 (marks, frames, harvest, network; an optional input port) and
 `createHumanizedBrowserTools({ target })` in stealth (the same plus the humanised driver and
