@@ -25,6 +25,7 @@ import path from 'node:path';
 import { walk, extractExports } from './lib.mjs';
 import { applyIgnorePaths } from './cli.mjs';
 import { loadConfig } from './config.mjs';
+import { collectSurfaces } from './check-surfaces.mjs';
 
 // --- args -------------------------------------------------------------------
 function parseArgs(argv) {
@@ -175,6 +176,20 @@ if (moduleRels.length > MAX_DIGEST_MODULES) {
   digest += `\n… and ${moduleRels.length - MAX_DIGEST_MODULES} more module(s) — grep the full index.\n`;
 }
 digest += `\n> Capped at ${MAX_DIGEST_MODULES} modules so it can be loaded into every session; the full index is the source of truth.\n`;
+
+// The surface catalog is the other "before you build" list: one row per
+// user-facing entry point. Pointing at it from the digest means an agent sees
+// that it exists without loading its contents.
+const surfaceCfg = loadConfig().surfaces ?? {};
+const surfaceDir = path.resolve(args.root, surfaceCfg.src ?? 'src');
+if (existsSync(surfaceDir)) {
+  const { surfaces, primitives } = collectSurfaces(surfaceDir);
+  if (surfaces.length > 0) {
+    const report = path.resolve(args.root, surfaceCfg.reportPath ?? 'docs/SURFACES.md');
+    const link = path.relative(path.dirname(OUT_FILE), report).split(path.sep).join('/');
+    digest += `\n> ${surfaces.length} user-facing surface(s) (+${primitives.length} primitive(s)) are catalogued in [${path.basename(report)}](${link}) — one surface per capability; find one before adding one (\`check-surfaces.mjs --find "<job>"\`).\n`;
+  }
+}
 digest = digest.replace(/\n+$/, '\n');
 
 if (args.check) {

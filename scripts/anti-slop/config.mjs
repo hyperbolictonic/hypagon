@@ -29,7 +29,7 @@ export function scanExtensions(config) {
   return null;
 }
 
-const KNOWN_SECTIONS = new Set(['duplicates', 'modularity', 'docs', 'imports', 'classLiterals', 'encoding', 'review', 'scan', '$schema', '_comment']);
+const KNOWN_SECTIONS = new Set(['duplicates', 'modularity', 'docs', 'imports', 'classLiterals', 'encoding', 'review', 'scan', 'surfaces', 'reuse', '$schema', '_comment']);
 
 /** Keys each section accepts. Anything else is a typo or an attempt to tune
  * the gate away; either way it must not be ignored silently. */
@@ -42,6 +42,8 @@ const KNOWN_SECTION_KEYS = {
   review: new Set(['enabled', 'maxFiles', 'maxLines', 'riskPaths', 'autonomy']),
   encoding: new Set(['ignorePaths']),
   scan: new Set(['extensions']),
+  surfaces: new Set(['src', 'reportPath']),
+  reuse: new Set(['src', 'candidates', 'decisionModels', 'guruModels', 'endpoint', 'apiKeyEnv', 'apiKey', 'enabled', 'autonomy']),
 };
 
 /** Per-file budget overrides are rejected by design — a monolith needs
@@ -110,6 +112,14 @@ function validateConfig(parsed) {
   num('review', 'maxFiles');
   num('review', 'maxLines');
   arr('review', 'riskPaths');
+  num('reuse', 'candidates');
+  arr('reuse', 'decisionModels');
+  arr('reuse', 'guruModels');
+  bool('reuse', 'enabled');
+  const reuseAutonomy = parsed.reuse?.autonomy;
+  if (reuseAutonomy !== undefined && !['ask', 'auto'].includes(reuseAutonomy)) {
+    warns.push('reuse.autonomy must be "ask" or "auto"');
+  }
   const autonomy = parsed.review?.autonomy;
   if (autonomy !== undefined && !['ask', 'auto'].includes(autonomy)) {
     warns.push('review.autonomy must be "ask" or "auto"');
