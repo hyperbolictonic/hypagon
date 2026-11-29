@@ -92,10 +92,16 @@ const page = await primitives.observe({ as: 'markdown' });
 await primitives.act({ markId: 3, action: 'click' });
 ```
 
-The packages are `0.1.0`, **private**, and not on npm yet. They build to `dist` with declarations,
-pass `npm pack`/`publint` and a clean consumer install; publishing is the remaining step. Run
-`npm run build:sdk` to build all six. The full host guide, including an Electron `WebContentsView`
-example and a CDP/Playwright adapter, is in [`docs/SDK.md`](./docs/SDK.md).
+The packages are published on npm as `0.1.0`:
+
+```sh
+npm install @hyperbolictonic/hypagon-browser
+```
+
+Install only what the host needs; `hypagon-stealth`, `hypagon-electron` and `hypagon-agent` pull in
+`hypagon-browser`. Run `npm run build:sdk` to build all six from this repo. The full host guide,
+including an Electron `WebContentsView` example and a CDP/Playwright adapter, is in
+[`docs/SDK.md`](./docs/SDK.md).
 
 <a id="sec-a-punk-ethos-diy-alternative-to-browser-use-play" name="sec-a-punk-ethos-diy-alternative-to-browser-use-play"></a>
 

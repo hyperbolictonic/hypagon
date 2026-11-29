@@ -26,8 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `hypagon-browser` instead of reaching into its `src`.
 - The app resolves the package names through Vite aliases and the source tests through a small Node
   loader. No app behaviour changes.
-- All six tarballs pass `publint` and a clean consumer install. The packages are still
-  `private: true`; publication is the remaining step.
+- All six tarballs pass `publint` and a clean consumer install, and `0.1.0` is published on npm.
 
 ## [2.5.0] - 2026-11-29
 
@@ -35,8 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Portable Hypagon SDK packages.** The browser, stealth, research, agent and memory layers now live
   in `packages/` as `@hyperbolictonic/hypagon-*` packages, with the Electron app as their first host.
-  The packages are `0.1.0` and **private**; publishing is deferred until the packaging pass and a
-  consumer smoke test.
+  The packages are `0.1.0` and were published on npm after this app release.
   - `hypagon-browser`: `BrowserTarget`, primitives, marks, harvesting, frames and network capture.
   - `hypagon-electron`: `ElectronTarget` over a `WebContents`, including full-page screenshots and
     cookie mapping.

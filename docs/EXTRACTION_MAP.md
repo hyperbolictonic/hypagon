@@ -3,8 +3,8 @@
 **Status:** architecture note + implementation status · **Date:** 2026-11-29 · **Related:** [SDK usage guide](./SDK.md), [Real browser sessions](./REAL_BROWSER_SESSIONS.md), [Codebase map](./CODEBASE.md), [Control layer](./CONTROL_LAYER.md)
 
 This note maps which parts of Hypagon Gateway are reusable in another app, which parts are
-application-specific, and the order the headless core was extracted in. The extraction is now
-implemented; publishing is the remaining step.
+application-specific, and the order the headless core was extracted in. The extraction and
+publication are now complete.
 
 The short version: **do not rewrite the web stack.** Extract a `core` and keep the Electron app as
 one host. HG is a strong foundation for the tool half of an internet-using agent; it is not a
@@ -406,7 +406,8 @@ generated MCP catalog over an HTTP facade.
 
 ### Current status (2026-11-29)
 
-The extraction, live verification and packaging are complete. What remains is publication.
+The extraction, live verification and packaging are complete, and all six packages are published on
+npm as `0.1.0`.
 
 | Item | State |
 | --- | --- |
@@ -420,6 +421,6 @@ The extraction, live verification and packaging are complete. What remains is pu
 | Live suites | browser/stealth, research, JEV, Cortex, Shadow Walk and component signatures pass |
 | Anti-slop, no-local-paths, MCP contract | green |
 | Packaging (`dist` + `.d.ts`, exports, `npm pack`, `publint`) | complete; all six tarballs pass a clean consumer install |
-| Publish to `@hyperbolictonic/*` | deferred; packages are still `private: true` |
+| Publish to `@hyperbolictonic/*` | complete; `0.1.0` is on npm |
 
 The host guide for another product is [`docs/SDK.md`](./SDK.md).

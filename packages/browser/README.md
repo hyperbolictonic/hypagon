@@ -6,6 +6,10 @@ agent-usable page: observe, act, find, extract, wait, marks and harvesting.
 The package does **not** bundle Chromium and does **not** import Electron. A host
 implements one interface, `BrowserTarget`, and the primitives run against it.
 
+```sh
+npm install @hyperbolictonic/hypagon-browser
+```
+
 ```ts
 import type { BrowserTarget } from '@hyperbolictonic/hypagon-browser';
 
@@ -91,8 +95,7 @@ adapter, see [`docs/SDK.md`](../../docs/SDK.md).
 
 ## Status
 
-`0.1.0`, private. The package builds to `dist` with `.d.ts` declarations; publishing is deferred
-until the remaining release checks pass.
+`0.1.0`, published on npm. The package builds to `dist` with `.d.ts` declarations.
 
 ## Build
 

@@ -1,7 +1,6 @@
 # Using the Hypagon SDK in another product
 
-**Status:** implementation guide · **Packages:** `0.1.0`, private · **Publishing:** deferred until the
-packaging pass is verified.
+**Status:** implementation guide · **Packages:** `0.1.0` on npm · **Publishing:** live
 
 Hypagon Gateway is the first host of a portable browser SDK. The core packages do not open a window,
 and only `hypagon-electron` imports Electron (types only). A host supplies one page driver,
@@ -59,26 +58,29 @@ memory can skip `hypagon-memory` and its native dependency. `hypagon-research` b
 
 ## 3. Install and import status
 
-The packages are **private `0.1.0`**. The source is the working tree; the publishable form is a
-`dist` folder with `.js` and `.d.ts` files.
+The six packages are **published on npm as `0.1.0`**:
 
-1. **In this repository** (the app and the SDK tests): source imports with explicit `.ts` extensions,
+```sh
+npm install @hyperbolictonic/hypagon-browser
+```
+
+Install only the packages the host needs. `hypagon-stealth`, `hypagon-electron` and
+`hypagon-agent` declare `hypagon-browser`; `hypagon-research` and `hypagon-memory` are optional.
+
+1. **In another repository:** normal package imports, for example
+   `import { Primitives } from '@hyperbolictonic/hypagon-browser'`.
+2. **In this repository** (the app and the SDK tests): source imports with explicit `.ts` extensions,
    run by Node's type stripping (`node --test`, Node 22.18+). The app has re-export shims under
    `src/main/*`, a Vite alias for the package names, and a small Node loader for the source tests.
-2. **Build locally:** `npm run build:sdk` emits `packages/<name>/dist` with declarations.
+3. **Build locally:** `npm run build:sdk` emits `packages/<name>/dist` with declarations.
    `npm run pack:sdk` builds all six and checks the real `npm pack --dry-run` file list.
-3. **In another repository, after a publish:** normal package imports, for example
-   `import { Primitives } from '@hyperbolictonic/hypagon-browser'`.
 
 The cross-package runtime imports are package specifiers in the built output, not relative paths
 into another package's `src`. The build rewrites them, so a consumer can install `hypagon-stealth`
 and get `hypagon-browser` as a declared dependency.
 
 Do not copy the repository's relative `.ts` imports into a consumer. The package specifiers in this
-guide are the intended published surface.
-
-> The tarballs have passed `npm pack`, `publint` and a clean consumer install. They are still private
-> and not on npm; publishing is the remaining step, and `"private": true` must be removed first.
+guide are the published surface.
 
 ---
 
@@ -651,12 +653,9 @@ a harvested page. The app's live suites are the reference for coverage.
 
 ## 16. What is still moving
 
-- **Packaging is implemented.** Each package builds to `dist` with `.d.ts`, has `main`/`types` and
-  an `exports` map, and ships only `dist` + `README.md`. Cross-package imports are package
-  specifiers in the built output. `npm run pack:sdk` checks the real tarball contents.
-- **Publishing is the remaining step.** All six packages are `private: true` and unpublished. Remove
-  that flag at publish time, publish in dependency order (`browser` first), and rerun the consumer
-  smoke test against the registry versions.
+- **Packaging and publication are done.** Each package builds to `dist` with `.d.ts`, has
+  `main`/`types` and an `exports` map, ships only `dist` + `README.md`, and is published on npm as
+  `0.1.0`. Cross-package imports are package specifiers in the built output.
 - **Versions:** all six packages are `0.1.0`. Treat the API as pre-1.0 until a consumer has used it
   through the published package names.
 - **Electron research surfaces:** detached view, hand-off, LLM surface and settings stay app-side.

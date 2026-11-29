@@ -6,6 +6,10 @@ The Electron adapter for the Hypagon browser SDK.
 Electron types only, so the class unit-tests with a fake `WebContents` under plain
 `node --test`.
 
+```sh
+npm install @hyperbolictonic/hypagon-electron
+```
+
 ```ts
 import { ElectronTarget } from '@hyperbolictonic/hypagon-electron';
 
@@ -40,8 +44,8 @@ For a complete host guide, including a `WebContentsView` example, see
 
 ## Status
 
-`0.1.0`, private. The publishable build is `dist` + `.d.ts`; run `npm run build:sdk` from the
-repository root. Publishing is deferred.
+`0.1.0`, published on npm. The publishable build is `dist` + `.d.ts`; run `npm run build:sdk` from
+the repository root when building from source.
 
 ## Scripts
 

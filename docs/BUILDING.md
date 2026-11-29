@@ -65,7 +65,7 @@ Naming: keep `artifactName` explicit so the updater and humans agree — e.g.
 ### SDK packages
 
 The app also builds the six `@hyperbolictonic/hypagon-*` packages, but they are **not** part of the
-installer artefact and they stay `private: true` until publication.
+installer artefact. They are published on npm as `0.1.0`.
 
 ```sh
 npm run build:sdk   # tsc per package -> packages/<name>/dist (js + d.ts)

@@ -10,6 +10,10 @@ the host fingerprint, human-activity detection, the consent shield and sealed
 The package is Electron-free. A host supplies a `BrowserTarget`; the driver sends
 CDP input through `sendCommand`.
 
+```sh
+npm install @hyperbolictonic/hypagon-stealth
+```
+
 ## Movement
 
 `generateChaosTrajectory(start, target, options)` returns the pointer path the
@@ -60,14 +64,14 @@ For a complete host guide, including the profile, metrics and sealed options, se
 
 ## Status
 
-`0.1.0`, private. M2 is complete here: movement, key tables, ghost cursor,
+`0.1.0`, published on npm. M2 is complete here: movement, key tables, ghost cursor,
 human-activity detection, profile pacing, the pointer/keyboard driver, the host
 fingerprint, the consent-wall breaker and sealed (closed shadow root) discovery
 (scan, measure, cache/rate limit, tokens). The app keeps its `WebContents` adapters
 and supplies the Shadow Walk settings and metrics counters.
 
-The publishable build is `dist` + `.d.ts`; run `npm run build:sdk` from the repository root.
-Publishing is deferred.
+The publishable build is `dist` + `.d.ts`; run `npm run build:sdk` from the repository root when
+building from source.
 
 ## Scripts
 

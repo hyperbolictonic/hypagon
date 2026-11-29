@@ -4,6 +4,10 @@ Portable research for the Hypagon browser SDK: a multi-engine search hub, a
 bounded crawler, the researcher that escalates between tiers, and citation
 anchors.
 
+```sh
+npm install @hyperbolictonic/hypagon-research
+```
+
 The package is host-agnostic. It never opens a window and never imports Electron;
 the host supplies the ports:
 
@@ -49,12 +53,12 @@ warm origins. `relocateCitation` / `anchorHighlights` do the matching through
 
 ## Status
 
-`0.1.0`, private. Extracted from the Hypagon Gateway app; the app keeps its
+`0.1.0`, published on npm. Extracted from the Hypagon Gateway app; the app keeps its
 Electron surfaces, settings, detached view, hand-off and citation controllers and
 imports these modules through re-export shims.
 
-The publishable build is `dist` + `.d.ts`; run `npm run build:sdk` from the repository root.
-Publishing is deferred.
+The publishable build is `dist` + `.d.ts`; run `npm run build:sdk` from the repository root when
+building from source.
 
 For a complete host guide, including the search, crawl and research ports, see
 [`docs/SDK.md`](../../docs/SDK.md).
