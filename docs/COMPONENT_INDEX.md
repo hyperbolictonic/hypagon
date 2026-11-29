@@ -2,7 +2,7 @@
 
 <!-- generated: run `node scripts/anti-slop/generate-component-index.mjs` to regenerate -->
 
-Inventory of shared layouts, components, hooks, services, and utilities under `src/`. 437 files, 1061 exports.
+Inventory of shared layouts, components, hooks, services, and utilities under `src/`. 437 files, 1057 exports.
 
 > Rule of use: before creating any new component, hook, or utility, check this file first (see the `reuse-before-create` skill). When you add a shared abstraction, rerun the generator and fill in the "When to use" column.
 
@@ -17,7 +17,7 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/utils/json-query.ts` | `JsonQueryParams` *(type)* | The sources `query_json_data` can read. |
 | `main/utils/json-query.ts` | `JsonQueryDeps` *(type)* | Where the query reads its raw JSON from. |
 
-## Types (772)
+## Types (767)
 
 | File | Export | When to use |
 |---|---|---|
@@ -145,11 +145,6 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/downloads/download-manager.ts` | `DownloadRecord` *(type)* | When to use: one download row — file, path, bytes, state and timing. |
 | `main/downloads/download-surface.ts` | `DownloadSurface` | The download list and downloaded-document reader. |
 | `main/downloads/download-surface.ts` | `DownloadSurfaceDeps` *(type)* | Dependencies the download surface needs for directive logging. |
-| `main/drive/driver.ts` | `driveTask` | Run the loop until a stop condition. Never throws: every failure is a typed status. |
-| `main/drive/driver.ts` | `DriveStatus` *(type)* | When to use: reading a `drive` result — how the loop ended (done, blocked, needs input/agent, failed, cap). |
-| `main/drive/driver.ts` | `DriveStep` *(type)* | When to use: one transcript row of a `drive` run — the operation, target, outcome and URL change. |
-| `main/drive/driver.ts` | `DriveResult` *(type)* | When to use: the `drive` reply — status, transcript, stop message, and the field/gate when it stopped. |
-| `main/drive/driver.ts` | `DriveOptions` *(type)* | When to use: calling `drive` — the goal, the values the caller supplies, and the step/threshold budget. |
 | `main/harvest/harvest-surface.ts` | `HarvestSurface` | The agent-facing harvest and screenshot surface. |
 | `main/harvest/harvest-surface.ts` | `HarvestSurfaceDeps` *(type)* | Dependencies the harvest surface needs from the active tab and chassis state. |
 | `main/harvest/screenshots.ts` | `ScreenshotStore` | When to use: the chassis — own screenshot persistence: directory, retention, capture retry and the encode/save tail. |
@@ -794,7 +789,7 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `shared/zoom.ts` | `ZoomSettings` *(type)* | When to use: the persisted zoom policy file. |
 | `shared/zoom.ts` | `ZoomState` *(type)* | When to use: the zoom readout, the status consumers and `browser_zoom`. |
 
-## Modules (283)
+## Modules (284)
 
 | File | Export | When to use |
 |---|---|---|
@@ -849,6 +844,7 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/deck/page-script.ts` | `runInPage` | When to use: any collab in-page call — returns undefined when the tab is gone. |
 | `main/diagnostics/main-log.ts` | `mainLogFile` | When to use: showing or exporting the diagnostics log path; empty string when it cannot be resolved. |
 | `main/diagnostics/main-log.ts` | `logMainEvent` | When to use: a crash, process exit, unresponsive window or recovery that must leave a trace in a packaged build. |
+| `main/drive/driver.ts` | `driveTask` | When to use: the drive route — run the loop with the app's decision guard. |
 | `main/hil/hil-store.ts` | `HilRequestStore` | When to use: `HilManager` — one store per process. |
 | `main/http/bookmarks-routes.ts` | `handleBookmarkRoutes` | When to use: the bridge request handler — dispatch `/bookmarks`. Returns |
 | `main/http/bridge-errors.ts` | `sendBridgeError` | When to use: the bridge's catch block — translate a thrown error into the |

@@ -24,6 +24,12 @@ browser package's public contracts.
 - `detectSensitiveGate(text, { url })` stops the agent before age/captcha walls.
 - `summarizeQuestions` renders a decision request's options for the guard.
 
+## Drive
+
+`driveTask(primitives, options, decide)` runs observe → decide → act. The host
+supplies the guarded decision call; the loop stops on done, blocked, a gate,
+exhausted candidates, a failed action, a missing typed value or the step cap.
+
 ## Status
 
 `0.1.0`, private. Extracted from the Hypagon Gateway app; the app keeps its

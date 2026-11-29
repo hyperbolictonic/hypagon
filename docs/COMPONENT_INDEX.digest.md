@@ -2,7 +2,7 @@
 
 <!-- generated: run `node scripts/anti-slop/generate-component-index.mjs` to regenerate -->
 
-437 modules, 1061 exports under `src/`. Full "When to use" descriptions live in [docs/COMPONENT_INDEX.md](COMPONENT_INDEX.md) — grep it by concept before creating a component, hook, or utility (see `reuse-before-create`).
+437 modules, 1057 exports under `src/`. Full "When to use" descriptions live in [docs/COMPONENT_INDEX.md](COMPONENT_INDEX.md) — grep it by concept before creating a component, hook, or utility (see `reuse-before-create`).
 
 | Module | Exports |
 |---|---|
@@ -65,7 +65,7 @@
 | `main/diagnostics/main-log.ts` | 2: mainLogFile, logMainEvent |
 | `main/downloads/download-manager.ts` | 2: DownloadManager, DownloadRecord |
 | `main/downloads/download-surface.ts` | 2: DownloadSurface, DownloadSurfaceDeps |
-| `main/drive/driver.ts` | 5: driveTask, DriveStatus, DriveStep, DriveResult, DriveOptions |
+| `main/drive/driver.ts` | 1: driveTask |
 | `main/harvest/harvest-surface.ts` | 2: HarvestSurface, HarvestSurfaceDeps |
 | `main/harvest/screenshots.ts` | 3: ScreenshotStore, ScreenshotStoreDeps, ScreenshotPayload |
 | `main/hil/hil-banner.ts` | 4: hilBannerScript, hilBannerRemovalScript, HilPageBanner, HilPageBannerDeps |

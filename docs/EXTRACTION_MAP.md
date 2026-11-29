@@ -377,6 +377,7 @@ settings), M4 (`hypagon-agent`: decide/drive/JEV) and M5 (`hypagon-memory` + `hy
 Publishing is deferred until all of it is verified.
 
 M4 has started: `packages/agent` owns the JEV engine, funnel policy and loop breaker, policy gate,
-depth store and controller, plus the sensitive-gate and decision-question helpers. The page-read
-types come from the browser package; the app keeps its model client, decision guard and drive loop.
-Next: inject the model/drive ports so `drive` can move too.
+depth store and controller, the sensitive-gate and decision-question helpers, and the drive loop
+(`driveTask` takes the host's guarded `decide` port). The page-read types come from the browser
+package; the app keeps its model client and decision guard and supplies `decideGuarded` through a
+shim. Remaining in M4: nothing but the model client itself, which stays host-side by design.
