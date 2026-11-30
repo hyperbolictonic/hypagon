@@ -24,7 +24,10 @@ export interface CitationFetcherDeps {
   detachedView: DetachedViewController;
 }
 
-/** When to use: `CitationController` — one fetcher per controller. */
+/**
+ * When to use: `CitationController` — one fetcher per controller.
+ * @primitive fetches and parses pages; writes no UI
+ */
 export class CitationFetcher {
   private readonly deps: CitationFetcherDeps;
 

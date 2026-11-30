@@ -72,7 +72,10 @@ export interface RenderCrawlResult {
   anchors?: CitationAnchor[];
 }
 
-/** When to use: the chassis — own how crawl and topic research runs are orchestrated. */
+/**
+ * When to use: the chassis — own how crawl and topic research runs are orchestrated.
+ * @primitive crawl orchestration service
+ */
 export class CrawlOrchestrator {
   private readonly deps: CrawlOrchestratorDeps;
 

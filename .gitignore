@@ -14,6 +14,7 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 data/
 data/cortex/
 .anti-slop/
+anti-slop.local.json
 
 # Dependency directories
 node_modules/

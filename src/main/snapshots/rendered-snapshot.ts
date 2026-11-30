@@ -77,7 +77,10 @@ function saveSnapshot(
   return filePath;
 }
 
-/** When to use: `snapshot` — settle the page, read the chosen format and optionally write it. */
+/**
+ * When to use: `snapshot` — settle the page, read the chosen format and optionally write it.
+ * @primitive snapshot capture service
+ */
 export class RenderedSnapshotEngine {
   /**
    * Captures a rendered or unrendered point-in-time snapshot of the given WebContents.
