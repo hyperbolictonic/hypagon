@@ -283,7 +283,10 @@ export async function loadConnectPanel() {
 }
 
 
-/** Wire the client picker once, after the settings modal markup exists. */
+/**
+ * Wire the client picker once, after the settings modal markup exists.
+ * @surface settings.connections - settings tab: connections
+ */
 export function initConnectPanel(): void {
   connectClientEl?.addEventListener('change', renderConnect);
   connectServerEl?.addEventListener('change', renderConnect);

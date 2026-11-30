@@ -194,6 +194,7 @@ function showSettingsTab(
 /**
  * When to use: the HUD boot — wire the dialog.
  * Returns `openSettingsTab` so the REC button can jump straight to Recording.
+ * @surface settings.open - the settings dialog
  */
 export function initSettingsModal(): { openSettingsTab: (tab: 'decision' | 'recording') => void } {
   wireAboutModal();

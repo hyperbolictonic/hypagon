@@ -382,7 +382,10 @@ function resetTool(): void {
   renderDetail();
 }
 
-/** When to use: booting the Settings → Tools panel — wire save/reset and render the tool rows. */
+/**
+ * When to use: booting the Settings → Tools panel — wire save/reset and render the tool rows.
+ * @surface tools.panel - tools panel
+ */
 export function initToolsPanel(): void {
   if (initialized) return;
   initialized = true;

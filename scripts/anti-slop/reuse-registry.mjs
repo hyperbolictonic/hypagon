@@ -13,6 +13,7 @@ import path from 'node:path';
 
 import { walk, extractExports } from './lib.mjs';
 import { collectSurfaces, rankSurfaces } from './check-surfaces.mjs';
+import { buildUsage, usageFor } from './reuse-usage.mjs';
 
 const EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.mts'];
 const KIND_WEIGHT = { surface: 0, export: 1, dependency: 2 };
@@ -80,6 +81,15 @@ export function buildRegistry(root, cfg = {}) {
     }
   }
 
+  // Usage tier: an export imported by two or more modules is shared; one is
+  // local; none is unused. Same pass for a surface's component.
+  const usage = existsSync(srcDir) ? buildUsage(srcDir) : new Map();
+  for (const entry of entries) {
+    if ((entry.kind === 'export' || entry.kind === 'surface') && entry.file && entry.name) {
+      Object.assign(entry, usageFor(usage, entry.file, entry.name));
+    }
+  }
+
   return entries.sort((a, b) => KIND_WEIGHT[a.kind] - KIND_WEIGHT[b.kind] || a.id.localeCompare(b.id));
 }
 
@@ -94,9 +104,16 @@ function dependencySummary(root, name) {
   }
 }
 
-/** Rank entries lexically; reuses the surface ranker so both stay in step. */
+/** Rank entries lexically; ties go to the more shared entry, then to order. */
 export function rankReuse(entries, job, limit = 10) {
-  return rankSurfaces(entries, job).slice(0, limit);
+  const ranked = rankSurfaces(entries, job).map((entry, index) => ({ entry, index }));
+  ranked.sort(
+    (a, b) =>
+      b.entry.coverage - a.entry.coverage ||
+      (b.entry.importers ?? 0) - (a.entry.importers ?? 0) ||
+      a.index - b.index,
+  );
+  return ranked.map(({ entry }) => entry).slice(0, limit);
 }
 
 /**

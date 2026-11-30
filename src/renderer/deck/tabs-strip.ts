@@ -59,7 +59,10 @@ export function renderTabs(tabs: TabSummary[]): void {
   });
 }
 
-/** When to use: the HUD boot — wire NEW TAB once. */
+/**
+ * When to use: the HUD boot — wire NEW TAB once.
+ * @surface deck.tabs - browser tab strip
+ */
 export function initTabs(): void {
   if (!newTabBtn) return;
   newTabBtn.addEventListener('click', () => {

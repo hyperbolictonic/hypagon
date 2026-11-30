@@ -302,7 +302,10 @@ function bindRecallControls(): void {
   }
 }
 
-/** Wire the modal once, after the document has parsed. */
+/**
+ * Wire the modal once, after the document has parsed.
+ * @surface cortex.panel - cortex panel
+ */
 export function initCortexPanel(next: CortexDeps): void {
   deps = next;
   if (initialized) return;

@@ -1,4 +1,7 @@
-/** When to use: composing the overlay — the part before the exit-prefix line. */
+/**
+ * When to use: composing the overlay — the part before the exit-prefix line.
+ * @surface collab.overlay - collaboration overlay modes, toast and thread
+ */
 export const OVERLAY_BODY_A = `    const layer = document.createElement('div');
     layer.id = layerId;
     layer.setAttribute('style', 'position:absolute;inset:0;z-index:2147483646;pointer-events:none;');

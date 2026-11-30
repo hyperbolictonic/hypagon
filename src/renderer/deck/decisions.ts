@@ -106,7 +106,10 @@ async function syncDecisions(): Promise<void> {
   await refreshDecisionTab();
 }
 
-/** When to use: the HUD boot — subscribe, wire the tab and start the ring-buffer sync. */
+/**
+ * When to use: the HUD boot — subscribe, wire the tab and start the ring-buffer sync.
+ * @surface deck.decisions - decision mirror
+ */
 export function initDecisions(): void {
   window.electronAPI?.onDecision(appendDecision);
   window.electronAPI?.onDecisionStatus((status) => {

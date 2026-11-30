@@ -46,7 +46,10 @@ export async function loadInputSettings() {
   }
 }
 
-/** Wire the pacing form once, after the settings modal markup exists. */
+/**
+ * Wire the pacing form once, after the settings modal markup exists.
+ * @surface settings.input - settings tab: input
+ */
 export function initInputSettings(): void {
   for (const slider of [inputMouse, inputTyping, inputDwell]) {
     slider?.addEventListener('input', syncInputLabels);

@@ -143,7 +143,14 @@ renamed surface, and prints the closest existing entries. If it says
 cadence). Never add a second entry point for one job: extend the closest match or
 say why it is not the same job.
 
-## 10. Verify a claim before acting on it
+## 10. If the task added a feature
+
+Name the entry point, the public contract, and the one registration point. List
+every file changed outside the feature and why. If existing behaviour changed,
+cite the characterisation test that pins it. Additive and reversible is the bar;
+a flag needs a removal condition. See `feature-architecture`.
+
+## 11. Verify a claim before acting on it
 
 A cited blocker — a kit bug, a failing hook, a reviewer's "major" — is a claim,
 not a constraint. Reproduce it first: `gh issue view` for an issue number, run
@@ -151,7 +158,7 @@ the hook/test for a failure, `file:line` plus a reproduction for a code finding.
 If it cannot be reproduced, mark it **suspected** and do not bypass a hook,
 weaken a threshold or fix a defect nobody has shown exists. See `verify-claims`.
 
-## 11. Report
+## 12. Report
 
 End the task with a short summary: checks run, results, files touched, and any
 pre-existing issues you noticed but did not fix (report, don't drive-by-fix).

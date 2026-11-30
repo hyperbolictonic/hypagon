@@ -174,6 +174,7 @@ export async function loadRecordingSettings(): Promise<void> {
 /**
  * When to use: the HUD boot — wire the REC button, the settings form and the begin/stop events.
  * `openSettingsTab` opens Settings on a named tab, which the settings modal owns.
+ * @surface recording.panel - timelapse panel
  */
 export function initRecordingPanel(deps: { openSettingsTab: (tab: 'decision' | 'recording') => void }): void {
   recordBtn?.addEventListener('click', async () => {

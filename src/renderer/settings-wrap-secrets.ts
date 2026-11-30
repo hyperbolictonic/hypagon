@@ -249,7 +249,10 @@ function bindSecretControls(): void {
   wrapKindEl.addEventListener('change', syncWrapKind);
 }
 
-/** Wire the credential panel and the wrapper editor once. */
+/**
+ * Wire the credential panel and the wrapper editor once.
+ * @surface settings.wrap-secrets - settings tab: wrapper secrets
+ */
 export function initWrapSecrets(): void {
   bindSecretControls();
   initWrapWrappers({

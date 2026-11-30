@@ -122,7 +122,10 @@ async function saveMediaSettings(patch: {
   }
 }
 
-/** Wire the media form once, after the settings modal markup exists. */
+/**
+ * Wire the media form once, after the settings modal markup exists.
+ * @surface settings.media - settings tab: media
+ */
 export function initMediaPanel(): void {
   settingsMediaForm?.addEventListener('submit', (event) => event.preventDefault());
   settingsMediaAuto?.addEventListener('change', () => {

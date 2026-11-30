@@ -57,6 +57,13 @@ scrutiny.
 codes or response shapes, routes added/removed, without a deprecation path or a
 call-site update.
 
+**Feature change (when the diff adds or extends a feature).** Is the new
+behaviour additive — a new slice/module plus one registration — or does it edit
+other features? List the files outside the feature and why each was necessary.
+If existing behaviour changed, where is the characterisation test? If a flag or
+dual path was added, is its removal planned? What would the *next* feature touch:
+one registration and tests, or five files?
+
 **De-slop (only when the diff moves or rewrites code).** Banding: are new
 modules grouped by shared state, change reason and consumers — or by the old
 file's comments and line order? Any member moved but not in the band map; any

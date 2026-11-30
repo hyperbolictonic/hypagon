@@ -56,7 +56,10 @@ export const loadJevSettings = async (): Promise<void> => {
   }
 };
 
-/** Wire the JEV controls once, after the settings modal markup exists. */
+/**
+ * Wire the JEV controls once, after the settings modal markup exists.
+ * @surface settings.decision - settings tab: decision model
+ */
 export function initJevSettings(): void {
   jevToggle?.addEventListener('change', async () => {
     if (!jevToggle) return;

@@ -198,7 +198,10 @@ function wireUrlBar(): void {
   });
 }
 
-/** When to use: the HUD boot — wire the URL bar, the history buttons, zoom and version. */
+/**
+ * When to use: the HUD boot — wire the URL bar, the history buttons, zoom and version.
+ * @surface deck.navigate - URL bar, suggestions, history, zoom
+ */
 export function initNavBar(): void {
   wireUrlBar();
 

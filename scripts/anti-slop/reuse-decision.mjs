@@ -16,7 +16,8 @@ import path from 'node:path';
 import { loadConfig } from './config.mjs';
 
 const DEFAULT_DECISION_MODELS = ['jev-1.13-free', 'jev-1.14'];
-const DEFAULT_ENDPOINT = 'https://opencode.ai/inference/go/systemone/v1/systemone';
+/** System One endpoint used when the OpenCode CLI is not available. */
+export const DEFAULT_ENDPOINT = 'https://opencode.ai/inference/go/systemone/v1/systemone';
 const DEFAULT_KEY_ENV = 'OPENCODE_API_KEY';
 
 /**
@@ -195,7 +196,8 @@ export async function askHttp(body, { endpoint, key, timeout = 30000 } = {}) {
 /**
  * Try each configured decision model in order, free first, falling through on
  * model-unavailable, rate limit or transport errors. CLI first, then the direct
- * endpoint when a key exists.
+ * endpoint when a key exists. `deps.buildBody`/`deps.buildHttpBody` override the
+ * question while keeping the model cascade and both adapters.
  */
 export async function askDecision(job, candidates, cfg = {}, deps = {}) {
   const models =
@@ -206,20 +208,22 @@ export async function askDecision(job, candidates, cfg = {}, deps = {}) {
   const key = 'key' in deps ? deps.key : readKey(cfg);
   const cli = deps.cli ?? askOpencode;
   const http = deps.http ?? askHttp;
+  const buildBody = deps.buildBody ?? buildDecisionBody;
+  const buildWeb = deps.buildHttpBody ?? buildHttpBody;
   const endpoint = cfg.endpoint ?? DEFAULT_ENDPOINT;
   const errors = [];
 
   for (const model of models) {
     if (runner) {
       try {
-        return parseDecision(await cli(buildDecisionBody(job, candidates, model), { runner }));
+        return parseDecision(await cli(buildBody(job, candidates, model), { runner }));
       } catch (err) {
         errors.push(`${model} via cli: ${err.message}`);
       }
     }
     if (key) {
       try {
-        return parseDecision(await http(buildHttpBody(job, candidates, model), { endpoint, key }));
+        return parseDecision(await http(buildWeb(job, candidates, model), { endpoint, key }));
       } catch (err) {
         errors.push(`${model} via http: ${err.message}`);
       }
