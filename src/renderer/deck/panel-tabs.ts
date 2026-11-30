@@ -9,7 +9,10 @@ import { byId } from '../dom.js';
 /** Which lower panel is on screen. */
 export type DeckTab = 'telemetry' | 'construct' | 'logs' | 'decisions';
 
-/** When to use: a tab button, a harvest, or a decision arriving. */
+/**
+ * When to use: a tab button, a harvest, or a decision arriving.
+ * @primitive switchTab is a control inside the HUD, not a screen
+ */
 export function switchTab(activeTab: DeckTab): void {
   const tabBtnTelemetry = byId<HTMLButtonElement>('tab-btn-telemetry')!;
   const tabBtnConstruct = byId<HTMLButtonElement>('tab-btn-construct')!;

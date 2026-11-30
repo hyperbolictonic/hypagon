@@ -97,6 +97,7 @@ export class ResearchChrome {
 /**
  * When to use: `initResearchPanel` — the readability control, which zooms the whole
  * dashboard (table, terminal, stats) and remembers the choice.
+ * @primitive wireFontScale only wires the research panel's chrome
  */
 export function wireFontScale(elements: ResearchElements): void {
   let fontScale = Number(localStorage.getItem('research.fontScale') ?? '1');

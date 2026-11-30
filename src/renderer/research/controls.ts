@@ -13,6 +13,7 @@ import { beginRun, stopTicker, type ResearchContext } from './handlers.js';
  *
  * RUN validates the query, takes the screen, clears the surface and hands the query to the
  * main process; a failure is reported in the same terminal the run uses.
+ * @primitive wireResearchControls only wires the research panel
  */
 export function wireResearchControls(ctx: ResearchContext, api: ElectronAPI | undefined): void {
   const { elements, chrome, log } = ctx;

@@ -8,7 +8,10 @@
 
 export type AlertKind = 'success' | 'error' | 'info';
 
-/** Show an inline result message; a missing element is a no-op. */
+/**
+ * Show an inline result message; a missing element is a no-op.
+ * @primitive showAlert is a toast primitive, not a screen
+ */
 export function showAlert(
   el: HTMLElement | null,
   kind: AlertKind,

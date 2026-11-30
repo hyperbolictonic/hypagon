@@ -14,6 +14,7 @@ import type { PrerenderItem } from './types.js';
 /**
  * When to use: `PrerenderEngine.prerender` — one warm view for `targetUrl`,
  * resolved as soon as the document is ready (plus the requested settle delay).
+ * @primitive headless prerender view, never shown
  */
 export function spawnPrerenderView(
   hostProfile: HostBrowserProfile,

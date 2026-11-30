@@ -36,7 +36,10 @@ export interface DetachedViewDeps {
   activate: (wc: Electron.WebContents) => Promise<void>;
 }
 
-/** When to use: the chassis — own the shared off-screen research view and its serialized queue. */
+/**
+ * When to use: the chassis — own the shared off-screen research view and its serialized queue.
+ * @primitive off-screen WebContentsView infra
+ */
 export class DetachedViewController {
   private readonly deps: DetachedViewDeps;
   private view: WebContentsView | null = null;

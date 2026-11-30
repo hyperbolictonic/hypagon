@@ -48,7 +48,10 @@ export interface HumanHandoffDeps extends HandoffEnvironment {
   warmOrigin: (url: string) => void;
 }
 
-/** When to use: `CitationController` — one hand-off at a time per controller. */
+/**
+ * When to use: `CitationController` — one hand-off at a time per controller.
+ * @primitive hand-off orchestration; the banner is the surface
+ */
 export class HumanHandoff {
   private readonly deps: HumanHandoffDeps;
   /** Only one human hand-off at a time (the shared research view is serialized). */
