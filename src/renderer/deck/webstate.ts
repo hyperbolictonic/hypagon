@@ -75,7 +75,10 @@ export async function refreshWebState(): Promise<void> {
   }
 }
 
-/** When to use: the HUD boot — wire the refresh button and the events disclosure. */
+/**
+ * When to use: the HUD boot — wire the refresh button and the events disclosure.
+ * @surface deck.webstate - breadcrumbs and storage display
+ */
 export function initWebState(): void {
   document.getElementById('webstate-refresh-btn')?.addEventListener('click', () => void refreshWebState());
   document.getElementById('webstate-events-toggle')?.addEventListener('click', (event) => {

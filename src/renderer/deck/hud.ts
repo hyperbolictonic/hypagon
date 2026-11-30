@@ -110,7 +110,10 @@ export function clickHarvest(): void {
   harvestBtn.click();
 }
 
-/** When to use: the HUD boot — wire the tabs, the copy buttons and the harvest action. */
+/**
+ * When to use: the HUD boot — wire the tabs, the copy buttons and the harvest action.
+ * @surface deck.telemetry - HUD feeds, construct, harvest
+ */
 export function initHud(): void {
   tabBtnTelemetry.addEventListener('click', () => switchTab('telemetry'));
   tabBtnConstruct.addEventListener('click', () => switchTab('construct'));

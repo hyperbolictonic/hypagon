@@ -1,0 +1,18 @@
+{
+  "repo": "hyperbolictonic/hypagon",
+  "commit": "4dbfd4a",
+  "src": "src",
+  "note": "Ten jobs in user terms with the entry that should win. Chosen from the live registry; the expected id is the entry a person would point at, not the only acceptable answer.",
+  "jobs": [
+    { "job": "start the shell window", "expected": "export:main/boot/window-boot.ts#WindowBootSurface" },
+    { "job": "keep an eye on the HUD heartbeat", "expected": "export:main/boot/hud-watchdog.ts#HudWatchdog" },
+    { "job": "show the app icon at a given size", "expected": "export:main/brand-icon.ts#brandIcon" },
+    { "job": "open the element picker to attach a note", "expected": "export:main/collaboration/surface.ts#CollaborationSurface" },
+    { "job": "send the host browser's stealth headers", "expected": "export:main/browser/stealth.ts#applyStealthHeaders" },
+    { "job": "detect ffmpeg for the current settings", "expected": "export:main/media/ffmpeg.ts#detectFfmpeg" },
+    { "job": "render the browser tab strip", "expected": "export:renderer/deck/tabs-strip.ts#renderTabs" },
+    { "job": "open the settings dialog", "expected": "export:renderer/deck/settings-modal.ts#initSettingsModal" },
+    { "job": "read a URL as Markdown", "expected": "export:main/chassis/accessors.ts#readUrlRender" },
+    { "job": "look up the latest release on GitHub", "expected": "export:main/media/updater-http.ts#requestReleaseJson" }
+  ]
+}

@@ -174,7 +174,10 @@ function wireCollabToolbar(): void {
   });
 }
 
-/** When to use: the HUD boot — wire the shell and paint its first state. */
+/**
+ * When to use: the HUD boot — wire the shell and paint its first state.
+ * @surface deck.sidebar - sidebar modes, orb, collaboration
+ */
 export function initSidebar(): void {
   sidebarToggleBtn?.addEventListener('click', toggleSidebar);
   sidebarCollapseBtn?.addEventListener('click', () => {

@@ -18,9 +18,13 @@
  * "does this already exist?" is one command instead of a grep with guessed
  * words. It is lexical and offline; a semantic pass can sit on top later.
  *
+ * `--candidates` is the adoption aid for non-JSX UIs: it lists probable entry
+ * points from rendered markup and `<dialog>` elements (see surface-candidates),
+ * so a `.ts`/HTML renderer can be tagged instead of reading as "0 surfaces".
+ *
  * Zero dependencies. Only runs when executed directly.
  *
- * Usage: node check-surfaces.mjs [--src src] [--list] [--write]
+ * Usage: node check-surfaces.mjs [--src src] [--list] [--write] [--candidates]
  *        node check-surfaces.mjs --find "add a chat"
  * Config: anti-slop.config.json "surfaces" section (src, reportPath).
  */
@@ -33,19 +37,19 @@ import { walk } from './lib.mjs';
 import { gateArgs } from './cli.mjs';
 import { loadConfig } from './config.mjs';
 import { baselineGate } from './baseline.mjs';
+import { scanDeclarations } from './surface-scan.mjs';
+import { collectCandidates, printCandidates } from './surface-candidates.mjs';
+import { classifyCandidates } from './surface-classify.mjs';
+import { printGroups, suggestGroups } from './surface-groups.mjs';
+import { loadReuseConfig } from './reuse-decision.mjs';
 
-/** Exports that count as a surface. */
+/** Exports that count as a surface in JSX files. */
 const SURFACE_SUFFIX = /(Dialog|View|Pane|Sheet)$/;
-/** Declaration heads that can export a component. Kept line-based on purpose:
- * both forms start on one line, and a multi-line signature is still the same
- * declaration start when formatted normally. */
-const DECL_RES = [
-  /^\s*export\s+(?:default\s+)?(?:async\s+)?(?:function|class)\s+([A-Z]\w*)/,
-  /^\s*export\s+const\s+([A-Z]\w*)\s*(?::[^=]+)?=/,
-];
-/** Extensions a surface can live in. .jsx matters: a JS React repo must not
- * read as "0 surfaces, all declared" while dialogs go unchecked. */
-const SURFACE_EXT = ['.tsx', '.jsx'];
+/** Extensions a surface can live in. `.jsx` matters: a JS React repo must not
+ * read as "0 surfaces, all declared" while dialogs go unchecked. The non-JSX
+ * script extensions are scanned for explicit tags only (see below). */
+const SURFACE_EXT = ['.tsx', '.jsx', '.ts', '.js', '.mjs', '.cjs'];
+const JSX_EXT = /\.(tsx|jsx)$/i;
 const SURFACE_RE = /@surface\s+([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+)\s+-\s+(\S.*)/;
 const PRIMITIVE_RE = /@primitive\s+(\S.*)/;
 
@@ -68,21 +72,24 @@ function docAbove(lines, index) {
   return block.join('\n');
 }
 
-/** Every surface declaration in one file. */
-export function extractSurfaces(source) {
+/**
+ * Every surface declaration in one file. An explicit `@surface`/`@primitive`
+ * tag counts in any scanned extension; suffix detection is JSX-only, because a
+ * `.ts` helper named `...View` is not necessarily a UI entry point.
+ */
+export function extractSurfaces(source, options = {}) {
   const lines = source.split(/\r?\n/);
+  const jsx = !options.fileName || JSX_EXT.test(options.fileName);
   const found = [];
-  for (let index = 0; index < lines.length; index += 1) {
-    const match = DECL_RES.map((re) => re.exec(lines[index])).find(Boolean);
-    if (!match) continue;
-    const name = match[1];
-    if (!SURFACE_SUFFIX.test(name)) continue;
-    const doc = docAbove(lines, index);
+  for (const decl of scanDeclarations(source)) {
+    const doc = docAbove(lines, decl.line - 1);
     const surface = doc.match(SURFACE_RE);
     const primitive = doc.match(PRIMITIVE_RE);
+    const tagged = Boolean(surface || primitive);
+    if (!tagged && !(jsx && SURFACE_SUFFIX.test(decl.name))) continue;
     found.push({
-      name,
-      line: index + 1,
+      name: decl.name,
+      line: decl.line,
       capability: surface?.[1],
       summary: tagText(surface?.[2]),
       primitive: tagText(primitive?.[1]),
@@ -219,7 +226,7 @@ export function collectSurfaces(srcAbs) {
   const primitives = [];
   const missing = [];
   for (const file of files) {
-    for (const entry of extractSurfaces(readFileSync(file.full, 'utf8'))) {
+    for (const entry of extractSurfaces(readFileSync(file.full, 'utf8'), { fileName: file.rel })) {
       const record = { ...entry, file: file.rel };
       if (entry.primitive) {
         primitives.push(record);
@@ -232,7 +239,7 @@ export function collectSurfaces(srcAbs) {
       surfaces.push(record);
     }
   }
-  return { surfaces, primitives, missing };
+  return { surfaces, primitives, missing, scanned: files.length };
 }
 
 /** Print the ranked catalog for a job description. */
@@ -319,31 +326,95 @@ function ratchet(missing, args) {
   return null;
 }
 
-function main() {
-  const cfg = loadConfig().surfaces ?? {};
+const USAGE =
+  'Usage: node check-surfaces.mjs [--src src] [--list] [--write] [--report-only]\n' +
+  '       node check-surfaces.mjs [--baseline file] [--update-baseline]\n' +
+  '       node check-surfaces.mjs --find "add a chat"\n' +
+  '       node check-surfaces.mjs --candidates\n' +
+  'Config: anti-slop.config.json "surfaces" section (src, reportPath).\n' +
+  'Every Dialog/View/Pane/Sheet needs `@surface <capability> - <summary>`, or `@primitive <reason>`.\n' +
+  'Any export tagged @surface counts in .tsx/.jsx/.ts/.js/.mjs/.cjs; suffix detection is JSX-only.\n' +
+  'One surface per capability: a second entry point for the same job fails.\n' +
+  'With a baseline (default anti-slop.baseline.json) the gate fails only on NEW untagged surfaces,\n' +
+  'so enabling it on an existing repo does not require tagging everything first.\n' +
+  '--find ranks existing surfaces against a job description (offline, lexical).\n' +
+  '--candidates (advisory) lists likely entry points from rendered markup and dialogue\n' +
+  'elements, for .ts/.js/HTML UIs that have no *Dialog export to detect.\n' +
+  '--classify adds the model filter for candidates outside the UI import graph\n' +
+  '(cached; falls back to the heuristic list with a note).\n' +
+  '--same-job adds capability groupings ("these files are one screen") as proposals.';
+
+/** Parse the CLI flags, with the configured scan root as the default. */
+function parseArgs(cfg) {
   const { args } = gateArgs({
     argv: process.argv.slice(2),
-    usage:
-      'Usage: node check-surfaces.mjs [--src src] [--list] [--write] [--report-only]\n' +
-      '       node check-surfaces.mjs [--baseline file] [--update-baseline]\n' +
-      '       node check-surfaces.mjs --find "add a chat"\n' +
-      'Config: anti-slop.config.json "surfaces" section (src, reportPath).\n' +
-      'Every Dialog/View/Pane/Sheet needs `@surface <capability> - <summary>`, or `@primitive <reason>`.\n' +
-      'One surface per capability: a second entry point for the same job fails.\n' +
-      'With a baseline (default anti-slop.baseline.json) the gate fails only on NEW untagged surfaces,\n' +
-      'so enabling it on an existing repo does not require tagging everything first.\n' +
-      '--find ranks existing surfaces against a job description (offline, lexical).',
+    usage: USAGE,
     spec: {
       '--src': 'string',
       '--list': 'flag',
       '--write': 'flag',
       '--find': 'string',
       '--report-only': 'flag',
+      '--candidates': 'flag',
+      '--classify': 'flag',
+      '--same-job': 'flag',
       '--baseline': 'string',
       '--update-baseline': 'flag',
     },
     defaults: { src: cfg.src ?? 'src' },
   });
+  return args;
+}
+
+/** `--list`: one tab-separated row per declared surface, plus what is missing. */
+function reportList(surfaces, missing, scanned) {
+  for (const entry of [...surfaces].sort((a, b) => a.capability.localeCompare(b.capability))) {
+    console.log(`${entry.capability}\t${entry.name}\t${entry.summary}`);
+  }
+  if (surfaces.length === 0) {
+    console.log(
+      `(no declared surfaces in ${scanned} file(s); tag exports with @surface <capability> - <summary>, ` +
+        'or use @primitive for shared blocks.)',
+    );
+  }
+  if (missing.length > 0) {
+    console.log(`(${missing.length} surface(s) still need a declaration.)`);
+  }
+}
+
+/** A green run over zero surfaces is only trustworthy for a JSX repo. */
+function reportNoSurfaces(scanned) {
+  console.log(`[ok] 0 surface(s) found in ${scanned} file(s).`);
+  console.log(
+    '    No .tsx/.jsx component names matched a surface suffix. If this repo builds\n' +
+      '    UI from .ts files or HTML strings, tag each entry point with\n' +
+      '    `@surface <capability> - <summary>`; suffix detection is JSX-only.\n' +
+      '    Run with --candidates to list likely entry points from the code itself.',
+  );
+}
+
+/** `--candidates`: list probable entry points, minus the ones already declared.
+ * `--classify` adds the narrow model filter for rows outside the UI graph;
+ * `--same-job` adds capability groupings as proposals. */
+async function reportCandidates(surfaces, primitives, srcAbs, options) {
+  const { candidates, scanned } = collectCandidates(srcAbs);
+  const declared = new Set([...surfaces, ...primitives].map((entry) => `${entry.file}:${entry.name}`));
+  const visible = candidates.filter((entry) => !declared.has(`${entry.file}:${entry.name}`));
+  const cfg = loadReuseConfig();
+  let shown = visible;
+  let note;
+  if (options.classify) {
+    const result = await classifyCandidates(visible, { srcAbs, cfg });
+    shown = result.candidates;
+    note = result.note;
+  }
+  printCandidates(shown, scanned, note);
+  if (options.groups) printGroups(await suggestGroups(shown, { srcAbs, cfg }));
+}
+
+async function main() {
+  const cfg = loadConfig().surfaces ?? {};
+  const args = parseArgs(cfg);
 
   const srcAbs = path.resolve(args.src);
   if (!existsSync(srcAbs)) {
@@ -351,23 +422,23 @@ function main() {
     process.exit(0);
   }
 
-  const { surfaces, missing } = collectSurfaces(srcAbs);
+  const { surfaces, primitives, missing, scanned } = collectSurfaces(srcAbs);
 
   if (args.find) {
     emitFind(surfaces, missing, args.find);
     process.exit(0);
   }
-
   if (args.list) {
-    for (const entry of [...surfaces].sort((a, b) => a.capability.localeCompare(b.capability))) {
-      console.log(`${entry.capability}\t${entry.name}\t${entry.summary}`);
-    }
-    if (missing.length > 0) {
-      console.log(`(${missing.length} surface(s) still need a declaration.)`);
-    }
+    reportList(surfaces, missing, scanned);
     process.exit(0);
   }
-
+  if (args.candidates || args.classify || args.sameJob) {
+    await reportCandidates(surfaces, primitives, srcAbs, {
+      classify: args.classify,
+      groups: args.sameJob,
+    });
+    process.exit(0);
+  }
   if (args.write) {
     const target = cfg.reportPath ?? 'docs/SURFACES.md';
     writeCatalog(path.resolve(target), surfaces);
@@ -384,6 +455,10 @@ function main() {
     process.exit(args.reportOnly ? 0 : 1);
   }
 
+  if (surfaces.length === 0 && missing.length === 0) {
+    reportNoSurfaces(scanned);
+    process.exit(0);
+  }
   if (missing.length === 0) {
     console.log(`[ok] ${surfaces.length} surface(s), one per capability, all declared.`);
     process.exit(0);
@@ -398,4 +473,4 @@ function main() {
 
 const isMain =
   process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
-if (isMain) main();
+if (isMain) await main();

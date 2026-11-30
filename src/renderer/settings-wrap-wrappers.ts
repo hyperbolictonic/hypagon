@@ -443,7 +443,10 @@ function bindWrapperForm(): void {
   });
 }
 
-/** Wire the wrapper editor once, after the settings modal's DOM exists. */
+/**
+ * Wire the wrapper editor once, after the settings modal's DOM exists.
+ * @surface settings.wrappers - settings tab: wrapper editor
+ */
 export function initWrapWrappers(next: WrapWrapperDeps): void {
   if (initialized) return;
   initialized = true;

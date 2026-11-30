@@ -244,7 +244,10 @@ class ViewportControls {
   }
 }
 
-/** When to use: booting the human Viewport toolbar — wire the device list and the resize actions. */
+/**
+ * When to use: booting the human Viewport toolbar — wire the device list and the resize actions.
+ * @surface viewport.controls - viewport header controls
+ */
 export function initViewportControls(): void {
   const presetSelect = byId<HTMLSelectElement>('viewport-preset');
   if (!presetSelect) return;

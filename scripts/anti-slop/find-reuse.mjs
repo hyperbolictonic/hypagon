@@ -59,7 +59,8 @@ function printResult(job, shown, decision, mode, adviceCandidates = shown) {
     for (const entry of shown) {
       const p = decision?.probabilities?.[entry.id];
       const prob = p === undefined ? '' : ` p=${p.toFixed(2)}`;
-      console.log(`  ${entry.kind.padEnd(10)} ${entry.id}${prob}`);
+      const use = entry.tier ? ` [${entry.tier}${entry.importers ? ` ${entry.importers}` : ''}]` : '';
+      console.log(`  ${entry.kind.padEnd(10)} ${entry.id}${prob}${use}`);
       console.log(`             ${entry.summary}`);
       console.log(`             ${location(entry)}`);
     }
@@ -115,9 +116,12 @@ async function main() {
     usage:
       'Usage: node find-reuse.mjs "<job>" [--semantic] [--json] [--kind surface|export|dependency]\n' +
       '       node find-reuse.mjs --list [--kind ...]\n' +
+      '       node find-reuse.mjs --unused\n' +
       'Config: anti-slop.config.json "reuse" (decisionModels, endpoint, apiKeyEnv) and\n' +
       '        anti-slop.local.json for keys (gitignored); env beats local config.\n' +
       'Ranks surfaces, shared exports and installed dependencies against a plain-language job.\n' +
+      'Usage tiers: shared (2+ importing modules), local (1), unused (0). --unused lists\n' +
+      'documented exports nothing imports.\n' +
       '--semantic is EXPERIMENTAL: it tries decisionModels in order (free first, e.g.\n' +
       'jev-1.13-free -> jev-1.14), via the local opencode CLI, then the direct endpoint\n' +
       'when a key is configured. Any failure falls back to the lexical answer. Advisory only: exit 0.',
@@ -125,6 +129,7 @@ async function main() {
       '--semantic': 'flag',
       '--json': 'flag',
       '--list': 'flag',
+      '--unused': 'flag',
       '--kind': 'string',
       '--src': 'string',
       '--candidates': 'number',
@@ -138,7 +143,7 @@ async function main() {
   });
 
   const job = positionals.join(' ').trim();
-  if (!job && !args.list) {
+  if (!job && !args.list && !args.unused) {
     console.error('Give a job description, e.g. node find-reuse.mjs "start a chat with an agent"');
     process.exit(1);
   }
@@ -148,9 +153,17 @@ async function main() {
 
   if (args.list) {
     for (const entry of filtered) {
-      console.log(`${entry.kind}\t${entry.id}\t${entry.summary}`);
+      const use = entry.tier ? `\t${entry.tier}` : '';
+      console.log(`${entry.kind}\t${entry.id}\t${entry.summary}${use}`);
     }
     console.log(`(${filtered.length} entries${args.kind ? ` of kind ${args.kind}` : ''})`);
+    process.exit(0);
+  }
+
+  if (args.unused) {
+    const dead = filtered.filter((entry) => entry.kind === 'export' && entry.tier === 'unused');
+    for (const entry of dead) console.log(`${location(entry)}  ${entry.name}\t${entry.summary}`);
+    console.log(`(${dead.length} documented export(s) with no importer)`);
     process.exit(0);
   }
 

@@ -1,4 +1,7 @@
-/** When to use: composing the picker script after its drawer/inset head. */
+/**
+ * When to use: composing the picker script after its drawer/inset head.
+ * @surface collab.picker - element picker page script
+ */
 export const PICKER_BODY = `    if (window.__hbCollabClearElementBar) window.__hbCollabClearElementBar();
     // Visible status chip so "the picker is armed" is never a mystery.
     const chip = document.createElement('div');

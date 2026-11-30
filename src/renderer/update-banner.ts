@@ -104,7 +104,10 @@ async function restartForUpdate(): Promise<void> {
 }
 
 
-/** Wire the banner and the install action once. */
+/**
+ * Wire the banner and the install action once.
+ * @surface update.banner - update banner
+ */
 export function initUpdateBanner(): void {
   updateAction?.addEventListener('click', () => void restartForUpdate());
   updateBadge?.addEventListener('click', () => void restartForUpdate());

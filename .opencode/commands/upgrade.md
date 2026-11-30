@@ -36,7 +36,12 @@ Re-run the check, then:
 - **Surface gate** — run `node scripts/anti-slop/check-surfaces.mjs`. If it
   fails on untagged legacy dialogs/views, propose
   `--update-baseline` **once**, with approval. Tag surfaces as they are touched;
-  collisions are never baselined.
+  collisions are never baselined. If the repo's UI is `.ts`/JS/HTML rather than
+  JSX, run `--candidates` first: it lists likely entry points from rendered
+  markup, injected `window.<name>` entry points and screen-wiring `init*` exports,
+  each with a reachability tier. `--classify` filters the rows outside the UI
+  graph with a model (cached in `.anti-slop/`; tell the user to gitignore it;
+  with no model the heuristic list prints unchanged).
 - **Hooks** — if the check says pre-commit or pre-push is missing/outdated, run
   `node scripts/anti-slop/install-hooks.mjs`.
 - **Config** — `reuse` and `surfaces` defaults work without edits. Only add or

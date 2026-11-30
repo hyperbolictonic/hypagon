@@ -140,7 +140,10 @@ export async function ensureCredential(
   return { ok: true, name: credentialName };
 }
 
-/** Bind the picker's own change handlers; the wrapper form binds the URL field. */
+/**
+ * Bind the picker's own change handlers; the wrapper form binds the URL field.
+ * @surface settings.wrap-auth - settings tab: wrapper auth
+ */
 export function initWrapAuth(next: WrapAuthDeps): void {
   deps = next;
   wrapFieldAuthEl?.addEventListener('change', updateCredentialPanel);

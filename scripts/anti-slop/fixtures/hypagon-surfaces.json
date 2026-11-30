@@ -1,0 +1,99 @@
+{
+  "repo": "hyperbolictonic/hypagon",
+  "url": "https://github.com/hyperbolictonic/hypagon",
+  "commit": "4dbfd4a",
+  "src": "src",
+  "rule": "A file is a surface when it owns a distinct user-facing screen, dialog, panel, chrome region or injected overlay. Each settings tab is its own screen. A helper that only wires another surface's controls is not a surface.",
+  "surfaces": [
+    { "file": "renderer/deck/nav-bar.ts", "capability": "deck.navigate", "why": "URL bar, suggestions, history, zoom" },
+    { "file": "renderer/deck/hud.ts", "capability": "deck.telemetry", "why": "HUD feeds, construct, harvest" },
+    { "file": "renderer/deck/tabs-strip.ts", "capability": "deck.tabs", "why": "browser tab strip" },
+    { "file": "renderer/deck/sidebar.ts", "capability": "deck.sidebar", "why": "sidebar modes, orb, collaboration" },
+    { "file": "renderer/deck/hil.ts", "capability": "handoff.toast", "why": "hand-off toast in the renderer" },
+    { "file": "renderer/deck/decisions.ts", "capability": "deck.decisions", "why": "decision mirror" },
+    { "file": "renderer/deck/webstate.ts", "capability": "deck.webstate", "why": "breadcrumbs and storage display" },
+    { "file": "renderer/deck/trail.ts", "capability": "deck.trail", "why": "ghost-cursor canvas" },
+    { "file": "renderer/deck/recording-panel.ts", "capability": "recording.panel", "why": "timelapse panel" },
+    { "file": "renderer/deck/settings-modal.ts", "capability": "settings.open", "why": "the settings dialog" },
+    { "file": "renderer/cortex-panel.ts", "capability": "cortex.panel", "why": "cortex panel" },
+    { "file": "renderer/research-panel.ts", "capability": "research.panel", "why": "research panel" },
+    { "file": "renderer/tools-panel.ts", "capability": "tools.panel", "why": "tools panel" },
+    { "file": "renderer/viewport-controls.ts", "capability": "viewport.controls", "why": "viewport header controls" },
+    { "file": "renderer/update-banner.ts", "capability": "update.banner", "why": "update banner" },
+    { "file": "renderer/menu-popup.ts", "capability": "menu.popup", "why": "native menu popup window" },
+    { "file": "renderer/settings-clients.ts", "capability": "settings.connections", "why": "settings tab: connections" },
+    { "file": "renderer/settings-input.ts", "capability": "settings.input", "why": "settings tab: input" },
+    { "file": "renderer/settings-jev.ts", "capability": "settings.decision", "why": "settings tab: decision model" },
+    { "file": "renderer/settings-media.ts", "capability": "settings.media", "why": "settings tab: media" },
+    { "file": "renderer/settings-remote.ts", "capability": "settings.remote", "why": "settings tab: remote" },
+    { "file": "renderer/settings-research.ts", "capability": "settings.research", "why": "settings tab: research" },
+    { "file": "renderer/settings-shadow-walk.ts", "capability": "settings.shadowwalk", "why": "settings tab: shadow walk" },
+    { "file": "renderer/settings-wrap-auth.ts", "capability": "settings.wrap-auth", "why": "settings tab: wrapper auth" },
+    { "file": "renderer/settings-wrap-secrets.ts", "capability": "settings.wrap-secrets", "why": "settings tab: wrapper secrets" },
+    { "file": "renderer/settings-wrap-wrappers.ts", "capability": "settings.wrappers", "why": "settings tab: wrapper editor" },
+    { "file": "main/hil/hil-banner.ts", "capability": "handoff.banner", "why": "banner injected into a foreign page" },
+    { "file": "main/collaboration/assets/note-drawer-a.ts", "capability": "collab.note", "why": "note drawer page script" },
+    { "file": "main/collaboration/assets/note-drawer-b.ts", "capability": "collab.element-bar", "why": "element toolbar and CSS editor page script" },
+    { "file": "main/collaboration/assets/overlay-body.ts", "capability": "collab.overlay", "why": "collaboration overlay modes, toast and thread" },
+    { "file": "main/collaboration/assets/picker-body.ts", "capability": "collab.picker", "why": "element picker page script" }
+  ],
+  "nonSurfaces": [    { "file": "main/research/citation-fetch.ts", "why": "fetches and parses pages; writes no UI" },
+    { "file": "main/research/crawl-orchestrator.ts", "why": "crawl orchestration service" },
+    { "file": "main/research/detached-view.ts", "why": "off-screen WebContentsView infra" },
+    { "file": "main/research/handoff.ts", "why": "hand-off orchestration; the banner is the surface" },
+    { "file": "main/snapshots/rendered-snapshot.ts", "why": "snapshot capture service" },
+    { "file": "main/prerender/view-factory.ts", "why": "headless prerender view, never shown" },
+    { "file": "renderer/research/chrome.ts", "why": "wireFontScale only wires the research panel's chrome" },
+    { "file": "renderer/research/controls.ts", "why": "wireResearchControls only wires the research panel" },
+    { "file": "renderer/deck/panel-tabs.ts", "why": "switchTab is a control inside the HUD, not a screen" },
+    { "file": "renderer/settings-alert.ts", "why": "showAlert is a toast primitive, not a screen" }
+  ],
+  "groups": [
+    {
+      "capability": "settings",
+      "why": "one settings dialog; each file wires the dialog or one of its tabs/sub-panels",
+      "provenance": "recording-panel.ts added after the reference map showed 13 of its 17 element refs are settings-* ids, its doc names 'the settings form', and the settings modal imports it; the deck still reaches it through the shell for the REC button",
+      "files": [
+        "renderer/deck/settings-modal.ts",
+        "renderer/deck/recording-panel.ts",
+        "renderer/settings-clients.ts",
+        "renderer/settings-input.ts",
+        "renderer/settings-jev.ts",
+        "renderer/settings-media.ts",
+        "renderer/settings-remote.ts",
+        "renderer/settings-research.ts",
+        "renderer/settings-shadow-walk.ts",
+        "renderer/settings-wrap-auth.ts",
+        "renderer/settings-wrap-secrets.ts",
+        "renderer/settings-wrap-wrappers.ts",
+        "renderer/research-panel.ts",
+        "renderer/tools-panel.ts"
+      ]
+    },
+    {
+      "capability": "collaboration",
+      "why": "one injected overlay split across script fragments",
+      "files": [
+        "main/collaboration/assets/note-drawer-a.ts",
+        "main/collaboration/assets/note-drawer-b.ts",
+        "main/collaboration/assets/overlay-body.ts",
+        "main/collaboration/assets/picker-body.ts"
+      ]
+    },
+    {
+      "capability": "deck",
+      "why": "one Command Deck window; these files wire its chrome, not separate screens",
+      "provenance": "added after the first grouping proposal exposed it; confirmed by the kit maintainer that the deck is one surface built of many components. recording-panel.ts moved to settings on ref-count evidence (13 settings-* refs, 4 record-* refs); the deck still reaches it through the shell",
+      "files": [
+        "renderer/deck/decisions.ts",
+        "renderer/deck/hil.ts",
+        "renderer/deck/hud.ts",
+        "renderer/deck/nav-bar.ts",
+        "renderer/deck/sidebar.ts",
+        "renderer/deck/tabs-strip.ts",
+        "renderer/deck/trail.ts",
+        "renderer/deck/webstate.ts"
+      ]
+    }
+  ]
+}

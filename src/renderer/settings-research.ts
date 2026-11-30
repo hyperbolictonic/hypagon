@@ -58,7 +58,10 @@ export async function loadResearchSettings(): Promise<void> {
   }
 }
 
-/** Wire the research form once, after the settings modal markup exists. */
+/**
+ * Wire the research form once, after the settings modal markup exists.
+ * @surface settings.research - settings tab: research
+ */
 export function initResearchSettings(): void {
     researchFormEl.addEventListener('submit', async (event) => {
       event.preventDefault();

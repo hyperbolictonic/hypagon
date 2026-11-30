@@ -1,4 +1,7 @@
-/** When to use: composing the note-composer script — the DOM, drag and minimising half. */
+/**
+ * When to use: composing the note-composer script — the DOM, drag and minimising half.
+ * @surface collab.note - note drawer page script
+ */
 export const NOTE_DRAWER_BODY_A = `  const ICON = {
     minus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>',
     plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',

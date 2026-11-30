@@ -132,7 +132,10 @@ async function submitShadowForm(event: Event): Promise<void> {
   }
 }
 
-/** Wire the Shadow Walk form and probe once. */
+/**
+ * Wire the Shadow Walk form and probe once.
+ * @surface settings.shadowwalk - settings tab: shadow walk
+ */
 export function initShadowWalkSettings(): void {
   shadowFormEl.addEventListener('submit', submitShadowForm);
 

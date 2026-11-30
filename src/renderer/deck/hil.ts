@@ -61,7 +61,10 @@ function removeHilBanner(): void {
   if (b) b.remove();
 }
 
-/** When to use: the HUD boot — subscribe the HIL surfaces once. */
+/**
+ * When to use: the HUD boot — subscribe the HIL surfaces once.
+ * @surface handoff.toast - hand-off toast in the renderer
+ */
 export function initHil(): void {
   window.electronAPI?.onHilRequested((request) => {
     markHilActive(true);

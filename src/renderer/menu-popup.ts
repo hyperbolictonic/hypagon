@@ -8,7 +8,10 @@
  */
 import type { PopupMenuItem } from '../shared/menu.js';
 
-/** When to use: the app menu's popup window — restore the menu and route its actions. */
+/**
+ * When to use: the app menu's popup window — restore the menu and route its actions.
+ * @surface menu.popup - native menu popup window
+ */
 export function bootMenuPopup(): void {
   const host = document.getElementById('menu-popup-host');
   const api = (window as unknown as {

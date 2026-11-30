@@ -9,7 +9,10 @@
 import type { WebContents } from 'electron';
 import type { HilRequest } from './hil-types.js';
 
-/** When to use: `inject` — the banner markup, wired to the local resolve route. */
+/**
+ * When to use: `inject` — the banner markup, wired to the local resolve route.
+ * @surface handoff.banner - banner injected into a foreign page
+ */
 export function hilBannerScript(request: HilRequest): string {
   // The page gets these as JSON string literals: interpolating into the page's own template
   // literal would either throw (`request` does not exist in the page) or break on a backtick.

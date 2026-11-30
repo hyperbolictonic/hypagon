@@ -1,4 +1,7 @@
-/** When to use: composing the note-composer script — the comment and class-editor half. */
+/**
+ * When to use: composing the note-composer script — the comment and class-editor half.
+ * @surface collab.element-bar - element toolbar and CSS editor page script
+ */
 export const NOTE_DRAWER_BODY_B = `      event.preventDefault();
     });
     head.addEventListener('pointermove', (event) => {

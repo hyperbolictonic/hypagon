@@ -400,7 +400,10 @@ function bindTokenControls(): void {
   });
 }
 
-/** Wire the panel once, after the settings modal markup exists. */
+/**
+ * Wire the panel once, after the settings modal markup exists.
+ * @surface settings.remote - settings tab: remote
+ */
 export function initRemotePanel(): void {
   bindGatewayControls();
   bindTunnelControls();

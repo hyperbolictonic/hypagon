@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { extractSurfaces, rankSurfaces } from './check-surfaces.mjs';
+import { scanDeclarations } from './surface-scan.mjs';
 
 const GATE = fileURLToPath(new URL('./check-surfaces.mjs', import.meta.url));
 
@@ -112,6 +113,60 @@ function run(root, args = []) {
 
 const dialog = (name, capability) =>
   `/**\n * Fixture dialog.\n * @surface ${capability} - Fixture dialog for tests.\n */\nexport function ${name}() { return null }\n`;
+
+test('scanDeclarations: top-level export forms, not nested or aliased', () => {
+  const source = [
+    'export default function A() {}',
+    'export async function B() {}',
+    'export const C = () => null',
+    'export class D {}',
+    'function notExported() {}',
+    'const nested = { export: 1 };',
+    'if (x) { export function Inside() {} }',
+  ].join('\n');
+  assert.deepEqual(scanDeclarations(source).map((d) => d.name), ['A', 'B', 'C', 'D']);
+});
+
+test('extractSurfaces: .ts needs an explicit tag; a suffix name is not enough', () => {
+  const tagged = '/** @surface settings.open - Open the settings screen. */\nexport function openSettings() { return null }\n';
+  assert.equal(extractSurfaces(tagged, { fileName: 'settings.ts' })[0].capability, 'settings.open');
+
+  const untagged = 'export function SettingsView() { return null }\n';
+  assert.deepEqual(extractSurfaces(untagged, { fileName: 'settings.ts' }), []);
+  assert.equal(extractSurfaces(untagged, { fileName: 'settings.tsx' })[0].name, 'SettingsView');
+});
+
+test('gate: a repo with only untagged .ts files says it found nothing, with a tag hint', () => {
+  const root = fixture({ 'src/helper.ts': 'export function openSettings() { return null }\n' });
+  const result = run(root);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /0 surface\(s\) found/);
+  assert.match(result.stdout, /@surface/);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('gate: a .ts export tagged @surface is found and listed', () => {
+  const root = fixture({
+    'src/settings.ts':
+      '/** @surface settings.open - Open the settings screen. */\nexport function openSettings() { return null }\n',
+  });
+  const list = run(root, ['--list']);
+  assert.match(list.stdout, /settings\.open/);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('gate: .js, .mjs and .cjs tag exports are scanned, not silently skipped', () => {
+  const root = fixture({
+    'src/a.js': '/** @surface chat.start - Start a chat. */\nexport function startChat() { return null }\n',
+    'src/b.mjs': '/** @surface chat.resume - Resume a chat. */\nexport function resumeChat() { return null }\n',
+    'src/c.cjs': '/** @surface chat.archive - Archive a chat. */\nexport function archiveChat() { return null }\n',
+  });
+  const list = run(root, ['--list']);
+  for (const capability of ['chat.start', 'chat.resume', 'chat.archive']) {
+    assert.match(list.stdout, new RegExp(capability.replace('.', '\\.')));
+  }
+  rmSync(root, { recursive: true, force: true });
+});
 
 test('gate: two surfaces for one capability fail and name both files', () => {
   const root = fixture({

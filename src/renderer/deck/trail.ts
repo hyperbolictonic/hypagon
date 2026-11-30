@@ -63,7 +63,10 @@ function renderTrail(): void {
   requestAnimationFrame(renderTrail);
 }
 
-/** When to use: the HUD boot — size the canvas and start the loop. */
+/**
+ * When to use: the HUD boot — size the canvas and start the loop.
+ * @surface deck.trail - ghost-cursor canvas
+ */
 export function initTrail(): void {
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
