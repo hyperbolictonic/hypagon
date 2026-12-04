@@ -8,7 +8,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -89,6 +89,45 @@ test('hooks: --pre-commit-only still leaves pre-push uninstalled', () => {
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /\[skip\] pre-push/);
     assert.equal(existsSync(hook(dir, 'pre-push')), false, 'pre-push must not be written');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('hooks: pre-push nudges for review only when review-scope says it is needed', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-nudge-'));
+  const scripts = fileURLToPath(new URL('.', import.meta.url));
+  const git = (args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+  try {
+    cpSync(scripts, path.join(dir, 'scripts', 'anti-slop'), { recursive: true });
+    writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'nudge', version: '1.0.0' }));
+    mkdirSync(path.join(dir, 'src'), { recursive: true });
+    writeFileSync(path.join(dir, 'src', 'a.ts'), 'export const a = 1;\n');
+
+    assert.equal(git(['init']).status, 0);
+    git(['config', 'user.email', 'test@example.com']);
+    git(['config', 'user.name', 'test']);
+    assert.equal(git(['add', '.']).status, 0);
+    assert.equal(git(['commit', '-m', 'baseline']).status, 0);
+    assert.equal(run(dir).status, 0);
+
+    // Six untracked modules: past the default maxFiles=5, so review is warranted.
+    for (let i = 0; i < 6; i += 1) {
+      writeFileSync(path.join(dir, 'src', `module-${i}.ts`), `export const value${i} = ${i};\n`);
+    }
+    const nudged = spawnSync('git', ['hook', 'run', 'pre-push'], { cwd: dir, encoding: 'utf8' });
+    const nudgedOut = `${nudged.stdout}\n${nudged.stderr}`;
+    assert.equal(nudged.status, 0, nudgedOut);
+    // git hook run routes hook output to stderr, so assert on both streams.
+    assert.match(nudgedOut, /\[review\] needed/);
+    assert.match(nudgedOut, /nudge: run \/review/);
+
+    // Back to a one-file diff: the nudge must be silent, not noisy.
+    for (let i = 0; i < 6; i += 1) rmSync(path.join(dir, 'src', `module-${i}.ts`));
+    const quiet = spawnSync('git', ['hook', 'run', 'pre-push'], { cwd: dir, encoding: 'utf8' });
+    const quietOut = `${quiet.stdout}\n${quiet.stderr}`;
+    assert.equal(quiet.status, 0, quietOut);
+    assert.doesNotMatch(quietOut, /nudge: run \/review/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

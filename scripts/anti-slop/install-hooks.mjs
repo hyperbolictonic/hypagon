@@ -88,6 +88,16 @@ node scripts/anti-slop/check-surfaces.mjs || exit 1
 echo "[anti-slop] project checks (lint/typecheck/test; skips are printed, not hidden)..."
 node scripts/anti-slop/run-project-checks.mjs || exit 1
 
+# Advisory only: print a review nudge when review-scope says this change is big
+# or touches a risk path, and stay silent otherwise. Never blocks the push.
+review_note=$(node scripts/anti-slop/review-scope.mjs 2>/dev/null || true)
+case "$review_note" in
+  *"[review] needed"*)
+    printf '%s\n' "$review_note"
+    echo "[anti-slop] nudge: run /review (read-only) before pushing - it costs tokens, so it is your call."
+    ;;
+esac
+
 exit 0
 `;
 
