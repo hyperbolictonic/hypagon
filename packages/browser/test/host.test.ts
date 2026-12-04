@@ -12,7 +12,15 @@ const MARK = {
   center: { x: 30, y: 30 },
 };
 
-function fakeTarget(): { target: BrowserTarget; scripts: string[] } {
+const OFFSCREEN_MARK = {
+  id: 2,
+  tag: 'BUTTON',
+  text: 'Far',
+  rect: { x: 10, y: 1990, width: 40, height: 20 },
+  center: { x: 30, y: 2000 },
+};
+
+function fakeTarget(options: { offscreen?: boolean } = {}): { target: BrowserTarget; scripts: string[] } {
   const scripts: string[] = [];
   const target = {
     id: 'host-test',
@@ -29,9 +37,23 @@ function fakeTarget(): { target: BrowserTarget; scripts: string[] } {
     evaluate: async (script: string) => {
       scripts.push(script);
       if (script === 'document.title') return 'Example';
-      if (script.includes('newStaticAnchors')) return { marks: [MARK], newStaticAnchors: {} };
+      if (script.includes('newStaticAnchors')) {
+        return { marks: options.offscreen ? [MARK, OFFSCREEN_MARK] : [MARK], newStaticAnchors: {} };
+      }
       if (script.includes('data-mark-id="1"')) {
         return { x: 30, y: 30, covered: false, tag: 'BUTTON', name: 'Go', rect: MARK.rect };
+      }
+      if (script.includes('data-mark-id="2"')) {
+        return {
+          x: 30,
+          y: 300,
+          covered: false,
+          tag: 'BUTTON',
+          name: 'Far',
+          rect: { x: 10, y: 290, width: 40, height: 20 },
+          vw: 1280,
+          vh: 800,
+        };
       }
       if (script.includes('var SKIP')) {
         return { html: '<article><h1>Example</h1><p>Hello world.</p></article>', shadowRoots: 0 };
@@ -97,6 +119,57 @@ test('act(click) resolves the mark and uses the input port', async () => {
   const result = await primitives.act({ markId: 1, action: 'click' });
   assert.equal(result.ok, true);
   assert.deepEqual(clicks, [{ x: 30, y: 30 }]);
+});
+
+test('act(click) scrolls an offscreen mark before clicking', async () => {
+  const { target, scripts } = fakeTarget({ offscreen: true });
+  const clicks: Array<{ x: number; y: number }> = [];
+  const { primitives } = createBrowserTools({
+    target,
+    network: false,
+    input: {
+      click: async (_target, point) => {
+        clicks.push(point);
+      },
+      typeText: async () => undefined,
+      pressKey: async () => undefined,
+      moveMouse: async () => undefined,
+      insertText: async () => true,
+      pasteText: async () => true,
+    },
+  });
+
+  const result = await primitives.act({ markId: 2, action: 'click' });
+  assert.equal(result.ok, true);
+  assert.deepEqual(clicks, [{ x: 30, y: 300 }]);
+  assert.deepEqual(result.target.center, { x: 30, y: 300 });
+  assert.ok(scripts.some((script) => script.includes('data-mark-id="2"')));
+});
+
+test('act(type) scrolls an offscreen mark before typing', async () => {
+  const { target } = fakeTarget({ offscreen: true });
+  const clicks: Array<{ x: number; y: number }> = [];
+  const typed: string[] = [];
+  const { primitives } = createBrowserTools({
+    target,
+    network: false,
+    input: {
+      click: async (_target, point) => {
+        clicks.push(point);
+      },
+      typeText: async (_target, text) => {
+        typed.push(text);
+      },
+      pressKey: async () => undefined,
+      moveMouse: async () => undefined,
+      insertText: async () => true,
+      pasteText: async () => true,
+    },
+  });
+
+  await primitives.act({ markId: 2, action: 'type', text: 'hello' });
+  assert.deepEqual(clicks, [{ x: 30, y: 300 }]);
+  assert.deepEqual(typed, ['hello']);
 });
 
 test('act without an input driver reports NOT_SUPPORTED', async () => {

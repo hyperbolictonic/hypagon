@@ -123,6 +123,20 @@ export function createBrowserHost(options: BrowserHostOptions): PrimitivesHost {
     return hit;
   }
 
+  /**
+   * The mark's live viewport centre after scrolling it into view.
+   *
+   * A mark's stored centre is from the last scan; a control below the fold keeps
+   * that off-screen coordinate even after the page renders. Frame marks (100+)
+   * are resolved by the frame scanner, which already owns their offset.
+   */
+  async function liveMarkCenter(id: number, fallback: { x: number; y: number }): Promise<{ x: number; y: number }> {
+    if (id >= 100) return fallback;
+    const box = await target.evaluate<TargetBox | null>(targetBoxScript({ markId: id })).catch(() => null);
+    if (!box || typeof box.x !== 'number' || typeof box.y !== 'number') return fallback;
+    return { x: box.x, y: box.y };
+  }
+
   async function clickAt(point: { x: number; y: number }): Promise<void> {
     await requireInput().click(target, point);
     bump();
@@ -193,14 +207,15 @@ export function createBrowserHost(options: BrowserHostOptions): PrimitivesHost {
 
     clickMark: async (id) => {
       const hit = await markTarget(id);
-      const point = hit.currentCenter;
+      const point = await liveMarkCenter(id, hit.currentCenter);
       await clickAt(point);
       return `Clicked #${id} <${hit.mark.tag}> at (${point.x}, ${point.y})`;
     },
     typeMark: async (id, text, opts) => {
       const hit = await markTarget(id);
+      const point = await liveMarkCenter(id, hit.currentCenter);
       const input = requireInput();
-      await input.click(target, hit.currentCenter);
+      await input.click(target, point);
       if (opts?.clearFirst) await input.clearFocusedField?.(target);
       await input.typeText(target, text);
       bump();
