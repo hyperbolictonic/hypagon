@@ -78,7 +78,11 @@ export class ActAddressResolver {
         markId: plan.markId,
       });
     }
-    const center = hit.currentCenter;
+    // The stored centre is from the last scan. Re-resolve through the scrolling
+    // box path so a below-the-fold mark reports (and later clicks) the live point.
+    // Frame marks (100+) keep the frame scanner's offset.
+    const box = plan.markId! >= 100 ? null : await this.target.box({ markId: plan.markId! }).catch(() => null);
+    const center = box ? { x: box.x, y: box.y } : hit.currentCenter;
     const target: ResolvedAddress['target'] = {
       id: hit.mark.id,
       tag: hit.mark.tag,

@@ -12,6 +12,10 @@
     "totalDuplicatedLines": 171
   },
   "modularity": {
-    "files": {}
+    "files": {
+      "packages/browser/src/host.ts": {
+        "function": 1
+      }
+    }
   }
 }
