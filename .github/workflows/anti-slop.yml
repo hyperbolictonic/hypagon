@@ -20,9 +20,7 @@ jobs:
       - run: node scripts/anti-slop/check-docs.mjs
       - run: node scripts/anti-slop/check-duplicates.mjs
       - run: node scripts/anti-slop/check-encoding.mjs
-      # docs-links is intentionally omitted until the legacy link cleanup lands
-      # (73 problems: explicit HTML anchors in README and site-only .html targets).
-      # Run it locally as a report: node scripts/anti-slop/check-docs-links.mjs
+      - run: node scripts/anti-slop/check-docs-links.mjs
       - run: node scripts/anti-slop/check-class-literals.mjs
       - run: node scripts/anti-slop/check-surfaces.mjs
       - run: node scripts/anti-slop/check-affordances.mjs
