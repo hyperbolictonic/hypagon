@@ -166,6 +166,20 @@ export function gateArgs({ argv, usage, spec, defaults, allowPositionals = false
 // --- per-repo config ----------------------------------------------------------
 
 /**
+ * `full` | `summary` for a gate's report. A flag wins over the repo default so
+ * one invocation can differ from the hook: `--summary` for brevity, `--no-summary`
+ * when reading the whole list. Anything unrecognised is `full`.
+ *
+ * Gates keep their exit codes regardless of mode — a summary hides rows, never
+ * a decision.
+ */
+export function outputMode(args = {}, cfg = {}) {
+  if (args.summary === true) return 'summary';
+  if (args.noSummary === true) return 'full';
+  return cfg?.output === 'summary' ? 'summary' : 'full';
+}
+
+/**
  * Filter resolved files by a docs/duplicates-style ignore-path config:
  * globs are matched against THREE path candidates so every mode and both
  * glob conventions work — the provided rel, repo-relative, and (when `src`

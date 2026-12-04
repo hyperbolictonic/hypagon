@@ -25,7 +25,7 @@ import path from 'node:path';
 import { walk, extractExports } from './lib.mjs';
 import { applyIgnorePaths } from './cli.mjs';
 import { loadConfig } from './config.mjs';
-import { collectSurfaces } from './check-surfaces.mjs';
+import { collectSurfaces } from './surface-extract.mjs';
 
 // --- args -------------------------------------------------------------------
 function parseArgs(argv) {

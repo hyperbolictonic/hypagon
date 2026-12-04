@@ -227,11 +227,25 @@ export function saveCache(repoRoot, entries) {
   writeFileSync(path.join(dir, CACHE_FILE), `${JSON.stringify({ version: 1, entries }, null, 2)}\n`);
 }
 
+/** Human age of an ISO timestamp: '0m', '25m', '2h', '3d'. */
+export function ageOf(iso, now = Date.now()) {
+  const then = Date.parse(iso);
+  if (Number.isNaN(then)) return 'unknown';
+  const minutes = Math.max(0, Math.round((now - then) / 60000));
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `${hours}h`;
+  return `${Math.round(hours / 24)}d`;
+}
+
 /**
  * Filter system-reachable candidates with the first model that answers.
  * Returns the survivors plus how they were chosen; never throws.
  */
-export async function classifyCandidates(candidates, { srcAbs, cfg = {}, deps = {} } = {}) {
+export async function classifyCandidates(
+  candidates,
+  { srcAbs, cfg = {}, deps = {}, refresh = false } = {},
+) {
   const repoRoot = path.dirname(srcAbs);
   const items = buildClassifyItems(candidates, srcAbs);
   if (items.length === 0) {
@@ -240,12 +254,17 @@ export async function classifyCandidates(candidates, { srcAbs, cfg = {}, deps = 
 
   const models =
     deps.models ?? (Array.isArray(cfg.guruModels) && cfg.guruModels.length ? cfg.guruModels : CLASSIFY_MODELS);
-  const cache = 'cache' in deps ? deps.cache : loadCache(repoRoot);
+  const cache = refresh ? {} : 'cache' in deps ? deps.cache : loadCache(repoRoot);
   const cached = new Map();
   for (const item of items) {
     const entry = cache[`${item.file}::${item.name}`];
     if (entry && entry.hash === item.hash) cached.set(item.file, entry);
   }
+  const cachedModels = [...new Set([...cached.values()].map((entry) => entry.model).filter(Boolean))];
+  const cachedOldest = [...cached.values()]
+    .map((entry) => entry.createdAt)
+    .filter(Boolean)
+    .sort()[0];
 
   const decided = new Map(cached);
   const pending = new Map(items.filter((item) => !cached.has(item.file)).map((item) => [item.file, item]));
@@ -313,10 +332,19 @@ export async function classifyCandidates(candidates, { srcAbs, cfg = {}, deps = 
     )
     .map((candidate) => ({ ...candidate, job: decided.get(candidate.file)?.job ?? candidate.job }));
   const nextCache = { ...cache };
+  const now = new Date().toISOString();
   for (const item of items) {
     const decision = decided.get(item.file);
     if (decision && decision.hash === item.hash && decision.surface !== 'unclear') {
-      nextCache[`${item.file}::${item.name}`] = { ...decision, hash: item.hash };
+      const model = decision.model ?? (used === 'cache' ? null : used);
+      nextCache[`${item.file}::${item.name}`] = {
+        ...decision,
+        hash: item.hash,
+        model: model ?? 'unknown',
+        paid: decision.paid ?? String(model ?? '').startsWith('opencode-go/'),
+        source: decision.source ?? (hasChat ? 'cli' : 'http'),
+        createdAt: decision.createdAt ?? now,
+      };
     }
   }
   if (Object.keys(nextCache).length > 0) saveCache(repoRoot, nextCache);
@@ -326,6 +354,16 @@ export async function classifyCandidates(candidates, { srcAbs, cfg = {}, deps = 
       candidates,
       mode: 'heuristic',
       note: `model unavailable (${errors.join('; ') || 'no model configured'}); heuristic list unchanged`,
+    };
+  }
+  if (used === 'cache') {
+    const from = cachedModels.join(', ') || 'unknown model';
+    const age = cachedOldest ? `${ageOf(cachedOldest)} ago` : 'age unknown';
+    return {
+      candidates: kept,
+      mode: 'cache',
+      note: `cache: ${decided.size} decision(s) from ${from}, ${age} (--refresh re-asks)`,
+      decisions: decided,
     };
   }
   const fellThrough = errors.length ? ` [fell through: ${errors.join('; ').slice(0, 160)}]` : '';

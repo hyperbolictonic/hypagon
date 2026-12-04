@@ -1,0 +1,336 @@
+{
+  "repo": "bot_factory_electron",
+  "commit": "281a2af",
+  "src": "src",
+  "note": "55 jobs in user terms with the entry that should win. Batch 1 (19) mixes commit subjects and surface summaries, so it partly echoes the corpus. Batch 2 (12) and batch 3 (12) were written independently of the summaries. Batch 4 (12) applies the #63 rule: a surface-level job accepts its user-facing surface as ALSO, the helper stays PRIMARY. Held-out: strict batches 2+3 (24) lexical 7/24, semantic 13/24, embeddings 15/24, union 19/24; batch 4 alone (12) lexical 9/12, semantic 10/12, embeddings 10/12, hybrid 11/12, union 12/12. Keep batch 4 separate from the strict set.",
+  "jobs": [
+    {
+      "job": "choose an agent icon style, role and background",
+      "expected": "surface:agent.avatar"
+    },
+    {
+      "job": "create a new agent with its own workspace",
+      "expected": "surface:agent.create"
+    },
+    {
+      "job": "start a conversation with one or many agents",
+      "expected": "surface:conversation.start"
+    },
+    {
+      "job": "move a session into a project",
+      "expected": "surface:session.move"
+    },
+    {
+      "job": "auto-comment only code and scripts",
+      "expected": "export:renderer/src/lib/file-action.ts#canAutoComment",
+      "also": [
+        "export:renderer/src/components/explorer/file-actions.tsx#FileActions"
+      ]
+    },
+    {
+      "job": "one-click review, explain and document in the file viewer",
+      "expected": "export:renderer/src/components/explorer/file-actions.tsx#FileActions",
+      "also": [
+        "export:renderer/src/components/explorer/file-viewer.tsx#FileViewer"
+      ]
+    },
+    {
+      "job": "render markdown in the file viewer with a source toggle",
+      "expected": "export:renderer/src/components/explorer/file-viewer.tsx#FileViewer",
+      "note": "Confirmed by Agent_: FileViewer is the right entry. languageForPath only maps a path to a Shiki id (null means Markdown, which is why it ranks), canAutoComment is unrelated, and streamdown is a dependency, not an entry. The defect is FileViewer's JSDoc; suggested: 'The selected workspace file: renders Markdown (Rendered | Source), tables (Table | Text), media, or its working-tree diff.' No accepted alternate."
+    },
+    {
+      "job": "quote from either end of a reply, or from selected text",
+      "expected": "export:renderer/src/components/common/selection-quote.tsx#SelectionQuote",
+      "also": [
+        "export:renderer/src/components/chat/chat-pane.tsx#ChatPane",
+        "export:renderer/src/components/explorer/file-viewer.tsx#FileViewer"
+      ]
+    },
+    {
+      "job": "quote replies, right-click copy, and compact reply changes",
+      "expected": "export:renderer/src/components/chat/quote-button.tsx#QuoteButton",
+      "also": [
+        "export:renderer/src/components/chat/turn-diff.tsx#TurnDiff",
+        "export:main/context-menu.ts#installContextMenu"
+      ]
+    },
+    {
+      "job": "viewer wrappers for media and tables",
+      "expected": "export:renderer/src/components/explorer/file-viewer.tsx#FileViewer",
+      "also": [
+        "export:main/workspace-protocol.ts#registerWorkspaceProtocol",
+        "export:main/workspace-protocol.ts#registerWorkspaceScheme"
+      ]
+    },
+    {
+      "job": "resize the stacked explorer split",
+      "expected": "surface:panel.explorer"
+    },
+    {
+      "job": "align explorer status marks and selection cues",
+      "expected": "export:renderer/src/components/explorer/status-mark.ts#statusMark",
+      "also": [
+        "export:renderer/src/components/explorer/status-mark.ts#statusLabel",
+        "export:renderer/src/components/explorer/tree-rows.tsx#TreeRows"
+      ]
+    },
+    {
+      "job": "fold changes into the explorer and give the viewer a diff switch",
+      "expected": "export:renderer/src/components/explorer/file-viewer.tsx#FileViewer",
+      "also": [
+        "export:renderer/src/components/explorer/file-tree.tsx#FileTree"
+      ]
+    },
+    {
+      "job": "expand a reply's diffs inline in the transcript",
+      "expected": "export:renderer/src/components/chat/turn-diff.tsx#TurnDiff",
+      "also": [
+        "export:renderer/src/components/chat/turn-view.tsx#TurnView"
+      ]
+    },
+    {
+      "job": "show dotfiles in the explorer, hiding only .git",
+      "expected": "export:main/computer/workspace-provider.ts#WorkspaceProvider",
+      "note": "Confirmed by Agent_: WorkspaceProvider owns isHidden (dotfiles shown, only .git hidden); ExplorerView only renders what the provider returns, so it is not an accepted implementation. A human-surface alternate would be surface:panel.explorer, but the rule does not live there. Doc defect; suggested: 'List and read a bot or chat workspace for the explorer: dotfiles are shown and only .git is hidden.'"
+    },
+    {
+      "job": "give legacy workspaces a git repo at startup",
+      "expected": "export:main/workspaces/repos.ts#backfillWorkspaceRepos",
+      "also": [
+        "export:main/workspaces/git.ts#ensureWorkspaceRepo",
+        "export:main/workspaces/git.ts#initializeWorkspaceRepo"
+      ]
+    },
+    {
+      "job": "show one module summary and its toggle",
+      "expected": "surface:module.details"
+    },
+    {
+      "job": "in-app browser tool panel",
+      "expected": "surface:panel.browser"
+    },
+    {
+      "job": "browse the active agent or chat workspace files",
+      "expected": "surface:panel.explorer"
+    },
+    {
+      "job": "see which MCP servers this workspace can use and whether they are connected",
+      "expected": "surface:panel.mcp",
+      "batch": 2
+    },
+    {
+      "job": "start a project from an existing folder or a new one",
+      "expected": "surface:project.create",
+      "batch": 2
+    },
+    {
+      "job": "save the current agent roster as a reusable team",
+      "expected": "surface:team.create",
+      "batch": 2
+    },
+    {
+      "job": "show a single attention badge on a session row instead of stacking several",
+      "expected": "export:renderer/src/components/shell/status-mark.tsx#StatusMark",
+      "also": [
+        "export:renderer/src/components/shell/session-attention.ts#sessionAttention",
+        "export:renderer/src/components/shell/session-row.tsx#SessionRow"
+      ],
+      "batch": 2
+    },
+    {
+      "job": "filter and sort all sessions by search, agent, project and status",
+      "expected": "export:renderer/src/components/shell/session-list.ts#buildSessionList",
+      "also": [
+        "export:renderer/src/components/shell/session-filter.ts#filterSessions",
+        "export:renderer/src/components/shell/session-filter.ts#sortSessions"
+      ],
+      "batch": 2
+    },
+    {
+      "job": "group sessions under their project folders on the projects page",
+      "expected": "export:renderer/src/components/projects/project-groups.ts#groupProjectSessions",
+      "also": [
+        "export:renderer/src/components/shell/session-projects.ts#sessionProjectIndex",
+        "surface:view.projects"
+      ],
+      "batch": 2
+    },
+    {
+      "job": "autocomplete @agents and #sessions while typing in the composer",
+      "expected": "export:renderer/src/components/chat/use-mentions.ts#useMentions",
+      "also": [
+        "export:renderer/src/components/chat/mention.ts#matchMentions",
+        "export:renderer/src/components/chat/mention.ts#matchSessions"
+      ],
+      "batch": 2
+    },
+    {
+      "job": "send a composer message to another session with #handle, or run a local /command",
+      "expected": "export:renderer/src/components/chat/session-candidates.ts#resolveSubmission",
+      "also": [
+        "export:renderer/src/components/chat/session-candidates.ts#sessionCandidates",
+        "export:renderer/src/components/chat/session-candidates.ts#addressedMessage"
+      ],
+      "batch": 2
+    },
+    {
+      "job": "combine a role's instructions with an agent's own sections and extra skills",
+      "expected": "export:shared/agent-config.ts#resolveInstructions",
+      "batch": 2
+    },
+    {
+      "job": "keep the tools column usable when the navigation column opens again",
+      "expected": "export:renderer/src/lib/tool-width.ts#toolWidthWithNav",
+      "also": [
+        "export:renderer/src/lib/tool-width.ts#clampToolWidth",
+        "export:renderer/src/stores/layout-store.ts#useLayoutStore"
+      ],
+      "batch": 2
+    },
+    {
+      "job": "read a CSV with quoted commas and line breaks into table rows",
+      "expected": "export:renderer/src/lib/delimited.ts#parseDelimited",
+      "batch": 2
+    },
+    {
+      "job": "drag the edge of a column to resize it, and hide it with its tab",
+      "expected": "export:renderer/src/components/shell/column-handle.tsx#ColumnHandle",
+      "batch": 2
+    },
+    {
+      "job": "change the agents or models in a chat after it has started",
+      "expected": "surface:session.configure",
+      "batch": 3
+    },
+    {
+      "job": "tell apart the agents I built from the ones OpenCode ships",
+      "expected": "surface:view.agents",
+      "batch": 3
+    },
+    {
+      "job": "add a custom role so agents can share its instructions",
+      "expected": "surface:role.create",
+      "batch": 3
+    },
+    {
+      "job": "keep the transcript in sync while an agent streams tool calls",
+      "expected": "export:renderer/src/stores/event-reducer.ts#applyEvent",
+      "batch": 3,
+      "note": "Doc defect confirmed by Agent_: applyEvent says 'Pure reducer that applies one app event to chat state', which describes the mechanism. Suggested: 'apply one streamed OpenCode event (turn, tool call or run state) so the transcript stays in sync while an agent works.' The label stays on applyEvent."
+    },
+    {
+      "job": "forward a message to another session and let it know which session sent it",
+      "expected": "export:renderer/src/stores/session-relay.ts#relayToSession",
+      "also": [
+        "export:renderer/src/stores/session-relay.ts#withOrigin"
+      ],
+      "batch": 3
+    },
+    {
+      "job": "pick the paid model when I choose paid and the free one otherwise",
+      "expected": "export:shared/agent-config.ts#resolveModel",
+      "batch": 3
+    },
+    {
+      "job": "keep the navigation column from being dragged too narrow or too wide",
+      "expected": "export:renderer/src/lib/sidebar-width.ts#clampSidebarWidth",
+      "batch": 3
+    },
+    {
+      "job": "show only the tool tabs I have left switched on",
+      "expected": "export:renderer/src/plugins/use-modules.ts#useEnabledToolPanels",
+      "batch": 3
+    },
+    {
+      "job": "make sure a file request names an agent or a chat, but not both",
+      "expected": "export:shared/contracts.ts#workspaceListSchema",
+      "batch": 3
+    },
+    {
+      "job": "give a session a short #handle that does not clash with the others",
+      "expected": "export:renderer/src/components/chat/session-candidates.ts#sessionHandle",
+      "batch": 3,
+      "note": "Doc defect confirmed by Agent_: the JSDoc says only 'Lowercase words joined by single hyphens'; the de-duplication (-2/-3 suffix via the taken set) is missing. Counterfactual on the lexical ranker: appending ', appending a suffix when the handle is already taken.' does NOT recover the job (implementation vocabulary: 'taken', not 'clash'). A rewrite in the asker's words - 'A short #handle for a session, built from lowercase words joined by single hyphens; appends a suffix so two handles never clash.' - puts sessionHandle first. Embeddings and the union arm already rank it first with the current summary. Rule: state the behaviour in the vocabulary of the person asking, not the implementation's."
+    },
+    {
+      "job": "branch a conversation so I can try another direction without losing it",
+      "expected": "export:main/opencode/adapter/fork.ts#forkSession",
+      "batch": 3
+    },
+    {
+      "job": "show settings as a list and open the chosen item in place instead of a dialog",
+      "expected": "export:renderer/src/components/settings/panel-flow.tsx#PanelFlow",
+      "also": [
+        "export:renderer/src/components/settings/panel-flow.tsx#DetailHeader"
+      ],
+      "batch": 3
+    },
+    {
+      "job": "let me approve or deny a tool before the agent runs it",
+      "expected": "export:renderer/src/components/chat/approval-card.tsx#ApprovalCard",
+      "batch": 4
+    },
+    {
+      "job": "start a new conversation straight from one of my saved teams",
+      "expected": "export:renderer/src/components/shell/new-session-team.tsx#NewSessionTeam",
+      "also": [
+        "surface:conversation.start"
+      ],
+      "batch": 4
+    },
+    {
+      "job": "stop dragging the tools column wider or narrower than the layout can survive",
+      "expected": "export:renderer/src/lib/tool-width.ts#clampToolWidth",
+      "batch": 4
+    },
+    {
+      "job": "hide the reasoning picker when the model I picked has no reasoning levels",
+      "expected": "export:renderer/src/components/shell/model-control.tsx#ReasoningSelect",
+      "batch": 4
+    },
+    {
+      "job": "keep the last file on screen while the next one loads",
+      "expected": "export:renderer/src/components/explorer/use-file-read.ts#useFileRead",
+      "batch": 4
+    },
+    {
+      "job": "remember which folders the file tree already opened instead of loading them again",
+      "expected": "export:renderer/src/components/explorer/use-tree-dirs.ts#useTreeDirs",
+      "batch": 4
+    },
+    {
+      "job": "drop skill ids that no longer exist instead of breaking the agent",
+      "expected": "export:shared/skills.ts#resolveSkills",
+      "batch": 4
+    },
+    {
+      "job": "add an agent's extra skills on top of its role's default tools",
+      "expected": "export:shared/agent-config.ts#resolveTools",
+      "batch": 4
+    },
+    {
+      "job": "read the provider and model back out of a model picker's saved value",
+      "expected": "export:renderer/src/lib/model-options.ts#modelFromValue",
+      "batch": 4
+    },
+    {
+      "job": "refuse to create a project when the folder is relative or missing",
+      "expected": "export:shared/project-contracts.ts#createProjectSchema",
+      "also": [
+        "surface:project.create"
+      ],
+      "batch": 4
+    },
+    {
+      "job": "add a second agent to a one-agent session without losing its history",
+      "expected": "export:main/chats/convert.ts#convertSession",
+      "batch": 4
+    },
+    {
+      "job": "see in the header whether the OpenCode service is connected",
+      "expected": "export:renderer/src/components/shell/connection-badge.tsx#ConnectionBadge",
+      "batch": 4
+    }
+  ]
+}

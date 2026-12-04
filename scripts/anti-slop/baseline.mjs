@@ -21,12 +21,20 @@ const BASELINE_COMMENT =
   'Ratchet baseline: gates fail only on violations newer than this snapshot. ' +
   'Shrink it after cleanup with <gate> --update-baseline; do not grow it to absorb new debt.';
 
+/** Parse a JSON file, tolerating a UTF-8 BOM. PowerShell 5.1 `Set-Content
+ * -Encoding utf8` and several editors write one; without this, a baseline
+ * written that way silently reads as absent (ratchet disabled) and a later
+ * --update-baseline replaces every other gate's section. */
+function readJson(file) {
+  return JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+}
+
 /** Load a baseline snapshot; null when the file is absent, warn+null when unparsable. */
 export function loadBaseline(file = BASELINE_FILE) {
   const abs = path.resolve(file);
   if (!existsSync(abs)) return null;
   try {
-    return JSON.parse(readFileSync(abs, 'utf8'));
+    return readJson(abs);
   } catch (err) {
     console.error(`[warn] Could not parse baseline ${file} (${err.message}); running without baseline.`);
     return null;
@@ -41,7 +49,7 @@ export function saveBaseline(file, snapshot) {
   let existing = {};
   if (existsSync(abs)) {
     try {
-      existing = JSON.parse(readFileSync(abs, 'utf8')) ?? {};
+      existing = readJson(abs) ?? {};
     } catch {
       existing = {}; // unparsable baseline gets replaced wholesale
     }

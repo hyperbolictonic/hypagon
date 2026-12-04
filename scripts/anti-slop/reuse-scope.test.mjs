@@ -11,7 +11,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { capabilitiesIn, isSurfacePath, newCapabilities } from './reuse-scope.mjs';
+import { capabilitiesIn, isSurfacePath, newCapabilities, scopeDecision } from './reuse-scope.mjs';
 
 const GATE = fileURLToPath(new URL('./reuse-scope.mjs', import.meta.url));
 
@@ -27,6 +27,19 @@ test('newCapabilities: only capabilities absent from the base file', () => {
   const now = `${base}/** @surface conversation.start - New. */\nexport function NewChatDialog() { return null }\n`;
   assert.deepEqual(newCapabilities(base, now).map((c) => c.capability), ['conversation.start']);
   assert.equal(capabilitiesIn(now).length, 2);
+});
+
+test('scopeDecision: a newly implemented interaction asks for reuse', () => {
+  const decision = scopeDecision({
+    statuses: [{ status: 'M', path: 'src/Handle.tsx' }],
+    newCaps: [],
+    newSigs: [{ path: 'src/Handle.tsx', kinds: ['pointer-drag'] }],
+  });
+  assert.equal(decision.needed, true);
+  const reason = decision.reasons.find((entry) => entry.kind === 'affordance');
+  assert.match(reason.text, /new pointer-drag interaction in src\/Handle\.tsx/);
+  assert.equal(reason.summary, 'drag a handle with the pointer');
+  assert.equal(reason.path, 'src/Handle.tsx');
 });
 
 function fixture() {
@@ -61,6 +74,22 @@ test('trigger: an untracked new Dialog file needs a reuse check', () => {
     assert.match(r.stdout, /\[reuse\] needed/);
     assert.match(r.stdout, /new surface file src\/NewChatDialog\.tsx/);
     assert.match(r.stdout, /new capability conversation\.start/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('trigger: a new component implementing a gesture needs a check', () => {
+  const { root } = fixture();
+  try {
+    writeFileSync(
+      path.join(root, 'src', 'drag-handle.ts'),
+      'export function drag(el: HTMLElement, id: number) { el.setPointerCapture(id) }\n',
+    );
+    const r = run(root);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /\[reuse\] needed/);
+    assert.match(r.stdout, /new pointer-drag interaction in src\/drag-handle\.ts/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

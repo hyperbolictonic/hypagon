@@ -13,7 +13,7 @@
  * Existing hooks are never overwritten without --force.
  */
 
-import { existsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 
 const force = process.argv.includes('--force');
@@ -91,11 +91,28 @@ node scripts/anti-slop/run-project-checks.mjs || exit 1
 exit 0
 `;
 
+/** The marker every hook this kit writes carries. */
+const SIGNATURE = 'installed by scripts/anti-slop/install-hooks.mjs';
+
+/** True when an existing hook was written by this kit, so it is ours to refresh. */
+function isKitHook(dest) {
+  try {
+    return readFileSync(dest, 'utf8').includes(SIGNATURE);
+  } catch {
+    return false;
+  }
+}
+
 const writeHook = (name, body) => {
   const dest = path.join(hooksDir, name);
   if (existsSync(dest) && !force) {
-    console.error(`[skip] ${name} already exists (use --force to overwrite)`);
-    return;
+    if (!isKitHook(dest)) {
+      console.error(`[skip] ${name} already exists and was not written by the kit (use --force to overwrite)`);
+      return;
+    }
+    // Kit-owned: an upgrade must reach it, or a repo keeps a hook missing the
+    // gates added since it was installed. Refresh, and say so.
+    console.log(`[refresh] ${name} (kit-owned hook)`);
   }
   writeFileSync(dest, body, { mode: 0o755 });
   console.log(`[ok] wrote ${path.relative(cwd, dest)}`);

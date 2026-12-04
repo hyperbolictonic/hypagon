@@ -54,6 +54,26 @@ test('duplicates: maxDuplicatedLines fails regardless of the ratio', () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+test('duplicates: config output:summary caps the report, --no-summary restores it', () => {
+  const dir = fixture();
+  try {
+    writeFileSync(
+      path.join(dir, 'anti-slop.config.json'),
+      JSON.stringify({ duplicates: { src: 'src', minTokens: 50, threshold: 100 }, output: 'summary' }),
+    );
+    const summary = run(dir);
+    assert.equal(summary.status, 0, summary.stderr);
+    assert.match(summary.stdout, /Showing up to 3/, 'the config default must govern a bare hook invocation');
+
+    const full = run(dir, ['--no-summary']);
+    assert.equal(full.status, 0, full.stderr);
+    assert.match(full.stdout, /Showing up to 40/, 'a flag must override the repo default');
+    assert.equal(summary.status, full.status, 'rendering must never change the decision');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('duplicates: a baseline total lower than current fails even with no new per-file debt', () => {
   const dir = fixture();
   const written = run(dir, ['--update-baseline']);

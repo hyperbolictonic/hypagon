@@ -113,6 +113,26 @@ give it a one-line `/** When to use ... */` JSDoc above the export and update
 from the JSDoc automatically). A stale or undocumented index defeats the whole
 system: the next session will duplicate what it cannot find.
 
+### The one-liner is the retrieval surface
+
+That line feeds the index column, the lexical ranker and the embedding pass, so a
+summary that describes the mechanism is close to unreachable:
+
+- Open with the job, not the implementation: "change the active session's agents
+  or models after it has started", not "session settings that grow out of the top
+  bar".
+- Include the words a person would search for when the name does not carry them
+  (dotfiles, Markdown, paid/free, streaming, clash).
+- Name what separates it from the entry beside it - that is the doc-collision
+  advice applied to the first line.
+- One sentence. A primitive states its contract (input, output, the rule); a
+  feature states its purpose.
+
+`node scripts/anti-slop/check-doc-collisions.mjs` lists same-file entries whose
+summaries share their distinctive words. It cannot catch a summary that is
+accurate but written in implementation vocabulary, so read the line as the person
+who will ask for the job.
+
 ## Anti-patterns (gotchas)
 
 - Over-modularizing: tiny one-off features split into 5 files of boilerplate.

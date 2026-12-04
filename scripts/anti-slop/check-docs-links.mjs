@@ -54,10 +54,14 @@ export function githubSlug(heading) {
     .replace(/\s/g, '-');
 }
 
-/** Slug set for every markdown heading in the source (fenced lines excluded).
- * Splits on /\r?\n/ — with CRLF files, a trailing \r would otherwise break the
- * heading regex ('.' does not match \r and '$' does not match before it), which
- * is why anchors failed on Windows-checked docs. */
+/** Explicit HTML anchors GitHub also resolves: `<a id="x">` / `<a name="x">`.
+ * They are common for stable section ids when a heading is reworded. */
+const HTML_ANCHOR_RE = /<a\s+[^>]*?(?:id|name)=["']([^"']+)["'][^>]*>/gi;
+
+/** Slug set for every markdown heading and explicit HTML anchor in the source
+ * (fenced lines excluded). Splits on /\r?\n/ — with CRLF files, a trailing \r
+ * would otherwise break the heading regex ('.' does not match \r and '$' does
+ * not match before it), which is why anchors failed on Windows-checked docs. */
 export function headingSlugs(src) {
   const slugs = new Set();
   let inFence = false;
@@ -66,6 +70,9 @@ export function headingSlugs(src) {
     if (inFence) continue;
     const m = /^(#{1,6})\s+(.*)$/.exec(line);
     if (m) slugs.add(githubSlug(m[2]));
+    for (const anchor of line.matchAll(HTML_ANCHOR_RE)) {
+      if (anchor[1]) slugs.add(anchor[1]);
+    }
   }
   return slugs;
 }
@@ -119,10 +126,16 @@ export function checkMarkdown(file, root) {
       continue;
     }
 
-    const resolved = path.resolve(path.dirname(file), filePart);
+    let resolved = path.resolve(path.dirname(file), filePart);
     if (!resolved.startsWith(root + path.sep) && resolved !== root) {
       problems.push({ link, reason: 'escapes-root' });
       continue;
+    }
+    // The docs site maps source .md files to generated .html URLs. Accept the
+    // source file when the checked-in tree has no generated .html target.
+    if (!existsSync(resolved) && resolved.endsWith('.html')) {
+      const markdown = resolved.slice(0, -5) + '.md';
+      if (existsSync(markdown)) resolved = markdown;
     }
     if (!existsSync(resolved)) {
       problems.push({ link, reason: 'missing-target' });

@@ -1100,7 +1100,7 @@ parked by decision — design-only, no code planned.
   now compares its bundled `APP_VERSION` with the live app version and, on a mismatch, prefixes one
   result with `⚠ STALE MCP SERVER — this server is vX, the running app is vY … restart the MCP client
   session`.
-- **Live verification backlog** in [`docs/TODO.md`](../../docs/TODO.md) item 17, scheduled 2026-10-25:
+- **Live verification backlog** in [`docs/TODO.md`](./docs/TODO.md) item 17, scheduled 2026-10-25:
   `drive → save → replay` end-to-end, a real CMP iframe, takeover mid-action, and recipe retirement.
 
 
@@ -1139,7 +1139,7 @@ parked by decision — design-only, no code planned.
   - measured on the fixture: **3 steps in ~2 s, 0 model calls** (`click → type → click + expect`)
 - **`act(target_text)` now also matches form fields** by aria-label / placeholder / name, so a typed
   step can be anchored the same way a click is.
-- **Documentation**: new [docs/CONTROL_LAYER.md](../../docs/CONTROL_LAYER.md) (targeting, consent,
+- **Documentation**: new [docs/CONTROL_LAYER.md](./docs/CONTROL_LAYER.md) (targeting, consent,
   takeover, pacing) plus subsystem pages for `src/main/input`, `src/main/browser` and
   `src/main/recipes`, and rewrites of the shield and primitives pages. Linked from `docs/README.md`
   and the root README index.

@@ -41,6 +41,12 @@ test('headingSlugs: fenced pseudo-headings are ignored', () => {
   assert.deepEqual([...slugs], ['real']);
 });
 
+test('headingSlugs: explicit HTML anchors are accepted', () => {
+  const slugs = headingSlugs('<a id="sec-quickstart" name="sec-quickstart"></a>\n## Quickstart\n');
+  assert.ok(slugs.has('sec-quickstart'));
+  assert.ok(slugs.has('quickstart'));
+});
+
 function fixture(docs) {
   const dir = mkdtempSync(path.join(tmpdir(), 'antislop-links-'));
   for (const [rel, content] of Object.entries(docs)) {
@@ -72,6 +78,15 @@ test('checkMarkdown: good relative links and anchors pass', () => {
   });
   const problems = checkMarkdown(path.join(dir, 'README.md'), dir);
   assert.deepEqual(problems, []);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('checkMarkdown: generated .html links resolve to the source .md file', () => {
+  const dir = fixture({
+    'README.md': '[guide](./guide.html#intro)',
+    'guide.md': '## Intro\n',
+  });
+  assert.deepEqual(checkMarkdown(path.join(dir, 'README.md'), dir), []);
   rmSync(dir, { recursive: true, force: true });
 });
 

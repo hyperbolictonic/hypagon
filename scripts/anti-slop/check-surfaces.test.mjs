@@ -97,6 +97,25 @@ test('rankSurfaces: an unrelated job finds nothing', () => {
   assert.deepEqual(rankSurfaces(CATALOG, 'kanban board of missions'), []);
 });
 
+test('gate: --candidates names the tagged surfaces it hides; --all audits them', () => {
+  const root = fixture({
+    'src/settings.ts':
+      '/** @surface settings.open - Open settings. */\nexport function renderSettings() {\n  return `<section>s</section>`;\n}\n',
+    'src/extra.ts': 'export function renderExtra() {\n  return `<section>x</section>`;\n}\n',
+  });
+  const hidden = run(root, ['--candidates']);
+  assert.match(hidden.stdout, /1 tagged surface\(s\)\/primitive\(s\) hidden/);
+  assert.match(hidden.stdout, /--all audits them/);
+  assert.match(hidden.stdout, /renderExtra/);
+  assert.doesNotMatch(hidden.stdout, /renderSettings/);
+
+  const all = run(root, ['--candidates', '--all']);
+  assert.match(all.stdout, /all \d+ row\(s\)/);
+  assert.match(all.stdout, /renderSettings/);
+  assert.match(all.stdout, /renderExtra/);
+  rmSync(root, { recursive: true, force: true });
+});
+
 function fixture(files) {
   const root = mkdtempSync(path.join(tmpdir(), 'antislop-surfaces-'));
   for (const [rel, body] of Object.entries(files)) {

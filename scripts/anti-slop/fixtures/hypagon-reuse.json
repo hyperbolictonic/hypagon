@@ -2,17 +2,259 @@
   "repo": "hyperbolictonic/hypagon",
   "commit": "4dbfd4a",
   "src": "src",
-  "note": "Ten jobs in user terms with the entry that should win. Chosen from the live registry; the expected id is the entry a person would point at, not the only acceptable answer.",
+  "note": "46 jobs in user terms with the entry that should win. Batch 1 (10) was chosen from the live registry and is largely phrased from each entry's own summary or a commit subject. Batches 2 (12) and 3 (12) were written independently of the summaries. Batch 4 (12) applies the #63 rule: when the job names a user-facing screen or flow, the surface is an acceptable ALSO and the helper stays PRIMARY. Held-out results: strict batches 2+3 (24) lexical 5/24, semantic 8/24, embeddings 11/24, union 15/24; batch 4 alone (12, surface rule) lexical 0/12, semantic 3/12, embeddings 1/12, hybrid 3/12, union 6/12. Report batch 4 separately from the strict set; do not tune on either.",
   "jobs": [
-    { "job": "start the shell window", "expected": "export:main/boot/window-boot.ts#WindowBootSurface" },
-    { "job": "keep an eye on the HUD heartbeat", "expected": "export:main/boot/hud-watchdog.ts#HudWatchdog" },
-    { "job": "show the app icon at a given size", "expected": "export:main/brand-icon.ts#brandIcon" },
-    { "job": "open the element picker to attach a note", "expected": "export:main/collaboration/surface.ts#CollaborationSurface" },
-    { "job": "send the host browser's stealth headers", "expected": "export:main/browser/stealth.ts#applyStealthHeaders" },
-    { "job": "detect ffmpeg for the current settings", "expected": "export:main/media/ffmpeg.ts#detectFfmpeg" },
-    { "job": "render the browser tab strip", "expected": "export:renderer/deck/tabs-strip.ts#renderTabs" },
-    { "job": "open the settings dialog", "expected": "export:renderer/deck/settings-modal.ts#initSettingsModal" },
-    { "job": "read a URL as Markdown", "expected": "export:main/chassis/accessors.ts#readUrlRender" },
-    { "job": "look up the latest release on GitHub", "expected": "export:main/media/updater-http.ts#requestReleaseJson" }
+    {
+      "job": "start the shell window",
+      "expected": "export:main/boot/window-boot.ts#WindowBootSurface"
+    },
+    {
+      "job": "keep an eye on the HUD heartbeat",
+      "expected": "export:main/boot/hud-watchdog.ts#HudWatchdog"
+    },
+    {
+      "job": "show the app icon at a given size",
+      "expected": "export:main/brand-icon.ts#brandIcon"
+    },
+    {
+      "job": "open the element picker to attach a note",
+      "expected": "export:main/collaboration/surface.ts#CollaborationSurface"
+    },
+    {
+      "job": "send the host browser's stealth headers",
+      "expected": "export:main/browser/stealth.ts#applyStealthHeaders",
+      "also": [
+        "export:main/browser/stealth.ts#applyHostProfile"
+      ],
+      "note": "Confirmed by the H-Gateway session: stealthHeaders only builds the header object and never attaches or sends anything, so it is not a correct answer alone. applyStealthHeaders installs the onBeforeSendHeaders handler that sends them. applyHostProfile is a genuine alternate - it calls applyStealthHeaders and applies the full host profile (UA + headers)."
+    },
+    {
+      "job": "detect ffmpeg for the current settings",
+      "expected": "export:main/media/ffmpeg.ts#detectFfmpeg"
+    },
+    {
+      "job": "render the browser tab strip",
+      "expected": "export:renderer/deck/tabs-strip.ts#renderTabs"
+    },
+    {
+      "job": "open the settings dialog",
+      "expected": "surface:settings.open",
+      "note": "The file still exports initSettingsModal, but a @surface on the same declaration folds it into surface:settings.open in the registry. Label the surface id when one exists."
+    },
+    {
+      "job": "read a URL as Markdown",
+      "expected": "export:main/chassis/accessors.ts#readUrlRender"
+    },
+    {
+      "job": "look up the latest release on GitHub",
+      "expected": "export:main/media/updater-http.ts#requestReleaseJson"
+    },
+    {
+      "job": "change where downloaded media is saved",
+      "expected": "surface:settings.media",
+      "batch": 2
+    },
+    {
+      "job": "turn on JEV page compaction",
+      "expected": "surface:settings.decision",
+      "batch": 2
+    },
+    {
+      "job": "save an API key for a REST wrapper",
+      "expected": "surface:settings.wrap-secrets",
+      "batch": 2
+    },
+    {
+      "job": "find a page I read last week",
+      "expected": "surface:cortex.panel",
+      "batch": 2
+    },
+    {
+      "job": "show me the agent's decision log",
+      "expected": "surface:deck.decisions",
+      "batch": 2
+    },
+    {
+      "job": "preview the page at phone width",
+      "expected": "surface:viewport.controls",
+      "batch": 2
+    },
+    {
+      "job": "build the browser client-hint headers for a request",
+      "expected": "export:main/browser/stealth.ts#stealthHeaders",
+      "batch": 2
+    },
+    {
+      "job": "take a JPEG screenshot for the vision model",
+      "expected": "export:main/capture/screenshot-jpeg.ts#captureScreenshotJpeg",
+      "also": [
+        "export:main/chassis/accessors.ts#captureScreenshotJpeg"
+      ],
+      "batch": 2
+    },
+    {
+      "job": "write my browser cookies to a file yt-dlp can use",
+      "expected": "export:main/media/cookies.ts#writeCookieFile",
+      "batch": 2
+    },
+    {
+      "job": "tell me if a download failed because the site needs a login",
+      "expected": "export:main/media/auth.ts#needsLogin",
+      "batch": 2
+    },
+    {
+      "job": "check the model's choice is allowed before clicking",
+      "expected": "export:main/decide/decision-guard.ts#decideGuarded",
+      "also": [
+        "export:main/decide/decision-guard.ts#validateAnswers"
+      ],
+      "batch": 2
+    },
+    {
+      "job": "stop the agent from acting while I'm driving",
+      "expected": "export:main/http/human-control.ts#refuseWhileHumanActive",
+      "also": [
+        "export:main/input/human-control.ts#HumanControlSurface"
+      ],
+      "batch": 2
+    },
+    {
+      "job": "show where the agent is about to click before it does",
+      "expected": "surface:deck.trail",
+      "batch": 3
+    },
+    {
+      "job": "turn a browsing session into a sped-up video",
+      "expected": "surface:recording.panel",
+      "batch": 3
+    },
+    {
+      "job": "stop the crawler from hitting the same site too often",
+      "expected": "surface:settings.research",
+      "also": [
+        "export:main/research/cooldowns.ts#Cooldowns"
+      ],
+      "batch": 3
+    },
+    {
+      "job": "tell me when there's a newer version of the app to install",
+      "expected": "surface:update.banner",
+      "batch": 3
+    },
+    {
+      "job": "don't let a bad number in a config file crash the app",
+      "expected": "export:main/wrap/render.ts#clampInt",
+      "batch": 3
+    },
+    {
+      "job": "turn the downloader's console output into a progress percentage",
+      "expected": "export:main/media/job-format.ts#parseProgressLine",
+      "batch": 3
+    },
+    {
+      "job": "let me leave out the URL and use the tab I'm on",
+      "expected": "export:main/llm/surface-url.ts#resolveSurfaceUrl",
+      "batch": 3
+    },
+    {
+      "job": "stop a wrapper from calling something on my local network",
+      "expected": "export:main/wrap/security.ts#assertSafeUrl",
+      "also": [
+        "export:main/wrap/security.ts#isPrivateAddress"
+      ],
+      "batch": 3
+    },
+    {
+      "job": "keep me signed in after I restart the app",
+      "expected": "export:main/session/session-vault.ts#SessionVault",
+      "batch": 3
+    },
+    {
+      "job": "save a snippet so I can run it again later",
+      "expected": "export:main/scripts/script-vault.ts#ScriptVault",
+      "batch": 3
+    },
+    {
+      "job": "remember how far I zoomed on each site",
+      "expected": "export:main/zoom/controller.ts#ZoomController",
+      "also": [
+        "surface:deck.navigate"
+      ],
+      "batch": 3
+    },
+    {
+      "job": "find a file I saved earlier and open it",
+      "expected": "export:main/downloads/download-surface.ts#DownloadSurface",
+      "batch": 3
+    },
+    {
+      "job": "make the agent type more slowly so I can follow along",
+      "expected": "surface:settings.input",
+      "batch": 4
+    },
+    {
+      "job": "get the config snippet to hook this app into Claude Desktop",
+      "expected": "surface:settings.connections",
+      "batch": 4
+    },
+    {
+      "job": "see what a site saved in my browser",
+      "expected": "surface:deck.webstate",
+      "batch": 4
+    },
+    {
+      "job": "watch the agent work live",
+      "expected": "surface:deck.telemetry",
+      "batch": 4
+    },
+    {
+      "job": "research a topic across several sites",
+      "expected": "surface:research.panel",
+      "batch": 4
+    },
+    {
+      "job": "ask me to solve a captcha the agent hit",
+      "expected": "export:main/hil/hil-manager.ts#HilManager",
+      "also": [
+        "surface:handoff.banner"
+      ],
+      "batch": 4
+    },
+    {
+      "job": "make sure the file I downloaded matches the one they published",
+      "expected": "export:main/media/platform.ts#parseChecksum",
+      "batch": 4
+    },
+    {
+      "job": "stop a silly screen size from breaking the preview",
+      "expected": "export:shared/viewport.ts#normalizeViewportSpec",
+      "batch": 4
+    },
+    {
+      "job": "let me paste several allowed sites at once instead of adding them one by one",
+      "expected": "export:main/wrap/secret-rules.ts#normalizeHosts",
+      "also": [
+        "surface:settings.wrap-auth"
+      ],
+      "batch": 4
+    },
+    {
+      "job": "don't quit when I hit the X, just hide it",
+      "expected": "export:main/tray/tray-manager.ts#TrayManager",
+      "batch": 4
+    },
+    {
+      "job": "keep my page notes after a restart",
+      "expected": "export:main/collaboration/store.ts#CollaborationStore",
+      "also": [
+        "surface:collab.note"
+      ],
+      "batch": 4
+    },
+    {
+      "job": "have the next page loaded before I click it",
+      "expected": "export:main/prerender/prerender-engine.ts#PrerenderEngine",
+      "batch": 4
+    }
   ]
 }

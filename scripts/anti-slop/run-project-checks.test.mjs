@@ -10,13 +10,30 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { detectPackageManager, typecheckCommand } from './run-project-checks.mjs';
+import { cleanGitEnv, detectPackageManager, typecheckCommand } from './run-project-checks.mjs';
 
 function repoWith(lockfile) {
   const dir = mkdtempSync(path.join(tmpdir(), 'antislop-pm-'));
   if (lockfile) writeFileSync(path.join(dir, lockfile), '');
   return dir;
 }
+
+test('cleanGitEnv: hook location vars are stripped, identity kept', () => {
+  const env = cleanGitEnv({
+    PATH: '/bin',
+    GIT_DIR: '/outer/.git',
+    GIT_WORK_TREE: '/outer',
+    GIT_INDEX_FILE: '/outer/.git/index',
+    GIT_PREFIX: 'sub/',
+    GIT_COMMON_DIR: '/outer/.git',
+    GIT_AUTHOR_NAME: 'Someone',
+  });
+  assert.equal(env.PATH, '/bin');
+  assert.equal(env.GIT_AUTHOR_NAME, 'Someone');
+  for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_COMMON_DIR']) {
+    assert.equal(key in env, false, `${key} must not leak into project commands`);
+  }
+});
 
 test('detectPackageManager: lockfile decides', () => {
   const pnpm = repoWith('pnpm-lock.yaml');

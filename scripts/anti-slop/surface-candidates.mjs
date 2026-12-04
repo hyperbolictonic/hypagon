@@ -127,7 +127,7 @@ function strength(entry) {
 }
 
 /** Print the candidate list; high confidence, then shell-reachable, then path. */
-export function printCandidates(candidates, scanned, note) {
+export function printCandidates(candidates, scanned, note, heading) {
   if (candidates.length === 0) {
     console.log(`(no surface candidates in ${scanned} file(s); nothing looks user-facing.)`);
     if (note) console.log(`(${note})`);
@@ -143,7 +143,8 @@ export function printCandidates(candidates, scanned, note) {
       a.line - b.line,
   );
   console.log(
-    `Surface candidates in ${scanned} file(s) — advisory. The gate reads only @surface/@primitive tags:\n`,
+    heading ??
+      `Surface candidates in ${scanned} file(s) — advisory. The gate reads only @surface/@primitive tags:\n`,
   );
   for (const entry of sorted) {
     console.log(

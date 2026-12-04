@@ -29,166 +29,25 @@
  * Config: anti-slop.config.json "surfaces" section (src, reportPath).
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-
-import { walk } from './lib.mjs';
+
 import { gateArgs } from './cli.mjs';
 import { loadConfig } from './config.mjs';
 import { baselineGate } from './baseline.mjs';
-import { scanDeclarations } from './surface-scan.mjs';
+import { collectSurfaces } from './surface-extract.mjs';
+import { rankSurfaces } from './surface-rank.mjs';
 import { collectCandidates, printCandidates } from './surface-candidates.mjs';
 import { classifyCandidates } from './surface-classify.mjs';
 import { printGroups, suggestGroups } from './surface-groups.mjs';
 import { loadReuseConfig } from './reuse-decision.mjs';
 
-/** Exports that count as a surface in JSX files. */
-const SURFACE_SUFFIX = /(Dialog|View|Pane|Sheet)$/;
-/** Extensions a surface can live in. `.jsx` matters: a JS React repo must not
- * read as "0 surfaces, all declared" while dialogs go unchecked. The non-JSX
- * script extensions are scanned for explicit tags only (see below). */
-const SURFACE_EXT = ['.tsx', '.jsx', '.ts', '.js', '.mjs', '.cjs'];
-const JSX_EXT = /\.(tsx|jsx)$/i;
-const SURFACE_RE = /@surface\s+([a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+)\s+-\s+(\S.*)/;
-const PRIMITIVE_RE = /@primitive\s+(\S.*)/;
-
-/** Strip a trailing comment terminator from a tag captured on a one-line JSDoc. */
-function tagText(value) {
-  return value?.replace(/\s*\*\/\s*$/, '').trim();
-}
-
-/** The JSDoc block directly above a declaration, if any. */
-function docAbove(lines, index) {
-  let cursor = index - 1;
-  while (cursor >= 0 && lines[cursor].trim() === '') cursor -= 1;
-  if (cursor < 0 || !lines[cursor].trim().endsWith('*/')) return '';
-  const block = [];
-  while (cursor >= 0) {
-    block.unshift(lines[cursor]);
-    if (lines[cursor].trim().startsWith('/**')) break;
-    cursor -= 1;
-  }
-  return block.join('\n');
-}
-
-/**
- * Every surface declaration in one file. An explicit `@surface`/`@primitive`
- * tag counts in any scanned extension; suffix detection is JSX-only, because a
- * `.ts` helper named `...View` is not necessarily a UI entry point.
- */
-export function extractSurfaces(source, options = {}) {
-  const lines = source.split(/\r?\n/);
-  const jsx = !options.fileName || JSX_EXT.test(options.fileName);
-  const found = [];
-  for (const decl of scanDeclarations(source)) {
-    const doc = docAbove(lines, decl.line - 1);
-    const surface = doc.match(SURFACE_RE);
-    const primitive = doc.match(PRIMITIVE_RE);
-    const tagged = Boolean(surface || primitive);
-    if (!tagged && !(jsx && SURFACE_SUFFIX.test(decl.name))) continue;
-    found.push({
-      name: decl.name,
-      line: decl.line,
-      capability: surface?.[1],
-      summary: tagText(surface?.[2]),
-      primitive: tagText(primitive?.[1]),
-      hasDoc: Boolean(doc),
-    });
-  }
-  return found;
-}
-
-/** Words too common to signal a capability. */
-const STOPWORDS = new Set([
-  'a', 'an', 'and', 'the', 'to', 'for', 'of', 'in', 'on', 'with', 'my', 'me', 'i',
-  'is', 'it', 'be', 'that', 'this', 'can', 'should', 'would', 'add', 'new', 'create',
-  'make', 'build', 'some', 'something', 'page', 'view', 'screen', 'dialog',
-]);
-
-/** Lowercase word tokens, minus stopwords. */
-export function jobTokens(text) {
-  return text
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter((word) => word.length > 1 && !STOPWORDS.has(word));
-}
-
-/** Loose phrase form of a job description, for an exact-substring bonus. */
-function jobPhrase(text) {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-}
-
-/** Crude stemming: exact substring, or a shared prefix of 5+ characters. */
-function matchesToken(text, token) {
-  if (text.includes(token)) return true;
-  if (token.length < 5) return false;
-  for (const word of text.split(/[^a-z0-9]+/)) {
-    if (word.length >= 5 && word.slice(0, 5) === token.slice(0, 5)) return true;
-  }
-  return false;
-}
-
-/**
- * Rank declared surfaces against a plain-language job description.
- *
- * This is the offline half of "does this already exist?": token overlap over the
- * capability, surface name, and summary, with rare tokens weighted above common
- * ones (so "agents" cannot outvote "chat" just because it appears everywhere).
- * It is deliberately simple and explainable: it ranks candidates for a human or
- * agent to inspect, and never claims a calibrated probability.
- */
-export function rankSurfaces(surfaces, job) {
-  const tokens = jobTokens(job);
-  const phrase = jobPhrase(job);
-  if (tokens.length === 0) return [];
-
-  const docs = surfaces.map((entry) => ({
-    entry,
-    capability: entry.capability.replace(/\./g, ' '),
-    name: entry.name.toLowerCase(),
-    summary: entry.summary.toLowerCase(),
-  }));
-
-  // Rarity weight: a token in every surface says little; a token in one says a lot.
-  const weights = new Map();
-  for (const token of tokens) {
-    const df = docs.filter(
-      (doc) =>
-        matchesToken(doc.capability, token) ||
-        matchesToken(doc.name, token) ||
-        matchesToken(doc.summary, token),
-    ).length;
-    weights.set(token, 1 / Math.max(df, 1));
-  }
-  const maxScore = tokens.reduce((sum, token) => sum + weights.get(token) * 3, 0);
-  const maxCoverage = tokens.reduce((sum, token) => sum + weights.get(token), 0);
-
-  return docs
-    .map((doc) => {
-      let score = 0;
-      let covered = 0;
-      for (const token of tokens) {
-        const weight = weights.get(token);
-        const inCapability = matchesToken(doc.capability, token);
-        const inName = matchesToken(doc.name, token);
-        const inSummary = matchesToken(doc.summary, token);
-        if (inCapability) score += weight * 3;
-        else if (inName) score += weight * 2;
-        else if (inSummary) score += weight;
-        if (inCapability || inName || inSummary) covered += weight;
-      }
-      const haystack = `${doc.capability} ${doc.name} ${doc.summary}`;
-      const phraseBonus = phrase.length > 3 && haystack.includes(phrase) ? maxScore * 0.1 : 0;
-      return {
-        ...doc.entry,
-        score: (score + phraseBonus) / maxScore,
-        coverage: Math.min(covered / maxCoverage, 1),
-      };
-    })
-    .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score);
-}
+// The parsing and ranking live in their own modules, but downstream scripts
+// (and this kit's reuse registry) import them from the gate entry point, so the
+// names stay reachable here.
+export { collectSurfaces, extractSurfaces } from './surface-extract.mjs';
+export { jobTokens, rankSurfaces } from './surface-rank.mjs';
 
 /** Write the catalog markdown next to the component index. */
 function writeCatalog(target, surfaces) {
@@ -213,33 +72,6 @@ function writeCatalog(target, surfaces) {
   ];
   mkdirSync(path.dirname(target), { recursive: true });
   writeFileSync(target, `${lines.join('\n')}\n`, 'utf8');
-}
-
-/**
- * Every declared surface, primitive and undeclared surface under `srcAbs`.
- * Exported so the digest footer counts exactly the set the gate enforces -
- * a second walk with its own extension list would drift.
- */
-export function collectSurfaces(srcAbs) {
-  const files = walk(srcAbs, srcAbs, { extensions: SURFACE_EXT });
-  const surfaces = [];
-  const primitives = [];
-  const missing = [];
-  for (const file of files) {
-    for (const entry of extractSurfaces(readFileSync(file.full, 'utf8'), { fileName: file.rel })) {
-      const record = { ...entry, file: file.rel };
-      if (entry.primitive) {
-        primitives.push(record);
-        continue;
-      }
-      if (!entry.capability || !entry.summary) {
-        missing.push(record);
-        continue;
-      }
-      surfaces.push(record);
-    }
-  }
-  return { surfaces, primitives, missing, scanned: files.length };
 }
 
 /** Print the ranked catalog for a job description. */
@@ -340,9 +172,11 @@ const USAGE =
   '--find ranks existing surfaces against a job description (offline, lexical).\n' +
   '--candidates (advisory) lists likely entry points from rendered markup and dialogue\n' +
   'elements, for .ts/.js/HTML UIs that have no *Dialog export to detect.\n' +
+  '--all includes already-tagged surfaces and primitives (audit them); by default they\n' +
+  'are hidden and the count is printed.\n' +
   '--classify adds the model filter for candidates outside the UI import graph\n' +
-  '(cached; falls back to the heuristic list with a note).\n' +
-  '--same-job adds capability groupings ("these files are one screen") as proposals.';
+  '(cached; --refresh ignores the cache and re-asks).\n' +
+  '--same-job adds capability proposals, printing the rule that produced each group.';
 
 /** Parse the CLI flags, with the configured scan root as the default. */
 function parseArgs(cfg) {
@@ -358,6 +192,8 @@ function parseArgs(cfg) {
       '--candidates': 'flag',
       '--classify': 'flag',
       '--same-job': 'flag',
+      '--all': 'flag',
+      '--refresh': 'flag',
       '--baseline': 'string',
       '--update-baseline': 'flag',
     },
@@ -394,22 +230,37 @@ function reportNoSurfaces(scanned) {
 }
 
 /** `--candidates`: list probable entry points, minus the ones already declared.
- * `--classify` adds the narrow model filter for rows outside the UI graph;
- * `--same-job` adds capability groupings as proposals. */
+ * `--all` audits the tagged ones too; `--classify` filters non-UI rows;
+ * `--same-job` adds capability proposals. */
 async function reportCandidates(surfaces, primitives, srcAbs, options) {
   const { candidates, scanned } = collectCandidates(srcAbs);
   const declared = new Set([...surfaces, ...primitives].map((entry) => `${entry.file}:${entry.name}`));
-  const visible = candidates.filter((entry) => !declared.has(`${entry.file}:${entry.name}`));
+  const isTagged = (entry) => declared.has(`${entry.file}:${entry.name}`);
+  const tagged = candidates.filter(isTagged);
+  const visible = candidates.filter((entry) => !isTagged(entry));
+  const shown = options.all ? candidates : visible;
+  const files = new Set(shown.map((entry) => entry.file)).size;
+  const heading = options.all
+    ? `Surface candidates: all ${shown.length} row(s) across ${files} file(s) in ${scanned} scanned (tagged included).\n` +
+      'Advisory: the gate reads only @surface/@primitive tags.\n'
+    : `Surface candidates: ${shown.length} row(s) across ${files} file(s) in ${scanned} scanned; ` +
+      `${tagged.length} tagged surface(s)/primitive(s) hidden (--all audits them).\n` +
+      'Advisory: the gate reads only @surface/@primitive tags.\n';
   const cfg = loadReuseConfig();
-  let shown = visible;
+  let output = shown;
   let note;
   if (options.classify) {
-    const result = await classifyCandidates(visible, { srcAbs, cfg });
-    shown = result.candidates;
+    const result = await classifyCandidates(shown, { srcAbs, cfg, refresh: options.refresh });
+    output = result.candidates;
     note = result.note;
   }
-  printCandidates(shown, scanned, note);
-  if (options.groups) printGroups(await suggestGroups(shown, { srcAbs, cfg }));
+  printCandidates(output, scanned, note, heading);
+  if (options.groups) {
+    if (!options.all) {
+      console.log('(--same-job sees the remaining candidates only; --all includes the tagged surfaces)');
+    }
+    printGroups(await suggestGroups(output, { srcAbs, cfg }));
+  }
 }
 
 async function main() {
@@ -432,10 +283,12 @@ async function main() {
     reportList(surfaces, missing, scanned);
     process.exit(0);
   }
-  if (args.candidates || args.classify || args.sameJob) {
+  if (args.candidates || args.classify || args.sameJob || args.all) {
     await reportCandidates(surfaces, primitives, srcAbs, {
       classify: args.classify,
       groups: args.sameJob,
+      all: args.all,
+      refresh: args.refresh,
     });
     process.exit(0);
   }

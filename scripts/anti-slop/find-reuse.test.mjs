@@ -51,6 +51,45 @@ function fixture() {
   return root;
 }
 
+test('buildRegistry: project CSS utilities are reuse candidates, described by their comment', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'antislop-css-'));
+  try {
+    mkdirSync(path.join(root, 'src'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'src', 'main.css'),
+      [
+        '@import "tailwindcss";',
+        '',
+        '/** Fill a pane edge to edge without letting content overflow. */',
+        '@utility pane-fill {',
+        '  flex: 1;',
+        '  min-height: 0;',
+        '}',
+        '',
+        '@layer components {',
+        '  /* Card chrome shared by every panel. */',
+        '  .panel-card { @apply rounded-lg border p-4; }',
+        '}',
+        '',
+      ].join('\n'),
+    );
+    writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'fixture' }));
+
+    const registry = buildRegistry(root, { src: 'src' });
+    const classes = registry.filter((entry) => entry.kind === 'class');
+    assert.deepEqual(classes.map((entry) => entry.name).sort(), ['pane-fill', 'panel-card']);
+    const pane = classes.find((entry) => entry.name === 'pane-fill');
+    assert.equal(pane.id, 'class:main.css#pane-fill');
+    assert.equal(pane.summary, 'Fill a pane edge to edge without letting content overflow.');
+    assert.equal(pane.file, 'main.css');
+
+    // A job phrased in the comment's language ranks the utility.
+    assert.equal(rankReuse(registry, 'fill a pane edge to edge')[0].name, 'pane-fill');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('buildRegistry: surfaces, exports and dependencies; the surface is not listed twice', () => {
   const root = fixture();
   try {

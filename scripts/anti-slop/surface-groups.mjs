@@ -39,9 +39,15 @@ const hashOf = (text) => createHash('sha1').update(text).digest('hex').slice(0, 
 export function purposeAbove(lines, line) {
   let doc = '';
   for (let i = line - 2; i >= 0 && i > line - 12; i -= 1) {
-    const text = lines[i].trim().replace(/^\/\*\*?\s*/, '').replace(/^\*\s?/, '').replace(/\s*\*\/$/, '');
-    if (/when to use/i.test(text)) return text.slice(0, 160);
-    if (!doc && text) doc = text;
+    const text = lines[i]
+      .trim()
+      .replace(/^\/\*\*?\s*/, '')
+      .replace(/^\*\s?/, '')
+      .replace(/\s*\*\/$/, '')
+      .trim();
+    const cleaned = text.replace(/^when to use\s*:\s*/i, '').trim();
+    if (/when to use/i.test(text)) return cleaned.slice(0, 160);
+    if (!doc && cleaned) doc = cleaned;
   }
   return doc.slice(0, 160);
 }
@@ -123,7 +129,9 @@ export async function ensureJobs(items, { cfg = {}, deps = {} } = {}) {
   }
   for (const item of items) {
     if (!item.job) {
-      item.job = item.purpose || `${item.name} in ${item.file}`;
+      item.job = (item.purpose || `${item.name} in ${item.file}`)
+        .replace(/^when to use\s*:\s*/i, '')
+        .trim();
       item.jobFrom = 'doc';
     }
   }
@@ -312,7 +320,8 @@ export function printGroups(result) {
   console.log(`Suggested capabilities (proposals; the gate still reads @surface tags):\n`);
   for (const group of groups) {
     const rule = group.rule ? ` [${group.rule}]` : '';
-    console.log(`  ${group.capability} — ${group.ids.length} files${rule}`);
+    const title = group.rule === 'model' ? `model proposal: "${group.capability}"` : group.capability;
+    console.log(`  ${title} — ${group.ids.length} files${rule}`);
     for (const id of group.ids) console.log(`      ${byId.get(id)?.file ?? id}`);
   }
   console.log(

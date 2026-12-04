@@ -48,7 +48,27 @@ const cwd = process.cwd();
 const pkg = JSON.parse(readFileSync(path.join(cwd, 'package.json'), 'utf8'));
 const scripts = pkg.scripts ?? {};
 const pm = detectPackageManager();
-const run = (cmd, args) => spawnSync(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32' });
+
+/**
+ * Environment for the project's own commands. Git hooks export GIT_DIR (and
+ * friends) to point at the hook's repository; a test that spawns `git` inside a
+ * temp fixture would then operate on the outer repo. Strip the location vars and
+ * leave identity/config alone.
+ */
+export function cleanGitEnv(env = process.env) {
+  const copy = { ...env };
+  for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_COMMON_DIR']) {
+    delete copy[key];
+  }
+  return copy;
+}
+
+const run = (cmd, args) =>
+  spawnSync(cmd, args, {
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+    env: cleanGitEnv(),
+  });
 
 /** Run `<pm> run <script>` when it exists. Returns 'ran' | 'skipped'. */
 function runScript(name) {

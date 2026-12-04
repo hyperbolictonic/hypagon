@@ -143,13 +143,13 @@ Cloudflare named tunnel
 ```
 
 The reusable HTTP host and session lifecycle live in
-[`packages/mcp-http`](../../../packages/mcp-http/README.md). The OAuth
+[`packages/mcp-http`](../../packages/mcp-http/README.md). The OAuth
 authorization server lives in
-[`packages/mcp-oauth`](../../../packages/mcp-oauth/README.md). The named-tunnel
+[`packages/mcp-oauth`](../../packages/mcp-oauth/README.md). The named-tunnel
 process lifecycle lives in
-[`packages/cloudflared-tunnel`](../../../packages/cloudflared-tunnel/README.md),
+[`packages/cloudflared-tunnel`](../../packages/cloudflared-tunnel/README.md),
 and the managed `cloudflared` downloader lives in
-[`packages/cloudflared`](../../../packages/cloudflared/README.md). The
+[`packages/cloudflared`](../../packages/cloudflared/README.md). The
 Hypagon Gateway-specific entry points live in `src/mcp/remote-server.ts`
 and `src/main/remote/service.ts`.
 
