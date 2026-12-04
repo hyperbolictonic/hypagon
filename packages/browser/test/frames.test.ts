@@ -16,6 +16,20 @@ const FRAME_TREE = {
   },
 };
 
+const SRCDOC_TREE = {
+  frameTree: {
+    frame: { id: 'main', url: 'https://a.test/', name: '' },
+    childFrames: [{ frame: { id: 'srcdoc', parentId: 'main', url: 'about:srcdoc', name: '' } }],
+  },
+};
+
+const BLANK_TREE = {
+  frameTree: {
+    frame: { id: 'main', url: 'https://a.test/', name: '' },
+    childFrames: [{ frame: { id: 'blank', parentId: 'main', url: 'about:blank', name: '' } }],
+  },
+};
+
 function cdpTarget(overrides: Record<string, Handler> = {}): { target: BrowserTarget; calls: string[] } {
   const calls: string[] = [];
   const handlers: Record<string, Handler> = {
@@ -84,6 +98,21 @@ test('evaluateInFrames reports a frame exception as ok:false', async () => {
   const results = await evaluateInFrames(target, 'throw new Error()', { maxFrames: 8 });
   assert.equal(results[0]?.ok, false);
   assert.match(String(results[0]?.error), /boom/);
+});
+
+test('evaluateInFrames evaluates about:srcdoc frames', async () => {
+  const { target } = cdpTarget({ 'Page.getFrameTree': () => SRCDOC_TREE });
+  const results = await evaluateInFrames(target, '1 + 1', { maxFrames: 8 });
+  assert.equal(results.length, 2);
+  assert.equal(results[1]?.ok, true);
+  assert.equal(results[1]?.value, 'ok');
+});
+
+test('evaluateInFrames still skips about:blank by default', async () => {
+  const { target } = cdpTarget({ 'Page.getFrameTree': () => BLANK_TREE });
+  const results = await evaluateInFrames(target, '1 + 1', { maxFrames: 8 });
+  assert.equal(results[1]?.ok, false);
+  assert.equal(results[1]?.error, 'blank frame skipped');
 });
 
 test('frame marks resolve through the registered frame and its geometry', async () => {

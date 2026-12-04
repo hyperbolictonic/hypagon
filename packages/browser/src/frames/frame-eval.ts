@@ -21,7 +21,8 @@ export interface FrameEvalOptions {
   maxFrames?: number;
   /** Per-command timeout (default 1500ms). */
   timeoutMs?: number;
-  /** Include about:blank / empty frames (default false). */
+  /** Include about:blank / empty frames (default false). `about:srcdoc` is
+   * always evaluated because it carries the inline document from its attribute. */
   includeBlank?: boolean;
   /** Per-frame expression override (used by the frame-mark scanner for a unique id block). */
   expressionForFrame?: (frame: { frameId: string; url?: string; name?: string; depth: number; oopif: boolean }, index: number) => string;
@@ -76,9 +77,11 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   });
 }
 
-/** A frame with no document of its own: skipped unless the caller asked for blanks. */
+/** A frame with no document of its own: skipped unless the caller asked for blanks.
+ * `about:srcdoc` is not blank: it carries the inline document from the `srcdoc`
+ * attribute, so its controls must be discoverable. */
 function isBlankFrame(frame: FrameHandle): boolean {
-  return !frame.url || frame.url === 'about:blank' || frame.url === 'about:srcdoc';
+  return !frame.url || frame.url === 'about:blank';
 }
 
 /** One result row: the frame facts plus the ok/error-or-value outcome. */
