@@ -9,7 +9,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { buildImportGraph, findCycles, resolveSpecifier } from './check-imports.mjs';
+import { buildImportGraph, findCycles, loadAliases, resolveSpecifier } from './check-imports.mjs';
 
 function fixture(files) {
   const root = mkdtempSync(path.join(tmpdir(), 'antislop-imports-'));
@@ -79,6 +79,72 @@ test('buildImportGraph: imports inside comments and strings are ignored', () => 
     .map((rel) => ({ full: path.join(root, rel), rel }));
   const graph = buildImportGraph(files, root);
   assert.deepEqual([...graph.get('src/a.ts')], ['src/b.ts']);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('resolveSpecifier: path aliases from tsconfig resolve like relative imports', () => {
+  const root = fixture({
+    'tsconfig.json': JSON.stringify({
+      compilerOptions: {
+        baseUrl: '.',
+        paths: {
+          '@/*': ['src/*'],
+          '@/components/*': ['src/ui/*'],
+          '#lib/*': ['missing/*', 'src/lib/*'],
+        },
+      },
+    }),
+    'src/lib/date.ts': 'export const d = 1;',
+    'src/lib/store/index.ts': 'export const s = 1;',
+    'src/ui/button.ts': 'export const b = 1;',
+    'src/app.ts': '',
+  });
+  const aliases = loadAliases(root);
+  const from = path.join(root, 'src', 'app.ts');
+  assert.equal(resolveSpecifier(from, '@/lib/date', root, aliases), 'src/lib/date.ts');
+  assert.equal(resolveSpecifier(from, '@/lib/store', root, aliases), 'src/lib/store/index.ts');
+  // the longer alias wins over the catch-all
+  assert.equal(resolveSpecifier(from, '@/components/button', root, aliases), 'src/ui/button.ts');
+  // targets are tried in order, so a declared fallback still resolves
+  assert.equal(resolveSpecifier(from, '#lib/date', root, aliases), 'src/lib/date.ts');
+  assert.equal(resolveSpecifier(from, '@/missing', root, aliases), null);
+  assert.equal(resolveSpecifier(from, 'react', root, aliases), null);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('loadAliases: reads commented tsconfig and an explicit aliases override', () => {
+  const root = fixture({
+    'tsconfig.web.json': [
+      '{',
+      '  // comments and trailing commas are legal in tsconfig',
+      '  "compilerOptions": {',
+      '    "baseUrl": ".",',
+      '    "paths": { "@/*": ["src/*"], },',
+      '  },',
+      '}',
+    ].join('\n'),
+    'src/lib/date.ts': 'export const d = 1;',
+  });
+  const from = path.join(root, 'src', 'app.ts');
+  assert.equal(resolveSpecifier(from, '@/lib/date', root, loadAliases(root)), 'src/lib/date.ts');
+  // a project that keeps aliases outside tsconfig can declare them in the config
+  const configured = loadAliases(root, { '~/*': ['src/lib/*'] });
+  assert.equal(resolveSpecifier(from, '~/date', root, configured), 'src/lib/date.ts');
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('buildImportGraph: a cycle formed through an alias is found', () => {
+  const root = fixture({
+    'tsconfig.json': JSON.stringify({ compilerOptions: { baseUrl: '.', paths: { '@/*': ['src/*'] } } }),
+    'src/a.ts': "import { b } from './b';",
+    'src/b.ts': "import { a } from '@/a';",
+  });
+  const src = path.join(root, 'src');
+  const files = ['a.ts', 'b.ts'].map((rel) => ({ full: path.join(src, rel), rel }));
+  const graph = buildImportGraph(files, src, loadAliases(root));
+  const cycles = findCycles(graph);
+  assert.equal(cycles.length, 1);
+  assert.deepEqual([...cycles[0].slice(0, -1)].sort(), ['a.ts', 'b.ts']);
   rmSync(root, { recursive: true, force: true });
 });
 

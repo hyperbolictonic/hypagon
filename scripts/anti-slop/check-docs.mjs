@@ -129,7 +129,9 @@ console.error(
   '\n[x] Docs check FAILED.\n' +
   '    Fix: add a one-line "/** When to use ... */" JSDoc above each export —\n' +
   '    this is what feeds docs/COMPONENT_INDEX.md, the inventory the\n' +
-  '    reuse-before-create pre-flight depends on. Do NOT delete the check or\n' +
-  '    leave the doc as a bare restatement of the name.'
+  '    reuse-before-create pre-flight depends on. Write it as the asker would:\n' +
+  '    the job and its distinguishing behaviour, not a restatement of the name\n' +
+  '    or the mechanism (see reuse-before-create section 5). Do NOT delete the\n' +
+  '    check or leave the doc as a bare restatement of the name.'
 );
 process.exit(args.reportOnly ? 0 : 1);

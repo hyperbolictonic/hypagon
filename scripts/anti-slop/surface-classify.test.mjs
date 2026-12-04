@@ -12,6 +12,7 @@ import path from 'node:path';
 
 import {
   CLASSIFY_MODELS,
+  ageOf,
   buildClassifyHttpBody,
   buildClassifyItems,
   classifyCandidates,
@@ -105,6 +106,10 @@ test('classifyCandidates: drops the service, keeps the injected banner, caches',
   const cache = JSON.parse(readFileSync(path.join(root, '.anti-slop', 'candidates.json'), 'utf8'));
   assert.equal(cache.entries['main/research/fetch.ts::CitationFetcher'].surface, 'no');
   assert.equal(cache.entries['main/research/fetch.ts::CitationFetcher'].job, 'fetch a page for citation work');
+  const entry = cache.entries['main/research/fetch.ts::CitationFetcher'];
+  assert.equal(entry.model, 'fake/model', 'the cache records which model decided');
+  assert.equal(entry.paid, false);
+  assert.match(entry.createdAt, /^\d{4}-\d{2}-\d{2}T/);
 
   const second = await classifyCandidates(candidates, {
     srcAbs,
@@ -112,6 +117,16 @@ test('classifyCandidates: drops the service, keeps the injected banner, caches',
   });
   assert.equal(second.mode, 'cache');
   assert.equal(calls, 1, 'a cached run must not call the model again');
+  assert.match(second.note, /fake\/model/, 'the cache note names the model');
+  assert.match(second.note, /ago/);
+
+  const refreshed = await classifyCandidates(candidates, {
+    srcAbs,
+    deps: { askChat, models: ['fake/model'], runner: null },
+    refresh: true,
+  });
+  assert.equal(refreshed.mode, 'model', '--refresh ignores the cache');
+  assert.equal(calls, 2);
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -157,6 +172,15 @@ test('chain: free models, then the paid fallback, then the session model', () =>
   assert.match(CLASSIFY_MODELS[1], /-free$/);
   assert.match(CLASSIFY_MODELS[2], /^opencode-go\//, 'the third step is the paid fallback');
   assert.equal(CLASSIFY_MODELS.at(-1), 'session');
+});
+
+test('ageOf: minutes, hours and days', () => {
+  const now = Date.parse('2026-01-02T00:00:00Z');
+  assert.equal(ageOf('2026-01-02T00:00:00Z', now), '0m');
+  assert.equal(ageOf('2026-01-01T23:30:00Z', now), '30m');
+  assert.equal(ageOf('2026-01-01T22:00:00Z', now), '2h');
+  assert.equal(ageOf('2025-12-30T00:00:00Z', now), '3d');
+  assert.equal(ageOf('not a date', now), 'unknown');
 });
 
 test('buildClassifyHttpBody/parseHttpDecisions: the direct endpoint keeps a probability', () => {

@@ -6,7 +6,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { scoreRanking } from './eval-reuse.mjs';
+import { acceptedIds, combineScores, unresolvedLabels, scoreRanking } from './reuse-scoring.mjs';
+import { hybridOrdering, unionPool } from './reuse-arms.mjs';
 
 const labels = [
   { job: 'job one', expected: 'export:a#one' },
@@ -31,4 +32,100 @@ test('scoreRanking: an empty ranking scores zero, not a crash', () => {
   assert.equal(score.precisionAtK, 0);
   assert.equal(score.recalledAt10, 0);
   assert.deepEqual(score.rows[0].top, []);
+});
+
+test('scoreRanking: an array expected hits on any accepted id', () => {
+  // A surface and the export it folds are both right answers to the same job.
+  const setLabels = [{ job: 'open settings', expected: ['surface:settings.open', 'export:x#initSettings'] }];
+  const entries = [entry('export:x#initSettings'), entry('other')];
+  const score = scoreRanking(setLabels, () => entries, entries, 1);
+  assert.equal(score.hits, 1);
+  assert.equal(score.rows[0].rank, 1);
+});
+
+test('unresolvedLabels: a label whose ids the registry never emits is reported', () => {
+  const entries = [entry('surface:settings.open'), entry('export:a#one')];
+  const unresolved = unresolvedLabels(
+    [
+      { job: 'resolves', expected: 'surface:settings.open' },
+      { job: 'folded export', expected: 'export:settings#initSettingsModal' },
+      { job: 'one of two resolves', expected: ['export:settings#initSettingsModal', 'export:a#one'] },
+    ],
+    entries,
+  );
+  assert.deepEqual(unresolved, ['folded export']);
+});
+
+test('acceptedIds: expected plus also, in either shape', () => {
+  assert.deepEqual(acceptedIds({ expected: 'a' }), ['a']);
+  assert.deepEqual(acceptedIds({ expected: 'a', also: ['b', 'c'] }), ['a', 'b', 'c']);
+  assert.deepEqual(acceptedIds({ expected: ['a', 'b'] }), ['a', 'b']);
+});
+
+test('scoreRanking: an "also" id counts as a hit for that job', () => {
+  const setLabels = [{ job: 'quote a reply', expected: 'QuoteButton', also: ['TurnDiff'] }];
+  const entries = [entry('TurnDiff'), entry('QuoteButton')];
+  const score = scoreRanking(setLabels, () => entries, entries, 1);
+  assert.equal(score.hits, 1, 'the alternate at rank 1 is acceptable');
+});
+
+const scoreOf = (hits, jobs, recalledAt10 = hits) => ({ hits, jobs, recalledAt10, precisionAtK: hits / jobs });
+
+test('combineScores: weights repos by jobs, not by repo count', () => {
+  // 1/2 in one repo and 3/4 in another is 4/6 overall, not the mean of 50% and 75%.
+  const combined = combineScores([
+    { name: 'small', scores: { withUsage: scoreOf(1, 2, 2) } },
+    { name: 'large', scores: { withUsage: scoreOf(3, 4, 4) } },
+  ]);
+  assert.equal(combined.withUsage.hits, 4);
+  assert.equal(combined.withUsage.jobs, 6);
+  assert.equal(combined.withUsage.precisionAtK, 4 / 6);
+  assert.equal(combined.withUsage.recalledAt10, 6);
+});
+
+test('combineScores: an arm missing from one repo is not comparable, not dropped', () => {
+  const combined = combineScores([
+    { name: 'has-all', scores: { withUsage: scoreOf(1, 2), semantic: scoreOf(1, 2) } },
+    { name: 'no-model', scores: { withUsage: scoreOf(2, 2) } },
+  ]);
+  assert.equal(combined.withUsage.hits, 3, 'the comparable arm still merges');
+  assert.equal(combined.semantic.skipped, true);
+  assert.deepEqual(combined.semantic.missing, ['no-model']);
+  assert.equal(combined.semantic.hits, undefined, 'no partial total is reported');
+});
+
+test('hybridOrdering: lexical order inside the pool, zero-overlap tail kept', () => {
+  const pool = [
+    { id: 'export:x#unrelated', capability: 'unrelated', name: 'unrelated', summary: 'nothing to do with it' },
+    { id: 'surface:settings.open', capability: 'settings.open', name: 'settingsModal', summary: 'Open the settings dialog.' },
+    { id: 'export:y#other', capability: 'other', name: 'other', summary: 'also unrelated' },
+  ];
+  const ordered = hybridOrdering(pool, 'open the settings dialog');
+  assert.equal(ordered.length, 3, 'no retrieved candidate is dropped');
+  assert.equal(ordered[0].id, 'surface:settings.open');
+  assert.deepEqual(
+    ordered.slice(1).map((entry) => entry.id),
+    ['export:x#unrelated', 'export:y#other'],
+    'zero-overlap entries keep their incoming (cosine) order',
+  );
+});
+
+test('scoreRanking: an arm returning its whole corpus is capped at the top 10', () => {
+  // Embeddings return every entry; before the cap, recall@10 counted a hit
+  // anywhere in that list, which read as 100% recall.
+  const deep = Array.from({ length: 12 }, (_, index) => entry(`export:x#${index}`));
+  const score = scoreRanking([{ job: 'deep', expected: 'export:x#11' }], () => deep, deep, 3);
+  assert.equal(score.recalledAt10, 0, 'rank 11 is outside the measured top 10');
+  assert.equal(score.rows[0].rank, null);
+  assert.equal(score.rows[0].hitAtK, false);
+});
+
+test('unionPool: dedupes, keeps lexical first, caps each side', () => {
+  const entry = (id) => ({ id });
+  const lexical = [entry('a'), entry('b'), entry('c')];
+  const embedded = [entry('c'), entry('d'), entry('a')];
+  const merged = unionPool(lexical, embedded, 3);
+  assert.deepEqual(merged.map((e) => e.id), ['a', 'b', 'c', 'd']);
+  const capped = unionPool([entry('a'), entry('b')], [entry('c'), entry('d')], 1);
+  assert.deepEqual(capped.map((e) => e.id), ['a', 'c']);
 });

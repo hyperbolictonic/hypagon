@@ -20,7 +20,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { loadConfig } from './config.mjs';
-import { extractSurfaces } from './check-surfaces.mjs';
+import { extractSurfaces } from './surface-extract.mjs';
+import { SIGNATURES, newSignatures } from './check-affordances.mjs';
 import { resolveBase } from './review-scope.mjs';
 import { buildRegistry, rankReuse } from './reuse-registry.mjs';
 
@@ -62,7 +63,7 @@ export function newCapabilities(baseSource, currentSource) {
 }
 
 /** Pure decision: which reuse reasons the change produces. */
-export function scopeDecision({ statuses, newCaps }, cfg = {}) {
+export function scopeDecision({ statuses, newCaps, newSigs = [] }, cfg = {}) {
   const reasons = [];
   const renamed = new Set(
     statuses
@@ -93,6 +94,17 @@ export function scopeDecision({ statuses, newCaps }, cfg = {}) {
       name: cap.name,
       summary: cap.summary,
     });
+  }
+  for (const change of newSigs) {
+    for (const kind of change.kinds) {
+      const signature = SIGNATURES.find((entry) => entry.kind === kind);
+      reasons.push({
+        kind: 'affordance',
+        text: `new ${kind} interaction in ${change.path}`,
+        path: change.path,
+        summary: signature?.summary ?? kind,
+      });
+    }
   }
 
   const onlyDocsOrTests = statuses.length > 0 && statuses.every((c) =>
@@ -135,10 +147,12 @@ function collectChanges(base) {
   }
 
   const newCaps = [];
+  const newSigs = [];
   for (const change of statuses) {
     if (!/\.[jt]sx?$/.test(change.path)) continue;
     const source = readWorking(change.path) || git(['show', `:${change.path}`]);
-    const added = newCapabilities(atBase(base, change.path), source);
+    const baseSource = atBase(base, change.path);
+    const added = newCapabilities(baseSource, source);
     // A rename did not add its capabilities; they already existed in the old path.
     const oldCaps = new Set(
       change.old ? capabilitiesIn(atBase(base, change.old)).map((cap) => cap.capability) : [],
@@ -146,9 +160,15 @@ function collectChanges(base) {
     for (const cap of added) {
       if (!oldCaps.has(cap.capability)) newCaps.push(cap);
     }
+    // A new or extended component that starts implementing a gesture is the
+    // moment to ask whether an affordance already owns it.
+    if (change.status !== 'R') {
+      const kinds = newSignatures(baseSource, source);
+      if (kinds.length > 0) newSigs.push({ path: change.path, kinds });
+    }
   }
 
-  return { statuses, newCaps, changedPaths: new Set(statuses.map((c) => c.path)) };
+  return { statuses, newCaps, newSigs, changedPaths: new Set(statuses.map((c) => c.path)) };
 }
 
 /** Print the closest existing entries for each reason. */
@@ -182,9 +202,9 @@ function main() {
     process.exit(0);
   }
 
-  const { statuses, newCaps, changedPaths } = collectChanges(base);
+  const { statuses, newCaps, newSigs, changedPaths } = collectChanges(base);
 
-  const decision = scopeDecision({ statuses, newCaps }, cfg);
+  const decision = scopeDecision({ statuses, newCaps, newSigs }, cfg);
   const registry = buildRegistry(process.cwd(), {
     src: cfg.src ?? config.surfaces?.src ?? 'src',
   });

@@ -29,7 +29,7 @@ const SOURCE = [
 test('purposeAbove: prefers the "When to use" line, strips the doc markers', () => {
   assert.equal(
     purposeAbove(SOURCE.split('\n'), 5),
-    'When to use: the HUD boot - wire the settings dialog.',
+    'the HUD boot - wire the settings dialog.',
   );
 });
 
@@ -64,7 +64,7 @@ test('ensureJobs: fills missing jobs from the model, falls back to the doc line'
   assert.equal(filled[0].job, 'open A');
   assert.equal(filled[0].jobFrom, 'model');
   assert.equal(filled[1].job, 'already here');
-  assert.equal(filled[2].job, 'When to use: wire C.');
+  assert.equal(filled[2].job, 'wire C.');
   assert.equal(filled[2].jobFrom, 'doc');
 });
 

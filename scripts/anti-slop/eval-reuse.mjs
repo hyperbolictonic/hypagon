@@ -2,21 +2,26 @@
 /**
  * eval-reuse.mjs
  *
- * Scores the reuse shortlist against a labelled job set: precision@k with the
- * usage tie-break and without it (the previous behaviour). The only difference
- * between the two is the importer count, so a movement is attributable.
+ * CLI for the reuse eval: parse arguments, run the requested arms per labelled
+ * repo, print the per-repo detail and the combined table. Scoring lives in
+ * reuse-scoring.mjs and the retrieval strategies in reuse-arms.mjs.
+ *
+ * One repo's 10 jobs cannot separate a tie from a win, so the combined figure
+ * across repos is the one that matters; `--suite` prints it.
  *
  * Usage: node eval-reuse.mjs [--repo path] [--labels file] [--src src] [--k 3]
- *                            [--json]
- * Exit 0 unless --fail-under is given and not met.
+ *                            [--json] [--semantic] [--embeddings]
+ *                            [--hybrid [--hybrid-sizes 10,20,50]]
+ *                            [--embedding-text summary|code|both]
+ *        node eval-reuse.mjs --suite eval-suite.json [same arms]
  */
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { buildRegistry, rankReuse } from './reuse-registry.mjs';
-import { rankSurfaces } from './check-surfaces.mjs';
+import { measureArms, EMBEDDING_TEXT_MODES } from './reuse-arms.mjs';
+import { combineScores } from './reuse-scoring.mjs';
 
 const DEFAULT_LABELS = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -24,47 +29,82 @@ const DEFAULT_LABELS = path.join(
   'hypagon-reuse.json',
 );
 
-/** Precision@k for a list of labelled jobs; `rank` maps (entries, job) to ids. */
-export function scoreRanking(labels, rank, entries, k = 3) {
-  const rows = [];
-  for (const { job, expected } of labels) {
-    const ids = rank(entries, job, 10).map((entry) => entry.id);
-    rows.push({
-      job,
-      expected,
-      top: ids.slice(0, k),
-      hitAtK: ids.slice(0, k).includes(expected),
-      hitAt10: ids.includes(expected),
-      rank: ids.indexOf(expected) + 1 || null,
-    });
+/** Read a suite file: `{ "repos": [{ "path", "labels", "name"? }] }`, with
+ * `labels` resolved relative to the suite file so one file works from anywhere. */
+function loadSuite(file) {
+  const suitePath = path.resolve(file);
+  const data = JSON.parse(readFileSync(suitePath, 'utf8'));
+  const repos = Array.isArray(data) ? data : data.repos;
+  if (!Array.isArray(repos) || repos.length === 0) {
+    throw new Error(`${file}: expected { "repos": [ { "path": "...", "labels": "..." } ] }`);
   }
-  const hits = rows.filter((row) => row.hitAtK).length;
-  return {
-    k,
-    jobs: rows.length,
-    hits,
-    precisionAtK: rows.length ? hits / rows.length : null,
-    recalledAt10: rows.filter((row) => row.hitAt10).length,
-    rows,
-  };
-}
-
-/** The previous ranking: coverage only, no usage tie-break. */
-function rankWithoutUsage(entries, job, limit) {
-  return rankSurfaces(entries, job).slice(0, limit);
+  return repos.map((entry) => {
+    if (!entry.path || !entry.labels) {
+      throw new Error(`${file}: every entry needs "path" and "labels"`);
+    }
+    const labelsPath = path.isAbsolute(entry.labels)
+      ? entry.labels
+      : path.resolve(path.dirname(suitePath), entry.labels);
+    return {
+      name: entry.name,
+      repoPath: entry.path,
+      fixture: JSON.parse(readFileSync(labelsPath, 'utf8')),
+    };
+  });
 }
 
 function parseArgs(argv) {
-  const args = { repo: '.', labels: DEFAULT_LABELS, src: null, k: 3, json: false };
+  const args = {
+    repo: '.',
+    labels: DEFAULT_LABELS,
+    suite: null,
+    src: null,
+    k: 3,
+    json: false,
+    semantic: false,
+    semanticUnion: false,
+    embeddings: false,
+    hybrid: false,
+    hybridSizes: [],
+    embeddingText: 'summary',
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
     if (flag === '--repo') args.repo = argv[++i];
     else if (flag === '--labels') args.labels = argv[++i];
+    else if (flag === '--suite') args.suite = argv[++i];
     else if (flag === '--src') args.src = argv[++i];
     else if (flag === '--k') args.k = Number(argv[++i]) || 3;
     else if (flag === '--json') args.json = true;
-    else if (flag === '-h' || flag === '--help') {
-      console.log('Usage: node eval-reuse.mjs [--repo path] [--labels file] [--src src] [--k 3] [--json]');
+    else if (flag === '--semantic') args.semantic = true;
+    else if (flag === '--semantic-union') {
+      args.semantic = true;
+      args.semanticUnion = true;
+    }
+    else if (flag === '--embeddings') args.embeddings = true;
+    else if (flag === '--hybrid') args.hybrid = true;
+    else if (flag === '--embedding-text') {
+      const value = argv[++i];
+      if (!EMBEDDING_TEXT_MODES.includes(value)) {
+        console.error(`[error] --embedding-text must be one of ${EMBEDDING_TEXT_MODES.join(', ')}`);
+        process.exit(2);
+      }
+      args.embeddingText = value;
+    } else if (flag === '--hybrid-sizes') {
+      args.hybrid = true;
+      args.hybridSizes = argv[++i]
+        .split(',')
+        .map(Number)
+        .filter((size) => Number.isInteger(size) && size > 0);
+    } else if (flag === '-h' || flag === '--help') {
+      console.log('Usage: node eval-reuse.mjs [--repo path] [--labels file] [--src src] [--k 3] [--json] [--semantic] [--embeddings] [--hybrid [--hybrid-sizes 10,20,50]] [--embedding-text summary|code|both]');
+      console.log('       node eval-reuse.mjs --suite eval-suite.json [same arms]');
+      console.log('  --semantic: decision model picks among the top-10 candidates (one model call per job)');
+      console.log('  --semantic-union: decision model picks among the union of lexical and embedding top-10 (implies --embeddings)');
+      console.log('  --embeddings: cosine over embedded entries and jobs (one batched pass + one call per job)');
+      console.log('  --hybrid: embeddings choose a pool, lexical + usage order it (default pools 10,20,50)');
+      console.log('  --embedding-text: what an entry is embedded as - purpose prose (default), source excerpt, or both');
+      console.log('  --suite: several labelled repos in one run, with a combined table across them');
       process.exit(0);
     }
   }
@@ -73,36 +113,146 @@ function parseArgs(argv) {
 
 const pct = (value) => (value === null ? 'n/a' : `${(value * 100).toFixed(1)}%`);
 
-function main() {
-  const args = parseArgs(process.argv.slice(2));
-  const labels = JSON.parse(readFileSync(path.resolve(args.labels), 'utf8'));
+/** Human name for an arm key, including the hybrid pool sizes. */
+function armTitle(arm) {
+  if (arm === 'without') return 'lexical, no usage';
+  if (arm === 'withUsage') return 'lexical + usage';
+  if (arm === 'semantic') return 'semantic';
+  if (arm === 'semantic@union') return 'semantic (union)';
+  if (arm === 'embeddings') return 'embeddings';
+  const hybrid = /^hybrid@(\d+)$/.exec(arm);
+  if (hybrid) return `hybrid (pool ${hybrid[1]})`;
+  return arm;
+}
 
-  const started = Date.now();
-  const entries = buildRegistry(path.resolve(args.repo), { src: args.src ?? labels.src ?? 'src' });
-  const elapsed = Date.now() - started;
+/** The model name(s) an arm used, when it used one. */
+function armModel(score) {
+  if (score.models?.length) return `  [${score.models.join(', ')}]`;
+  if (score.model) return `  [${score.model}]`;
+  return '';
+}
 
-  const withUsage = scoreRanking(labels.jobs, rankReuse, entries, args.k);
-  const without = scoreRanking(labels.jobs, rankWithoutUsage, entries, args.k);
-
-  if (args.json) {
-    console.log(JSON.stringify({ repo: labels.repo, commit: labels.commit, withUsage, without }, null, 2));
-    return;
+function printRepo(result, k) {
+  const { scores } = result;
+  console.log(
+    `Reuse eval: ${result.repo}@${result.commit} (${result.entries} entries, ${result.elapsed}ms)`,
+  );
+  for (const [arm, score] of Object.entries(scores)) {
+    console.log(
+      `  precision@${k} ${armTitle(arm).padEnd(20)} ${pct(score.precisionAtK)}  (${score.hits}/${score.jobs})${armModel(score)}`,
+    );
+    console.log(`  recall@10 ${''.padEnd(22)} ${score.recalledAt10}/${score.jobs}`);
   }
-
-  console.log(`Reuse eval: ${labels.repo}@${labels.commit} (${entries.length} entries, ${elapsed}ms)`);
-  console.log(`  precision@${args.k} without usage  ${pct(without.precisionAtK)}  (${without.hits}/${without.jobs})`);
-  console.log(`  precision@${args.k} with usage     ${pct(withUsage.precisionAtK)}  (${withUsage.hits}/${withUsage.jobs})`);
-  console.log(`  recall@10 without             ${without.recalledAt10}/${without.jobs}`);
-  console.log(`  recall@10 with                ${withUsage.recalledAt10}/${withUsage.jobs}`);
   console.log('');
-  for (const row of withUsage.rows) {
-    const before = without.rows.find((other) => other.job === row.job);
+  for (const row of scores.withUsage.rows) {
+    const before = scores.without.rows.find((other) => other.job === row.job);
     const mark = before.hitAtK === row.hitAtK ? ' ' : row.hitAtK ? '+' : '-';
     console.log(`  ${mark} ${row.job}`);
     console.log(`      expected ${row.expected}`);
-    console.log(`      top${args.k}     ${row.top.join(', ') || '(none)'}`);
+    console.log(`      top${k}     ${row.top.join(', ') || '(none)'}`);
   }
   console.log('\n  + moved into the top k, - moved out, blank unchanged.');
+}
+
+function printCombined(results, combined, k) {
+  const jobs = results.reduce((total, result) => total + result.scores.withUsage.jobs, 0);
+  console.log(`\nCombined: ${results.map((result) => result.name).join(' + ')} (${jobs} jobs)`);
+  for (const [arm, score] of Object.entries(combined)) {
+    if (score.skipped) {
+      console.log(`  ${armTitle(arm).padEnd(20)} not comparable: not run on ${score.missing.join(', ')}`);
+      continue;
+    }
+    const precision = `${pct(score.precisionAtK)} (${score.hits}/${score.jobs})`;
+    console.log(
+      `  ${armTitle(arm).padEnd(20)} precision@${k} ${precision.padEnd(16)}` +
+        `   recall@10 ${score.recalledAt10}/${score.jobs} (${pct(score.recalledAt10 / score.jobs)})`,
+    );
+  }
+}
+
+/** Run every labelled repo in the suite file, then the combined table. */
+async function runSuite(args, hybridSizes) {
+  let repos;
+  try {
+    repos = loadSuite(args.suite);
+  } catch (err) {
+    console.error(`[error] ${err.message}`);
+    console.error('See eval-suite.example.json: copy it to eval-suite.json and set each path.');
+    process.exit(2);
+  }
+  const results = [];
+  for (const { repoPath, fixture, name } of repos) {
+    results.push(
+      await measureArms({
+        repoPath,
+        fixture,
+        name,
+        k: args.k,
+        semantic: args.semantic,
+        semanticUnion: args.semanticUnion,
+        embeddings: args.embeddings,
+        hybridSizes,
+        embeddingText: args.embeddingText,
+      }),
+    );
+  }
+  const combined = combineScores(results);
+  if (args.json) {
+    console.log(JSON.stringify({ repos: results, combined }, null, 2));
+    return;
+  }
+  results.forEach((result) => printRepo(result, args.k));
+  printCombined(results, combined, args.k);
+}
+
+/** Run one repo from --repo/--labels, preserving the long-standing JSON shape. */
+async function runSingle(args, hybridSizes) {
+  const labels = JSON.parse(readFileSync(path.resolve(args.labels), 'utf8'));
+  const result = await measureArms({
+    repoPath: args.repo,
+    fixture: args.src ? { ...labels, src: args.src } : labels,
+    k: args.k,
+    semantic: args.semantic,
+    semanticUnion: args.semanticUnion,
+    embeddings: args.embeddings,
+    hybridSizes,
+    embeddingText: args.embeddingText,
+  });
+  const { without, withUsage, semantic, embeddings } = result.scores;
+  const semanticUnionArm = result.scores['semantic@union'] ?? null;
+  const hybrid = Object.fromEntries(
+    Object.entries(result.scores).filter(([arm]) => arm.startsWith('hybrid@')),
+  );
+
+  if (args.json) {
+    console.log(
+      JSON.stringify(
+        {
+          repo: labels.repo,
+          commit: labels.commit,
+          unresolved: result.unresolved,
+          withUsage,
+          without,
+          semantic,
+          semanticUnion: semanticUnionArm,
+          embeddings,
+          hybrid,
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
+
+  printRepo(result, args.k);
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const hybridSizes = args.hybrid ? (args.hybridSizes.length > 0 ? args.hybridSizes : [10, 20, 50]) : [];
+  if (args.suite) return runSuite(args, hybridSizes);
+  return runSingle(args, hybridSizes);
 }
 
 const isMain =

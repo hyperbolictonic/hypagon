@@ -109,6 +109,7 @@ async function syncDecisions(): Promise<void> {
 /**
  * When to use: the HUD boot — subscribe, wire the tab and start the ring-buffer sync.
  * @surface deck.decisions - decision mirror
+ * @affordance deck.decision-tab - prepend the Decisions tab to the deck tablist
  */
 export function initDecisions(): void {
   window.electronAPI?.onDecision(appendDecision);

@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 import {
-  bootstrapGate, globToRegex, matchesAnyGlob, parseFlags, gateArgs, applyIgnorePaths,
+  bootstrapGate, globToRegex, matchesAnyGlob, parseFlags, gateArgs, applyIgnorePaths, outputMode,
 } from './cli.mjs';
 import {
   baselineGate, compareCounts, compareKindCounts, compareSets, loadBaseline, saveBaseline,
@@ -245,6 +245,46 @@ test('config: known keys produce no warning', () => {
   assert.equal(stderr.trim(), '');
 });
 
+test('config: output must be "full" or "summary"', () => {
+  assert.match(configWarning({ output: 'terse' }), /output must be "full" or "summary"/);
+  assert.equal(configWarning({ output: 'summary' }).trim(), '');
+});
+
+test('outputMode: flags win over config, and the default is full', () => {
+  assert.equal(outputMode({}, {}), 'full');
+  assert.equal(outputMode({}, { output: 'summary' }), 'summary');
+  assert.equal(outputMode({}, { output: 'terse' }), 'full', 'an unknown value must not silence output');
+  assert.equal(outputMode({ summary: true }, {}), 'summary');
+  assert.equal(outputMode({ noSummary: true }, { output: 'summary' }), 'full');
+});
+
+test('config: a UTF-8 BOM is tolerated, so error rules still enforce', () => {
+  // PowerShell 5.1 `Set-Content -Encoding utf8` and several editors add one.
+  // Rejecting the file silently restores defaults and stops all enforcement.
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-bom-'));
+  // Write the BOM explicitly: writeFileSync with 'utf8' would not add one.
+  writeFileSync(
+    path.join(dir, 'anti-slop.config.json'),
+    `\uFEFF${JSON.stringify({ uiGuidelines: { rules: { 'ui.outline-none': 'error' } } })}`,
+  );
+  try {
+    const run = spawnSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `import { loadConfig } from ${JSON.stringify(CLI_URL)};` +
+          `const c = loadConfig(); console.log(JSON.stringify(c.uiGuidelines?.rules ?? null));`,
+      ],
+      { cwd: dir, encoding: 'utf8' },
+    );
+    assert.doesNotMatch(run.stderr, /Could not parse/);
+    assert.deepEqual(JSON.parse(run.stdout), { 'ui.outline-none': 'error' });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // --- baseline --update-baseline guard (relocated debt) -----------------------
 
 function captureErrors(fn) {
@@ -273,6 +313,30 @@ function updateCase(snapshot, current, extraArgs = {}) {
   rmSync(dir, { recursive: true, force: true });
   return { decision: result, stderr, files: written?.duplicates?.files };
 }
+
+test('baseline: a UTF-8 BOM is tolerated on load and does not wipe other sections on save', () => {
+  // PowerShell 5.1 `Set-Content -Encoding utf8` writes a BOM. Before this, a
+  // BOM'd baseline read as absent (ratchet silently disabled) and the next
+  // --update-baseline replaced every other gate's section with {}.
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-bom-baseline-'));
+  const file = path.join(dir, 'anti-slop.baseline.json');
+  const sections = {
+    modularity: { files: { 'src/a.ts': 1 }, total: 1 },
+    docs: { files: { 'src/b.ts': 2 }, total: 2 },
+  };
+  writeFileSync(file, `\uFEFF${JSON.stringify(sections)}`);
+  try {
+    assert.deepEqual(loadBaseline(file), sections, 'a BOM must not read as "no baseline"');
+
+    saveBaseline(file, { duplicates: { files: { 'src/c.ts': 3 }, total: 3 } });
+    const after = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+    assert.ok(after.modularity, 'modularity section must survive a duplicates update');
+    assert.ok(after.docs, 'docs section must survive a duplicates update');
+    assert.ok(after.duplicates, 'the new section must be written');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test('baseline: --update-baseline refuses to grow the total', () => {
   const { decision, stderr, files } = updateCase(

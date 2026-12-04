@@ -26,6 +26,8 @@ npx opencode-anti-slop@<version> --for default --hooks
 - If the installer prompts for a reviewer model and there is no TTY, it inherits
   the session model; do not block on it.
 - `--hooks` installs the current pre-commit/pre-push gates.
+- The installer also appends `anti-slop.local.json` and `.anti-slop/` to
+  `.gitignore` when missing; existing lines are preserved. Report it as a change.
 
 ## 3. Apply what the installer cannot
 
@@ -51,10 +53,15 @@ Re-run the check, then:
 ## 4. Verify and report
 
 ```sh
-node scripts/anti-slop/find-reuse.mjs --list
+node scripts/anti-slop/find-reuse.mjs --list     # 4th column = usage tier
+node scripts/anti-slop/find-reuse.mjs --unused   # documented exports nothing imports
 node scripts/anti-slop/reuse-scope.mjs --base HEAD
 npm run gates        # or the repo's equivalent
 ```
+
+From 0.5, `--list` appends a usage tier (`shared` / `local` / `unused`) as a
+fourth tab-separated field. If the repo parses that output, tell the user to
+ignore the extra field or switch to `--json`.
 
 Report: version before/after, files changed, gates run, and anything still
 manual (AGENTS.md not approved, surface baseline pending, missing key).

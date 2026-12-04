@@ -25,7 +25,7 @@ import {
   stripNoise, tokenize,
 } from './lib.mjs';
 import {
-  matchesAnyGlob, gateArgs, resolveScanTarget,
+  matchesAnyGlob, gateArgs, outputMode, resolveScanTarget,
 } from './cli.mjs';
 import { loadConfig, scanExtensions } from './config.mjs';
 import { baselineGate, loadBaseline } from './baseline.mjs';
@@ -35,10 +35,10 @@ import { baselineGate, loadBaseline } from './baseline.mjs';
 const cfgDups = (loadConfig().duplicates ?? {});
 const { args } = gateArgs({
   argv: process.argv.slice(2),
-  usage: 'Usage: node check-duplicates.mjs [--src src] [--min-tokens 50] [--threshold 3] [--baseline file] [--update-baseline] [--summary]\n' +
+  usage: 'Usage: node check-duplicates.mjs [--src src] [--min-tokens 50] [--threshold 3] [--baseline file] [--update-baseline] [--summary] [--no-summary]\n' +
          'Config: anti-slop.config.json "duplicates" section (src, minTokens, threshold, ignore globs, includeTests).\n' +
          'With a baseline file (default anti-slop.baseline.json) the gate fails only on NEW clones.',
-  spec: { '--src': 'string', '--min-tokens': 'number', '--threshold': 'number', '--baseline': 'string', '--update-baseline': 'flag', '--summary': 'flag', '--include-tests': 'flag' },
+  spec: { '--src': 'string', '--min-tokens': 'number', '--threshold': 'number', '--baseline': 'string', '--update-baseline': 'flag', '--summary': 'flag', '--no-summary': 'flag', '--include-tests': 'flag' },
   defaults: {
     src: cfgDups.src ?? 'src',
     minTokens: cfgDups.minTokens ?? 50,
@@ -170,7 +170,8 @@ if (regions.length === 0) {
   process.exit(0);
 }
 
-const MAX_REPORT = args.summary ? 3 : 40;
+const summary = outputMode(args, loadConfig());
+  const MAX_REPORT = summary === 'summary' ? 3 : 40;
 console.log(`Found ${regions.length} clone region(s). Showing up to ${MAX_REPORT}:\n`);
 for (const r of regions.slice(0, MAX_REPORT)) {
   console.log(`  ${r.aFile}:${r.aLine}-${r.aEndLine}  <->  ${r.bFile}:${r.bLine}-${r.bEndLine}  (~${r.tokens} tokens)`);
@@ -180,7 +181,7 @@ const worst = [...dupLines.entries()]
   .map(([rel, set]) => ({ rel, dup: set.size, total: totalLines.get(rel) }))
   .filter((f) => f.dup > 0)
   .sort((a, b) => b.dup / b.total - a.dup / a.total)
-  .slice(0, args.summary ? 3 : 5);
+  .slice(0, summary === 'summary' ? 3 : 5);
 console.log('\nMost duplicated files:');
 for (const w of worst) console.log(`  ${w.rel}: ${w.dup}/${w.total} lines (${((w.dup / w.total) * 100).toFixed(1)}%)`);
 console.log(`\nTotal duplicated lines: ${totalDup}/${totalAll} (${pct.toFixed(1)}%)`);
