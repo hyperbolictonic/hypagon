@@ -18,19 +18,18 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const KIT = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '');
-const SKILL_REL = '.opencode/skills/verify-clean-code/SKILL.md';
 
-// Kit-only suite: the planner lives in the kit repo's root module, which is not
-// installed into adopters, and the tests spawn the kit's own install.mjs. Import
-// it lazily so a consumer's test run skips instead of dying at import time.
-const KIT_REPO = existsSync(path.join(KIT, 'install.mjs'))
-  && existsSync(path.join(KIT, 'install-kit-files.mjs'));
+// This suite tests the installer, which is kit-only: `install-kit-files.mjs`
+// lives at the repo root and is never copied into a target. The import must
+// therefore be conditional - a static one crashes every adopter at load time,
+// before a per-test skip can run (#87).
+const KIT_REPO = existsSync(path.join(KIT, 'install.mjs'));
+const kitTest = (name, fn) =>
+  test(name, { skip: KIT_REPO ? false : 'not the kit repository (no install.mjs)' }, fn);
 const { hashContent, hashOf, planFile, walkRel } = KIT_REPO
   ? await import('../../install-kit-files.mjs')
   : {};
-const kitTest = (name, fn) => test(name, {
-  skip: KIT_REPO ? false : 'not the kit repository (installed copy)',
-}, fn);
+const SKILL_REL = '.opencode/skills/verify-clean-code/SKILL.md';
 
 /** Install the kit into a scratch repo (no TTY prompt in a spawned process). */
 function install(dir, ...args) {
@@ -292,6 +291,10 @@ kitTest('upgrade: a pre-manifest install backs up what it replaces, once', () =>
     const run = install(dir);
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /backed up to \.anti-slop\/pre-upgrade/);
+    // The header must not promise preservation on an upgrade that has no hashes
+    // to compare: this run replaces the edit, and says where the copy went.
+    assert.match(run.stdout, /no per-file hashes yet/);
+    assert.doesNotMatch(run.stdout.split('\n')[0], /an edited one is kept/);
     assert.equal(
       readFileSync(path.join(dir, '.anti-slop', 'pre-upgrade', SKILL_REL), 'utf8'),
       'local body\n',

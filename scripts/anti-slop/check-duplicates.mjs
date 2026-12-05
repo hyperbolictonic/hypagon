@@ -35,10 +35,10 @@ import { baselineGate, loadBaseline } from './baseline.mjs';
 const cfgDups = (loadConfig().duplicates ?? {});
 const { args } = gateArgs({
   argv: process.argv.slice(2),
-  usage: 'Usage: node check-duplicates.mjs [--src src] [--min-tokens 50] [--threshold 3] [--baseline file] [--update-baseline] [--summary] [--no-summary]\n' +
+  usage: 'Usage: node check-duplicates.mjs [--src src] [--min-tokens 50] [--threshold 3] [--baseline file] [--update-baseline] [--summary] [--no-summary] [--quiet]\n' +
          'Config: anti-slop.config.json "duplicates" section (src, minTokens, threshold, ignore globs, includeTests).\n' +
          'With a baseline file (default anti-slop.baseline.json) the gate fails only on NEW clones.',
-  spec: { '--src': 'string', '--min-tokens': 'number', '--threshold': 'number', '--baseline': 'string', '--update-baseline': 'flag', '--summary': 'flag', '--no-summary': 'flag', '--include-tests': 'flag' },
+  spec: { '--src': 'string', '--min-tokens': 'number', '--threshold': 'number', '--baseline': 'string', '--update-baseline': 'flag', '--summary': 'flag', '--no-summary': 'flag', '--quiet': 'flag', '--include-tests': 'flag' },
   defaults: {
     src: cfgDups.src ?? 'src',
     minTokens: cfgDups.minTokens ?? 50,
@@ -171,26 +171,35 @@ if (regions.length === 0) {
 }
 
 const summary = outputMode(args, loadConfig());
-  const MAX_REPORT = summary === 'summary' ? 3 : 40;
-console.log(`Found ${regions.length} clone region(s). Showing up to ${MAX_REPORT}:\n`);
-for (const r of regions.slice(0, MAX_REPORT)) {
-  console.log(`  ${r.aFile}:${r.aLine}-${r.aEndLine}  <->  ${r.bFile}:${r.bLine}-${r.bEndLine}  (~${r.tokens} tokens)`);
-}
+// Hooks call this for its verdict on every commit. The region list is useful to
+// a person reading a report and pure cost on a green commit, so --quiet keeps the
+// verdict and the counts and drops the detail.
+const quiet = Boolean(args.quiet);
+const MAX_REPORT = summary === 'summary' ? 3 : 40;
 
-const worst = [...dupLines.entries()]
-  .map(([rel, set]) => ({ rel, dup: set.size, total: totalLines.get(rel) }))
-  .filter((f) => f.dup > 0)
-  .sort((a, b) => b.dup / b.total - a.dup / a.total)
-  .slice(0, summary === 'summary' ? 3 : 5);
-console.log('\nMost duplicated files:');
-for (const w of worst) console.log(`  ${w.rel}: ${w.dup}/${w.total} lines (${((w.dup / w.total) * 100).toFixed(1)}%)`);
-console.log(`\nTotal duplicated lines: ${totalDup}/${totalAll} (${pct.toFixed(1)}%)`);
+if (quiet) {
+  console.log(`[ok] duplicates: ${regions.length} region(s), ${totalDup}/${totalAll} lines (${pct.toFixed(1)}%)`);
+} else {
+  console.log(`Found ${regions.length} clone region(s). Showing up to ${MAX_REPORT}:\n`);
+  for (const r of regions.slice(0, MAX_REPORT)) {
+    console.log(`  ${r.aFile}:${r.aLine}-${r.aEndLine}  <->  ${r.bFile}:${r.bLine}-${r.bEndLine}  (~${r.tokens} tokens)`);
+  }
 
-if (args.threshold > 0 && pct >= args.threshold * 0.9 && pct <= args.threshold) {
-  console.log(
-    `[note] approaching the duplication threshold (${pct.toFixed(1)}% of ${args.threshold}%). ` +
-    'This is a ratio: adding clean lines dilutes it, so watch maxDuplicatedLines too.',
-  );
+  const worst = [...dupLines.entries()]
+    .map(([rel, set]) => ({ rel, dup: set.size, total: totalLines.get(rel) }))
+    .filter((f) => f.dup > 0)
+    .sort((a, b) => b.dup / b.total - a.dup / a.total)
+    .slice(0, summary === 'summary' ? 3 : 5);
+  console.log('\nMost duplicated files:');
+  for (const w of worst) console.log(`  ${w.rel}: ${w.dup}/${w.total} lines (${((w.dup / w.total) * 100).toFixed(1)}%)`);
+  console.log(`\nTotal duplicated lines: ${totalDup}/${totalAll} (${pct.toFixed(1)}%)`);
+
+  if (args.threshold > 0 && pct >= args.threshold * 0.9 && pct <= args.threshold) {
+    console.log(
+      `[note] approaching the duplication threshold (${pct.toFixed(1)}% of ${args.threshold}%). ` +
+      'This is a ratio: adding clean lines dilutes it, so watch maxDuplicatedLines too.',
+    );
+  }
 }
 
 // --- absolute guards ----------------------------------------------------------

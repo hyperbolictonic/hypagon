@@ -312,7 +312,7 @@ function main() {
       'Config: anti-slop.config.json "imports" section (src, deny: [{from, forbid}], aliases).\n' +
       'Path aliases come from tsconfig*.json paths, or imports.aliases ({ "@/*": ["src/*"] }).\n' +
       'With a baseline file (default anti-slop.baseline.json) the gate fails only on NEW cycles.',
-    spec: { '--src': 'string', '--report-only': 'flag', '--baseline': 'string', '--update-baseline': 'flag' },
+    spec: { '--src': 'string', '--report-only': 'flag', '--quiet': 'flag', '--baseline': 'string', '--update-baseline': 'flag' },
     defaults: { src: cfgImports.src ?? 'src' },
   });
 
@@ -355,7 +355,9 @@ function main() {
   const violations = evaluateBoundaries(graph, cycles, deny, baseline);
 
   if (violations === 0) {
-    if (deny.length === 0) {
+    if (args.quiet) {
+      console.log(`[ok] imports: no cycles (${graph.size} files${deny.length ? `, ${deny.length} rule(s)` : ''})`);
+    } else if (deny.length === 0) {
       console.log(`[ok] No cycles (${graph.size} files). Cycles-only gate: no imports.deny rules configured — declare some (see README "Tuning per repo") to enforce layer direction.`);
     } else {
       console.log(`[ok] Import-boundary check passed (${graph.size} files, no cycles, ${deny.length} layer rule(s)).`);

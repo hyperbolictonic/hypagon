@@ -5,13 +5,13 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { compareVersions, upgradeState } from './upgrade-check.mjs';
+import { cachedLatest, compareVersions, upgradeState } from './upgrade-check.mjs';
 
 const GATE = fileURLToPath(new URL('./upgrade-check.mjs', import.meta.url));
 
@@ -68,5 +68,36 @@ test('CLI: --offline --json reports the installed version and the missing hook',
     assert.ok(out.reasons.some((reason) => reason.includes('pre-commit')));
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('cachedLatest: one npm lookup per hour, and --fresh always asks', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-upgrade-cache-'));
+  const cacheFile = path.join(dir, '.anti-slop', 'upgrade-check.json');
+  let calls = 0;
+  const fetchLatest = () => {
+    calls += 1;
+    return '9.9.9';
+  };
+  try {
+    assert.equal(cachedLatest({ cacheFile, fetchLatest, now: 1000 }), '9.9.9');
+    assert.equal(calls, 1, 'the first call asks npm');
+    assert.equal(readFileSync(cacheFile, 'utf8').includes('9.9.9'), true, 'and records the answer');
+
+    assert.equal(cachedLatest({ cacheFile, fetchLatest, now: 2000 }), '9.9.9');
+    assert.equal(calls, 1, 'inside the hour the answer comes from disk');
+
+    assert.equal(cachedLatest({ cacheFile, fetchLatest, now: 2000, fresh: true }), '9.9.9');
+    assert.equal(calls, 2, '--fresh bypasses the cache');
+
+    // The --fresh call above rewrote the cache, so staleness is measured from 2000.
+    const later = 2000 + 60 * 60 * 1000 + 1;
+    cachedLatest({ cacheFile, fetchLatest, now: later });
+    assert.equal(calls, 3, 'a stale cache is not trusted');
+
+    assert.equal(cachedLatest({ offline: true, cacheFile, fetchLatest }), null, 'offline never asks');
+    assert.equal(calls, 3);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

@@ -94,6 +94,44 @@ test('index: the digest is capped and says how many modules were omitted', () =>
   rmSync(dir, { recursive: true, force: true });
 });
 
+test('index: --check accepts a CRLF checkout of identical content', () => {
+  // A committed baseline must match on Windows and CI. Byte-exact comparison
+  // made every CRLF checkout look stale, so the check failed for a repo whose
+  // index was correct (#87-adjacent: a Windows adopter's first local run).
+  const dir = fixture(3);
+  try {
+    generate(dir);
+    for (const file of ['COMPONENT_INDEX.md', 'COMPONENT_INDEX.digest.md']) {
+      const full = path.join(dir, 'docs', file);
+      const lf = readFileSync(full, 'utf8').replace(/\r\n/g, '\n');
+      writeFileSync(full, lf.replace(/\n/g, '\r\n'));
+    }
+    const run = spawnSync(process.execPath, [GATE, '--src', 'src', '--check'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('index: a --context flip is diagnosed as a style change, not a mystery', () => {
+  const dir = fixture(3);
+  try {
+    generate(dir);
+    mkdirSync(path.join(dir, 'scripts', 'anti-slop'), { recursive: true });
+    writeFileSync(
+      path.join(dir, 'scripts', 'anti-slop', 'kit-version.json'),
+      JSON.stringify({ version: '0.7.1', context: 'lean' }),
+    );
+    // The digest on disk is full style; the recorded mode now expects compact.
+    const run = spawnSync(process.execPath, [GATE, '--src', 'src', '--check'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /generated in full style/);
+    assert.match(run.stderr, /--context flip/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('index: --check verifies both files', () => {
   const dir = fixture(3);
   generate(dir);

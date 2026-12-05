@@ -32,7 +32,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-
+
 import { gateArgs } from './cli.mjs';
 import { loadConfig } from './config.mjs';
 import { baselineGate } from './baseline.mjs';
@@ -159,7 +159,7 @@ function ratchet(missing, args) {
 }
 
 const USAGE =
-  'Usage: node check-surfaces.mjs [--src src] [--list] [--write] [--report-only]\n' +
+  'Usage: node check-surfaces.mjs [--src src] [--list] [--write] [--report-only] [--quiet]\n' +
   '       node check-surfaces.mjs [--baseline file] [--update-baseline]\n' +
   '       node check-surfaces.mjs --find "add a chat"\n' +
   '       node check-surfaces.mjs --candidates\n' +
@@ -189,6 +189,7 @@ function parseArgs(cfg) {
       '--write': 'flag',
       '--find': 'string',
       '--report-only': 'flag',
+      '--quiet': 'flag',
       '--candidates': 'flag',
       '--classify': 'flag',
       '--same-job': 'flag',
@@ -219,14 +220,17 @@ function reportList(surfaces, missing, scanned) {
 }
 
 /** A green run over zero surfaces is only trustworthy for a JSX repo. */
-function reportNoSurfaces(scanned) {
+function reportNoSurfaces(scanned, quiet = false) {
   console.log(`[ok] 0 surface(s) found in ${scanned} file(s).`);
-  console.log(
-    '    No .tsx/.jsx component names matched a surface suffix. If this repo builds\n' +
-      '    UI from .ts files or HTML strings, tag each entry point with\n' +
-      '    `@surface <capability> - <summary>`; suffix detection is JSX-only.\n' +
-      '    Run with --candidates to list likely entry points from the code itself.',
-  );
+  // The JSX-only explanation is useful once, not on every hook run.
+  if (!quiet) {
+    console.log(
+      '    No .tsx/.jsx component names matched a surface suffix. If this repo builds\n' +
+        '    UI from .ts files or HTML strings, tag each entry point with\n' +
+        '    `@surface <capability> - <summary>`; suffix detection is JSX-only.\n' +
+        '    Run with --candidates to list likely entry points from the code itself.',
+    );
+  }
 }
 
 /** `--candidates`: list probable entry points, minus the ones already declared.
@@ -309,7 +313,7 @@ async function main() {
   }
 
   if (surfaces.length === 0 && missing.length === 0) {
-    reportNoSurfaces(scanned);
+    reportNoSurfaces(scanned, Boolean(args.quiet));
     process.exit(0);
   }
   if (missing.length === 0) {

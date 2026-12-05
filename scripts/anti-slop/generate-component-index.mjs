@@ -171,44 +171,62 @@ const moduleRels = [...byModule.keys()].sort();
 /** Lean installs get the compact digest unless the caller overrides it. */
 const digestStyle = args.style ?? (readContextMode(args.root) === 'lean' ? 'compact' : 'full');
 
-let digest = `# Component Index — digest\n\n`;
-digest += `<!-- generated: run \`node scripts/anti-slop/generate-component-index.mjs\` to regenerate -->\n\n`;
-digest += `${filtered.length} modules, ${totalExports} exports under \`${args.src}/\`. `;
-digest += `Full "When to use" descriptions live in [docs/COMPONENT_INDEX.md](COMPONENT_INDEX.md) — `;
-digest += `grep it by concept before creating a component, hook, or utility (see \`reuse-before-create\`).\n\n`;
-digest += `| Module | Exports |\n|---|---|\n`;
-for (const rel of moduleRels.slice(0, MAX_DIGEST_MODULES)) {
-  const names = byModule.get(rel);
-  if (digestStyle === 'compact') {
-    // Lean mode (#45): module names only. The export names are what make this
-    // file cost ~845 tokens, and an agent that needs them is already reading
-    // the full index. Measured on the kit: 3.4k -> 1.6k chars.
-    digest += `| \`${rel}\` | ${names.length} |\n`;
-    continue;
+/**
+ * Render the digest in a given style. `compact` is lean mode (#45): module names
+ * without export names, which is what makes the file cost ~845 tokens. Rendering
+ * both styles lets `--check` tell a stale digest from one generated under the
+ * other mode, which is the trap a `--context` flip used to leave behind.
+ */
+function renderDigest(style) {
+  let out = `# Component Index — digest\n\n`;
+  out += `<!-- generated: run \`node scripts/anti-slop/generate-component-index.mjs\` to regenerate -->\n\n`;
+  out += `${filtered.length} modules, ${totalExports} exports under \`${args.src}/\`. `;
+  out += `Full "When to use" descriptions live in [docs/COMPONENT_INDEX.md](COMPONENT_INDEX.md) — `;
+  out += `grep it by concept before creating a component, hook, or utility (see \`reuse-before-create\`).\n\n`;
+  out += `| Module | Exports |\n|---|---|\n`;
+  for (const rel of moduleRels.slice(0, MAX_DIGEST_MODULES)) {
+    const names = byModule.get(rel);
+    if (style === 'compact') {
+      out += `| \`${rel}\` | ${names.length} |\n`;
+      continue;
+    }
+    const shown = names.slice(0, MAX_NAMES_PER_MODULE).join(', ');
+    const more = names.length > MAX_NAMES_PER_MODULE ? `, … (${names.length})` : '';
+    out += `| \`${rel}\` | ${names.length}: ${shown}${more} |\n`;
   }
-  const shown = names.slice(0, MAX_NAMES_PER_MODULE).join(', ');
-  const more = names.length > MAX_NAMES_PER_MODULE ? `, … (${names.length})` : '';
-  digest += `| \`${rel}\` | ${names.length}: ${shown}${more} |\n`;
-}
-if (moduleRels.length > MAX_DIGEST_MODULES) {
-  digest += `\n… and ${moduleRels.length - MAX_DIGEST_MODULES} more module(s) — grep the full index.\n`;
-}
-digest += `\n> Capped at ${MAX_DIGEST_MODULES} modules so it can be loaded into every session; the full index is the source of truth.\n`;
+  if (moduleRels.length > MAX_DIGEST_MODULES) {
+    out += `\n… and ${moduleRels.length - MAX_DIGEST_MODULES} more module(s) — grep the full index.\n`;
+  }
+  out += `\n> Capped at ${MAX_DIGEST_MODULES} modules so it can be loaded into every session; the full index is the source of truth.\n`;
 
-// The surface catalog is the other "before you build" list: one row per
-// user-facing entry point. Pointing at it from the digest means an agent sees
-// that it exists without loading its contents.
-const surfaceCfg = loadConfig().surfaces ?? {};
-const surfaceDir = path.resolve(args.root, surfaceCfg.src ?? 'src');
-if (existsSync(surfaceDir)) {
-  const { surfaces, primitives } = collectSurfaces(surfaceDir);
-  if (surfaces.length > 0) {
-    const report = path.resolve(args.root, surfaceCfg.reportPath ?? 'docs/SURFACES.md');
-    const link = path.relative(path.dirname(OUT_FILE), report).split(path.sep).join('/');
-    digest += `\n> ${surfaces.length} user-facing surface(s) (+${primitives.length} primitive(s)) are catalogued in [${path.basename(report)}](${link}) — one surface per capability; find one before adding one (\`check-surfaces.mjs --find "<job>"\`).\n`;
+  // The surface catalog is the other "before you build" list: one row per
+  // user-facing entry point. Pointing at it from the digest means an agent sees
+  // that it exists without loading its contents.
+  const surfaceCfg = loadConfig().surfaces ?? {};
+  const surfaceDir = path.resolve(args.root, surfaceCfg.src ?? 'src');
+  if (existsSync(surfaceDir)) {
+    const { surfaces, primitives } = collectSurfaces(surfaceDir);
+    if (surfaces.length > 0) {
+      const report = path.resolve(args.root, surfaceCfg.reportPath ?? 'docs/SURFACES.md');
+      const link = path.relative(path.dirname(OUT_FILE), report).split(path.sep).join('/');
+      out += `\n> ${surfaces.length} user-facing surface(s) (+${primitives.length} primitive(s)) are catalogued in [${path.basename(report)}](${link}) — one surface per capability; find one before adding one (\`check-surfaces.mjs --find "<job>"\`).\n`;
+    }
   }
+  return out.replace(/\n+$/, '\n');
 }
-digest = digest.replace(/\n+$/, '\n');
+
+const digest = renderDigest(digestStyle);
+
+/**
+ * Compare generated text with a file, ignoring line endings and trailing
+ * newlines. A committed baseline has to match on Windows and CI: a CRLF
+ * checkout of identical content is not a stale index, and treating it as one
+ * made `--check` fail for every Windows adopter.
+ */
+function sameText(actual, expected) {
+  const norm = (text) => text.replace(/\r\n/g, '\n').replace(/\n+$/, '\n');
+  return norm(actual) === norm(expected);
+}
 
 if (args.check) {
   for (const [file, expected] of [[OUT_FILE, md], [DIGEST_FILE, digest]]) {
@@ -216,8 +234,19 @@ if (args.check) {
       console.error(`[x] Index check FAILED: ${file} does not exist. Run the generator without --check and commit the result.`);
       process.exit(1);
     }
-    if (readFileSync(file, 'utf8').replace(/\n+$/, '\n') !== expected) {
-      console.error(`[x] Index check FAILED: ${file} is stale. Run \`node scripts/anti-slop/generate-component-index.mjs\` and commit the result.`);
+    const actual = readFileSync(file, 'utf8');
+    if (!sameText(actual, expected)) {
+      // A `--context` flip changes the digest style, so the file is "stale"
+      // against the recorded mode while being perfectly valid under the other
+      // one. Say which, or the fix reads as a mystery.
+      const other = file === DIGEST_FILE
+        ? renderDigest(digestStyle === 'compact' ? 'full' : 'compact')
+        : null;
+      const modeHint = other && sameText(actual, other)
+        ? `\n    It was generated in ${digestStyle === 'compact' ? 'full' : 'compact'} style, but the recorded context mode is ${digestStyle}. ` +
+          'That is what a --context flip does; re-run the generator and commit the result.'
+        : '';
+      console.error(`[x] Index check FAILED: ${file} is stale. Run \`node scripts/anti-slop/generate-component-index.mjs\` and commit the result.${modeHint}`);
       process.exit(1);
     }
   }

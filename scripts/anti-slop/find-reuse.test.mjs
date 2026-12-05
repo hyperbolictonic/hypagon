@@ -53,6 +53,65 @@ function fixture() {
   return root;
 }
 
+test('CLI: --also answers several jobs in one invocation', () => {
+  const root = fixture();
+  try {
+    const run = spawnSync(
+      process.execPath,
+      [GATE, '--src', 'src', 'start a conversation', '--also', 'format a date'],
+      { cwd: root, encoding: 'utf8' },
+    );
+    assert.equal(run.status, 0, run.stderr);
+    const headers = run.stdout.match(/Reuse check for "[^"]+"/g) ?? [];
+    assert.deepEqual(headers, [
+      'Reuse check for "start a conversation"',
+      'Reuse check for "format a date"',
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CLI: --json with --also returns an array of results, not the last job', () => {
+  const root = fixture();
+  try {
+    const run = spawnSync(
+      process.execPath,
+      [GATE, '--src', 'src', '--json', 'start a conversation', '--also', 'format a date'],
+      { cwd: root, encoding: 'utf8' },
+    );
+    assert.equal(run.status, 0, run.stderr);
+    const parsed = JSON.parse(run.stdout);
+    assert.ok(Array.isArray(parsed));
+    assert.deepEqual(parsed.map((entry) => entry.job), ['start a conversation', 'format a date']);
+    assert.ok(parsed.every((entry) => Array.isArray(entry.candidates)));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CLI: --list --brief is a module list that costs a fraction of the full dump', () => {
+  const root = fixture();
+  try {
+    const brief = spawnSync(process.execPath, [GATE, '--src', 'src', '--list', '--brief'], {
+      cwd: root, encoding: 'utf8',
+    });
+    const full = spawnSync(process.execPath, [GATE, '--src', 'src', '--list'], {
+      cwd: root, encoding: 'utf8',
+    });
+    assert.equal(brief.status, 0, brief.stderr);
+    assert.match(brief.stdout, /^dialogs\.tsx\t\d+$/m, 'one row per module, with its count');
+    assert.match(brief.stdout, /module\(s\)/);
+    assert.doesNotMatch(brief.stdout, /Pick agents and open a conversation/, 'brief has no summaries');
+    assert.ok(
+      brief.stdout.length < full.stdout.length / 2,
+      `brief (${brief.stdout.length}) should be far smaller than full (${full.stdout.length})`,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('buildRegistry: project CSS utilities are reuse candidates, described by their comment', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'antislop-css-'));
   try {

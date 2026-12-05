@@ -15,14 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/anti-slop/check-modularity.mjs
-      - run: node scripts/anti-slop/check-imports.mjs
-      - run: node scripts/anti-slop/check-docs.mjs
-      - run: node scripts/anti-slop/check-duplicates.mjs
-      - run: node scripts/anti-slop/check-encoding.mjs
-      - run: node scripts/anti-slop/check-docs-links.mjs
-      - run: node scripts/anti-slop/check-class-literals.mjs
-      - run: node scripts/anti-slop/check-surfaces.mjs
-      - run: node scripts/anti-slop/check-affordances.mjs
-      - run: node scripts/anti-slop/check-ui-guidelines.mjs --report-only
+      # One command, so a gate added in a later kit version runs here without
+      # editing this workflow, and the CI order matches what an agent runs.
+      - run: node scripts/anti-slop/run-gates.mjs
       - run: node scripts/anti-slop/generate-component-index.mjs --check
