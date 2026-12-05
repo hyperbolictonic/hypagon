@@ -1,5 +1,5 @@
 ---
-description: Evidence-first de-slopping plan — band map, false-band audit, removal list, ordered split plan, and a structural acceptance table that gates alone cannot satisfy
+description: Evidence-first de-slop plan: band map, removal list, ordered split, acceptance table
 ---
 
 Load the `deslopping` and `modular-architecture` skills before starting.

@@ -17,15 +17,16 @@
  *   node find-reuse.mjs --list [--kind surface|export|dependency]
  *   node find-reuse.mjs --json "export a PDF"
  * Config: anti-slop.config.json "reuse" (decisionModels, endpoint, apiKeyEnv,
- *         candidates) and anti-slop.local.json for keys.
+ *         candidates, embedding) and anti-slop.local.json for keys.
  */
 
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { bootstrapGate } from './cli.mjs';
+import { embeddingOptions } from './config.mjs';
 import { buildRegistry, rankReuse, shortlist } from './reuse-registry.mjs';
-import { askDecision, loadReuseConfig } from './reuse-decision.mjs';
+import { cachedDecision, loadReuseConfig } from './reuse-decision.mjs';
 import { cachedCorpus, entryText, rankWithCorpus } from './embeddings.mjs';
 import { hybridOrdering, sourceExcerptReader, unionPool } from './reuse-arms.mjs';
 
@@ -86,19 +87,66 @@ function printResult(job, shown, decision, mode, adviceCandidates = shown) {
   }
 }
 
+/** The reason class of an embedding failure, short enough for one warn line. */
+export function embeddingFailureClass(err) {
+  const message = String(err?.message ?? err);
+  if (/all embedding models failed/i.test(message)) return 'all models failed';
+  if (/No embedding credential/i.test(message)) return 'no key';
+  const status = /HTTP (\d{3})/.exec(message);
+  return status ? `HTTP ${status[1]}` : 'unavailable';
+}
+
+/**
+ * Try the cached embedding index for one job. Never throws: success returns the
+ * ranked candidates, failure returns a `reason` class so the caller keeps its
+ * lexical answer. `enabled: false` returns before any credential or network
+ * work, so a repo that does not opt in never touches a provider.
+ */
+export async function indexedCandidates(job, entries, cfg, { limit, text, cacheDir, deps = {} } = {}) {
+  const embedding = embeddingOptions(cfg);
+  if (!embedding.enabled) return { candidates: null, cached: false, reason: 'disabled' };
+  try {
+    const textOf = text ?? ((entry) => entryText(entry));
+    const { corpus, cached } = await cachedCorpus(entries, embedding, { text: textOf, cacheDir, deps });
+    const ranked = await rankWithCorpus(corpus, job, embedding, deps);
+    return { candidates: limit ? ranked.slice(0, limit) : ranked, cached, reason: null };
+  } catch (err) {
+    return { candidates: null, cached: false, reason: embeddingFailureClass(err) };
+  }
+}
+
 /** Run the experimental semantic pass; any failure returns the lexical mode. */
-async function decide(job, candidates, cfg, args) {
-  if (!args.semantic || candidates.length === 0) return { decision: null, mode: 'lexical' };
+async function decide(job, entries, candidates, cfg, args, deps = {}) {
+  if (!args.semantic || entries.length === 0) return { decision: null, mode: 'lexical', candidates };
   if (cfg.apiKey) {
     console.error('[warn] reuse.apiKey is in anti-slop.config.json; move it to anti-slop.local.json or an env var.');
   }
   const models = args.model ? [args.model] : undefined;
+  let pool = candidates;
+  let indexMode = '';
+  if (embeddingOptions(cfg).enabled) {
+    const index = await indexedCandidates(job, entries, cfg, {
+      limit: args.candidates,
+      cacheDir: deps.cacheDir,
+      deps,
+    });
+    if (index.candidates) {
+      pool = index.candidates;
+      indexMode = index.cached ? ' (cached index)' : ' (index)';
+    } else {
+      console.error(`[warn] embeddings ${index.reason}; using the lexical shortlist`);
+    }
+  }
   try {
-    const decision = await askDecision(job, candidates, cfg, { models });
-    return { decision, mode: `semantic: ${decision.model ?? models?.[0] ?? 'decision model'}` };
+    const decision = await cachedDecision(job, pool, cfg, { models, fresh: args.fresh, ...deps });
+    return {
+      decision,
+      candidates: pool,
+      mode: `semantic: ${decision.model ?? models?.[0] ?? 'decision model'}${indexMode}`,
+    };
   } catch (err) {
     console.error(`[note] semantic pass skipped: ${err.message}`);
-    return { decision: null, mode: 'lexical (semantic unavailable)' };
+    return { decision: null, candidates, mode: 'lexical (semantic unavailable)' };
   }
 }
 
@@ -116,30 +164,37 @@ function shownFor(decision, candidates, fallback) {
  * The deep pass: lexical top-10 union embedding(prose + code) top-10, judged by
  * the decision model. This is the design the labelled eval supports (83% vs 42%
  * lexical on 24 independently phrased jobs), and every step degrades:
- * no embedding credential -> semantic over the lexical candidates; no decision
- * model -> lexical + usage ordering inside the union pool. Advisory like the
- * rest of the tool: it ranks, the agent working in the file decides.
+ * embeddings disabled or unavailable -> lexical ranking with one warn line;
+ * no decision model -> lexical + usage ordering inside the pool. Advisory like
+ * the rest of the tool: it ranks, the agent working in the file decides.
  */
-async function deepPass(job, entries, cfg, args) {
+async function deepPass(job, entries, cfg, args, deps = {}) {
   if (entries.length === 0) return { decision: null, pool: [], mode: 'deep: empty registry' };
   const lexical = rankReuse(entries, job, 10);
+  const embedding = embeddingOptions(cfg);
   let pool = lexical;
-  let mode = 'deep: semantic over lexical (embeddings unavailable)';
-  try {
-    const excerpt = sourceExcerptReader(process.cwd(), args.src);
-    const { corpus, cached } = await cachedCorpus(entries, cfg.embedding ?? {}, {
-      text: (entry) => entryText(entry, 'both', excerpt(entry)),
-    });
-    const embedded = await rankWithCorpus(corpus, job, cfg.embedding ?? {});
-    pool = unionPool(lexical, embedded, 10);
-    mode = `deep: lexical ∪ embeddings${cached ? ' (cached)' : ''}`;
-  } catch (err) {
-    console.error(`[note] deep pass: embeddings unavailable (${err.message}); judging lexical candidates only`);
+  let mode = 'deep: lexical (embeddings disabled)';
+  if (!embedding.enabled) {
+    console.error('[warn] embeddings disabled; using the lexical ranking (set reuse.embedding.enabled: true)');
+  } else {
+    try {
+      const excerpt = sourceExcerptReader(process.cwd(), args.src);
+      const { corpus, cached } = await cachedCorpus(entries, embedding, {
+        text: (entry) => entryText(entry, 'both', excerpt(entry)),
+        cacheDir: deps.cacheDir,
+        deps,
+      });
+      const embedded = await rankWithCorpus(corpus, job, embedding, deps);
+      pool = unionPool(lexical, embedded, 10);
+      mode = `deep: lexical ∪ embeddings${cached ? ' (cached)' : ''}`;
+    } catch (err) {
+      console.error(`[warn] embeddings ${embeddingFailureClass(err)}; using the lexical ranking`);
+    }
   }
 
   const models = args.model ? [args.model] : undefined;
   try {
-    const decision = await askDecision(job, pool, cfg, { models });
+    const decision = await cachedDecision(job, pool, cfg, { models, fresh: args.fresh, ...deps });
     return { decision, pool, mode: `${mode} → ${decision.model ?? models?.[0] ?? 'decision model'}` };
   } catch (err) {
     console.error(`[note] deep judgment skipped: ${err.message}`);
@@ -182,11 +237,12 @@ async function main() {
       'when a key is configured. Any failure falls back to the lexical answer. Advisory only: exit 0.\n' +
       '--deep is the measured design: lexical top-10 union embedding(prose+code) top-10,\n' +
       'judged by the decision model. The corpus is cached under .anti-slop/embeddings\n' +
-      'keyed by content, so only the first run pays for it. Falls back to --semantic\n' +
-      'without an embedding credential, and to lexical+usage order without a model.',
+      'keyed by content and model list. Requires reuse.embedding.enabled: true; without\n' +
+      'a credential it falls back to the lexical ranking with one [warn] line.',
     spec: {
       '--semantic': 'flag',
       '--deep': 'flag',
+      '--fresh': 'flag',
       '--json': 'flag',
       '--list': 'flag',
       '--unused': 'flag',
@@ -224,7 +280,7 @@ async function main() {
     candidates = deep.pool;
     mode = deep.mode;
   } else if (args.semantic) {
-    ({ decision, mode } = await decide(job, candidates, cfg, args));
+    ({ decision, candidates, mode } = await decide(job, filtered, candidates, cfg, args));
   }
   const shown = shownFor(decision, candidates, args.deep ? candidates : ranked);
 

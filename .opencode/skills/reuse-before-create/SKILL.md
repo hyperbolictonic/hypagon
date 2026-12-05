@@ -1,6 +1,6 @@
 ---
 name: Reuse Before Create
-description: Enforces reuse of existing layouts, UI components, hooks, services, and utilities before creating any new file, component, hook, helper, or abstraction. Trigger BEFORE creating any new file, component, hook, utility, service, or module — and before duplicating anything that might already exist.
+description: Reuse existing layouts, components, hooks and services before creating any new file or abstraction. Load BEFORE creating anything or adding a duplicate of something that may already exist.
 ---
 
 # Reuse Before Create

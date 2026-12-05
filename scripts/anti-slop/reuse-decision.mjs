@@ -9,7 +9,8 @@
  * "semantic unavailable, lexical stands".
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
@@ -19,6 +20,57 @@ const DEFAULT_DECISION_MODELS = ['jev-1.13-free', 'jev-1.14'];
 /** System One endpoint used when the OpenCode CLI is not available. */
 export const DEFAULT_ENDPOINT = 'https://opencode.ai/inference/go/systemone/v1/systemone';
 const DEFAULT_KEY_ENV = 'OPENCODE_API_KEY';
+
+/** Stable key for a decision: the job, every candidate's text and kind, the
+ * model cascade and the endpoint. A doc edit, a new entry or a different model
+ * invalidates it; asking the same question twice does not. */
+export function decisionKey(job, candidates, cfg = {}, models = []) {
+  const hash = createHash('sha256');
+  hash.update(`models:${models.join(',')}\nendpoint:${cfg.endpoint ?? DEFAULT_ENDPOINT}\njob:${job}\n`);
+  for (const entry of candidates) {
+    hash.update(`${entry.id}\u0000${entry.kind ?? ''}\u0000${entry.summary ?? ''}\n`);
+  }
+  return hash.digest('hex').slice(0, 32);
+}
+
+/**
+ * Ask for a decision, reusing an on-disk answer when the key matches. A deep
+ * query pays one model call; asking the same job again in the same repo state
+ * should not. `fresh` bypasses the cache. A cache write failure is never fatal:
+ * the answer is already in memory.
+ */
+export async function cachedDecision(job, candidates, cfg = {}, deps = {}) {
+  const models =
+    deps.models ?? (Array.isArray(cfg.decisionModels) && cfg.decisionModels.length
+      ? cfg.decisionModels
+      : DEFAULT_DECISION_MODELS);
+  const cacheDir = deps.cacheDir ?? path.join('.anti-slop', 'decisions');
+  const key = decisionKey(job, candidates, cfg, models);
+  const file = path.join(cacheDir, `${key}.json`);
+
+  if (!deps.fresh && existsSync(file)) {
+    try {
+      const data = JSON.parse(readFileSync(file, 'utf8'));
+      if (data.key === key && data.decision && typeof data.decision === 'object') {
+        return { ...data.decision, cached: true };
+      }
+    } catch {
+      /* fall through to a fresh ask */
+    }
+  }
+
+  const ask = deps.ask ?? askDecision;
+  const decision = await ask(job, candidates, cfg, { ...deps, models });
+  try {
+    mkdirSync(cacheDir, { recursive: true });
+    writeFileSync(file, JSON.stringify({ key, decision, at: new Date().toISOString() }));
+  } catch {
+    /* read-only checkout: the answer still stands */
+  }
+  return { ...decision, cached: false };
+}
+
+
 
 /**
  * Reuse config with the local override merged in. `anti-slop.local.json` is for

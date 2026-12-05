@@ -1,12 +1,21 @@
 ---
 name: Verify Clean Code
-description: Deterministic end-of-task verification — lint, typecheck, tests, duplicate-code detection, import boundaries, docs, and component-index freshness. Trigger before marking ANY coding task complete.
+description: Deterministic verification at commit time — one batched gates pass plus lint, typecheck and tests. Load once per change set, immediately before committing; an unchanged tree is a no-op.
 ---
 
 # Verify Clean Code
 
-A task is not complete when the code works; it is complete when the checks pass.
-Run from the repo root. Derive exact commands from `package.json` — do not guess.
+A change is not ready when the code works; it is ready when the checks pass.
+Run this once per change set, immediately before committing — not after every
+edit. One command runs every blocking gate:
+
+```sh
+node scripts/anti-slop/run-gates.mjs   # `npm run gates` where the repo defines it
+```
+
+It is a no-op when the working tree has not changed since the last passing run,
+so repeating it costs one short command, not another full verification. Use
+`--force` only when you changed a gate or its config.
 
 ## 1. Standard verification (in this order)
 
@@ -17,6 +26,8 @@ Run from the repo root. Derive exact commands from `package.json` — do not gue
    the full suite only if the change is cross-cutting.
 
 ## 2. Duplicate-code check
+
+The batch above covers this. Run the single gate only to debug a failure it reported:
 
 ```sh
 node scripts/anti-slop/check-duplicates.mjs
@@ -36,6 +47,8 @@ moves at an unchanged total; `--force` exists for a deliberate owner decision,
 not as a convenience.
 
 ## 3. Modularity check
+
+The batch above covers this. Run the single gate only to debug a failure it reported:
 
 ```sh
 node scripts/anti-slop/check-modularity.mjs

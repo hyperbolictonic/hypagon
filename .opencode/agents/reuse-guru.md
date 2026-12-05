@@ -1,5 +1,5 @@
 ---
-description: EXPERIMENTAL. Verifies a proposed reuse match by reading the candidate code, then names the extend path. Read-only; use after find-reuse when the answer matters.
+description: Verify a reuse match by reading the candidate code, then name the extend path
 mode: subagent
 permissions:
   - action: edit

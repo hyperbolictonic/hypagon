@@ -5,9 +5,12 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
 import { acceptedIds, combineScores, unresolvedLabels, scoreRanking } from './reuse-scoring.mjs';
-import { hybridOrdering, unionPool } from './reuse-arms.mjs';
+import { hybridOrdering, measureArms, unionPool } from './reuse-arms.mjs';
 
 const labels = [
   { job: 'job one', expected: 'export:a#one' },
@@ -128,4 +131,78 @@ test('unionPool: dedupes, keeps lexical first, caps each side', () => {
   assert.deepEqual(merged.map((e) => e.id), ['a', 'b', 'c', 'd']);
   const capped = unionPool([entry('a'), entry('b')], [entry('c'), entry('d')], 1);
   assert.deepEqual(capped.map((e) => e.id), ['a', 'c']);
+});
+
+/** Deterministic 2-dim vector: the concepts a job or entry mentions. */
+function vectorFor(text) {
+  const lower = String(text).toLowerCase();
+  return [lower.includes('chat') || lower.includes('conversation') ? 1 : 0, lower.includes('date') ? 1 : 0];
+}
+
+/** Fake embeddings endpoint that records every call; no network. */
+function recordingFetch(calls) {
+  return async (_url, init) => {
+    const body = JSON.parse(init.body);
+    calls.push(body.model);
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: body.input.map((text, index) => ({ index, embedding: vectorFor(text) })),
+      }),
+    };
+  };
+}
+
+test('measureArms: the semantic-indexed row is produced and a repeat run is cached', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'antislop-eval-'));
+  const cacheDir = mkdtempSync(path.join(tmpdir(), 'antislop-eval-cache-'));
+  try {
+    mkdirSync(path.join(root, 'src'), { recursive: true });
+    writeFileSync(
+      path.join(root, 'src', 'dialogs.tsx'),
+      [
+        '/**',
+        ' * Start a conversation with an agent.',
+        ' * @surface conversation.start - Start a conversation with an agent.',
+        ' */',
+        'export function NewSessionDialog() { return null }',
+        '',
+      ].join('\n'),
+    );
+    writeFileSync(
+      path.join(root, 'src', 'format.ts'),
+      '/** Format a date for display. */\nexport function formatDate(value) { return value; }\n',
+    );
+    writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'fixture' }));
+
+    const fixture = {
+      repo: 'fixture',
+      commit: 'test',
+      src: 'src',
+      jobs: [{ job: 'start a chat', expected: 'surface:conversation.start' }],
+    };
+    const calls = [];
+    const deps = { key: 'k', fetch: recordingFetch(calls) };
+    const options = { repoPath: root, fixture, k: 1, embeddings: true, deps, cacheDir };
+
+    const first = await measureArms(options);
+    const indexed = first.scores['semantic-indexed'];
+    assert.ok(indexed, 'the indexed row is produced');
+    assert.equal(indexed.jobs, 1);
+    assert.equal(indexed.cached, false);
+    assert.equal(indexed.hits, 1);
+    const callsAfterFirst = calls.length;
+
+    const second = await measureArms(options);
+    assert.equal(second.scores['semantic-indexed'].cached, true, 'the repeat run reads the corpus cache');
+    assert.equal(
+      calls.length - callsAfterFirst,
+      fixture.jobs.length,
+      'the repeat run embeds jobs only, not the corpus',
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(cacheDir, { recursive: true, force: true });
+  }
 });

@@ -67,23 +67,10 @@ exit 0
 
 const PRE_PUSH = `#!/bin/sh
 # anti-slop pre-push gate (installed by scripts/anti-slop/install-hooks.mjs)
-echo "[anti-slop] duplicate-code gate..."
-node scripts/anti-slop/check-duplicates.mjs || exit 1
-
-echo "[anti-slop] import-boundary gate..."
-node scripts/anti-slop/check-imports.mjs || exit 1
-
-echo "[anti-slop] encoding gate (mojibake / BOM / corrupt markers)..."
-node scripts/anti-slop/check-encoding.mjs || exit 1
-
-echo "[anti-slop] docs link gate (broken links, anchors, local-disk references)..."
-node scripts/anti-slop/check-docs-links.mjs || exit 1
-
-echo "[anti-slop] class-literal drift gate (re-spelled layout skeletons)..."
-node scripts/anti-slop/check-class-literals.mjs || exit 1
-
-echo "[anti-slop] surface gate (two entry points doing one job)..."
-node scripts/anti-slop/check-surfaces.mjs || exit 1
+# One command, one turn: same gates the agent runs, and an unchanged tree
+# since the last pass is a no-op.
+echo "[anti-slop] gates (batched)..."
+node scripts/anti-slop/run-gates.mjs --hook || exit 1
 
 echo "[anti-slop] project checks (lint/typecheck/test; skips are printed, not hidden)..."
 node scripts/anti-slop/run-project-checks.mjs || exit 1

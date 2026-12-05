@@ -48,10 +48,68 @@ const KNOWN_SECTION_KEYS = {
   reuse: new Set(['src', 'candidates', 'decisionModels', 'guruModels', 'endpoint', 'apiKeyEnv', 'apiKey', 'enabled', 'autonomy', 'embedding']),
 };
 
+/** Keys `reuse.embedding` accepts; `model` is the back-compatible singular
+ * alias of `models`, so an existing one-model config keeps working. */
+const EMBEDDING_KEYS = new Set([
+  'enabled', 'models', 'model', 'endpoint', 'apiKey', 'apiKeyEnv', 'dim', 'batch', 'useSession',
+]);
+
+/** Defaults for `reuse.embedding`: off unless a repo opts in. Endpoint and
+ * model defaults belong to the embeddings client, not to config validation. */
+export const EMBEDDING_CONFIG_DEFAULTS = { enabled: false, useSession: true, batch: 64 };
+
+/** Resolve `reuse.embedding`: `enabled` defaults to false, and `models` prefers
+ * the ordered list over the back-compatible singular `model`. Other keys pass
+ * through untouched. */
+export function embeddingOptions(reuse = {}) {
+  const raw = reuse?.embedding;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ...EMBEDDING_CONFIG_DEFAULTS };
+  }
+  const models = Array.isArray(raw.models) && raw.models.length
+    ? [...raw.models]
+    : typeof raw.model === 'string' && raw.model ? [raw.model] : [];
+  return { ...EMBEDDING_CONFIG_DEFAULTS, ...raw, enabled: raw.enabled === true, models };
+}
+
 /** Per-file budget overrides are rejected by design — a monolith needs
  * decomposition, not an exemption. Named explicitly because a generic
  * "unknown key" warning still reads as though the override were supported. */
 const REJECTED_KEYS = new Set(['fileLineOverrides', 'perFileOverrides', 'overrides']);
+
+/** Nested validation for `reuse.embedding`: unknown keys and wrong types warn,
+ * so a typo cannot silently disable the opt-in index. */
+function validateEmbedding(embedding, warns) {
+  if (embedding === undefined) return;
+  if (!embedding || typeof embedding !== 'object' || Array.isArray(embedding)) {
+    warns.push('reuse.embedding must be an object');
+    return;
+  }
+  for (const key of Object.keys(embedding)) {
+    if (!EMBEDDING_KEYS.has(key)) warns.push(`unknown key "reuse.embedding.${key}" (ignored)`);
+  }
+  for (const key of ['enabled', 'useSession']) {
+    if (embedding[key] !== undefined && typeof embedding[key] !== 'boolean') {
+      warns.push(`reuse.embedding.${key} must be a boolean`);
+    }
+  }
+  if (
+    embedding.models !== undefined &&
+    (!Array.isArray(embedding.models) || !embedding.models.every((m) => typeof m === 'string' && m))
+  ) {
+    warns.push('reuse.embedding.models must be an array of model ids');
+  }
+  for (const key of ['model', 'endpoint', 'apiKey', 'apiKeyEnv']) {
+    if (embedding[key] !== undefined && typeof embedding[key] !== 'string') {
+      warns.push(`reuse.embedding.${key} must be a string`);
+    }
+  }
+  for (const key of ['dim', 'batch']) {
+    if (embedding[key] !== undefined && (!Number.isInteger(embedding[key]) || embedding[key] <= 0)) {
+      warns.push(`reuse.embedding.${key} must be a positive integer`);
+    }
+  }
+}
 
 /** Type and enum checks per key: a wrong type warns instead of silently
  * falling back - the section-level counterpart to the unknown-key pass. */
@@ -103,6 +161,7 @@ function validateKeyTypes(parsed, warns) {
   arr('reuse', 'decisionModels');
   arr('reuse', 'guruModels');
   bool('reuse', 'enabled');
+  validateEmbedding(parsed.reuse?.embedding, warns);
   const reuseAutonomy = parsed.reuse?.autonomy;
   if (reuseAutonomy !== undefined && !['ask', 'auto'].includes(reuseAutonomy)) {
     warns.push('reuse.autonomy must be "ask" or "auto"');

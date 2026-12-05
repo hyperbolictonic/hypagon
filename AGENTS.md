@@ -67,3 +67,30 @@ After the gates: `node scripts/anti-slop/reuse-scope.mjs --base <base>`.
 - After moving shared logic or extracting components: load `abstraction-review`.
 - Before marking any coding task complete: run the `verify-clean-code` checklist and
   `npm run anti-slop:check`.
+- When building/refactoring React UI: load `react-composition-patterns`.
+- When touching state/effects/memo/context: load `react-state-and-effects`.
+- A cited blocker is a claim: reproduce it before acting (`verify-claims`) — no
+  `--no-verify`, no weakened gate, no fix for an unverified "bug".
+- A component that implements a drag, split, tab strip, modal or menu owns it with
+  `@affordance <capability> - <summary>`; if an owner already exists, reuse it.
+- When adding or extending a feature: load `feature-architecture`; keep it additive
+  (one slice + one registration) and reversible, with characterisation tests for any
+  changed behaviour.
+- Verification is once per change set: `node scripts/anti-slop/run-gates.mjs` before
+  committing (or `npm run anti-slop:check`), not after every edit. It is a no-op on an
+  unchanged tree, and one batched command rather than ten.
+
+## Cost: where work runs
+
+The session's whole context is re-sent on every turn, so a mechanical turn in a long
+chat is expensive whatever it returns.
+
+- Delegate bounded mechanical work to a fresh subagent — gate/test runs, bulk reads
+  and greps, multi-file mechanical edits, failure triage — when the main context is
+  more than ~1.7x the subagent's. State the repo path, the acceptance check and
+  "report only X".
+- Keep decisions, design, judging a subagent's result and anything needing this
+  conversation in the main session.
+- If the brief needs the conversation to make sense, it is not mechanical. If the
+  report must be long, cap it ("failures only, under 20 lines") — whatever it returns
+  is re-sent on every later turn.

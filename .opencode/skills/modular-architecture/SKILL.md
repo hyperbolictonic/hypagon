@@ -1,6 +1,6 @@
 ---
 name: Modular Architecture
-description: Enforces modular, object-oriented design for UI and non-UI code — single-responsibility modules, injected dependencies, and no monoliths, god classes, or god functions. Trigger when writing or refactoring Node/backend services, API routes, domain logic, shared libraries, splitting a large file or god class, or reviewing a decomposition.
+description: Modular design for UI and non-UI code — single-responsibility modules, no monoliths, god classes or god functions. Load when writing or refactoring services or shared libraries.
 ---
 
 # Modular Architecture

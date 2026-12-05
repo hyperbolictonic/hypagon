@@ -1,5 +1,5 @@
 ---
-description: EXPERIMENTAL. Check whether an existing surface, export or dependency already does a job; runs find-reuse, then verifies the winner with the read-only reuse-guru. Spends a model call.
+description: Check whether an existing surface, export or dependency already does the job (model call)
 ---
 
 Job: $ARGUMENTS. If empty, ask for the job in **user terms** ("start a

@@ -11,8 +11,10 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '');
@@ -31,10 +33,10 @@ function testFilesIn(dir) {
 
 test('npm test runs every test file (no orphaned suites)', (t) => {
   const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  // Adopter repos may have no plain `test` script. Treat that as "not wired"
-  // and skip below instead of crashing on `undefined.split`.
+  // An adopter may have no plain `test` script at all; the skip below is the
+  // contract, so the read must not throw before it.
   const declared = new Set(
-    (pkg.scripts.test ?? '').split(/\s+/).filter((part) => part.endsWith('.test.mjs')),
+    (pkg.scripts?.test ?? '').split(/\s+/).filter((part) => part.endsWith('.test.mjs')),
   );
   const onDisk = [...testFilesIn('scripts/anti-slop'), ...testFilesIn('presets')];
 
@@ -48,4 +50,26 @@ test('npm test runs every test file (no orphaned suites)', (t) => {
 
   const missing = [...declared].filter((f) => !onDisk.includes(f));
   assert.deepEqual(missing, [], `scripts.test names file(s) that do not exist: ${missing.join(', ')}`);
+});
+
+test('an adopter with no scripts.test skips instead of crashing (#76)', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-manifest-'));
+  try {
+    cpSync(
+      fileURLToPath(import.meta.url),
+      path.join(dir, 'scripts', 'anti-slop', 'test-manifest.test.mjs'),
+      { recursive: false },
+    );
+    writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'consumer', version: '1.0.0' }));
+    const result = spawnSync(
+      process.execPath,
+      ['--test', 'scripts/anti-slop/test-manifest.test.mjs'],
+      { cwd: dir, encoding: 'utf8' },
+    );
+    const output = `${result.stdout}\n${result.stderr}`;
+    assert.equal(result.status, 0, output);
+    assert.doesNotMatch(output, /TypeError/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -1,5 +1,5 @@
 ---
-description: Launch the read-only code-reviewer subagent on the current diff (correctness, security, performance, tests, surface; de-slop checks when the change is a refactor)
+description: Read-only code review of the current diff: correctness, security, tests
 ---
 
 Use the `code-reviewer` subagent to review the current changes. It is read-only

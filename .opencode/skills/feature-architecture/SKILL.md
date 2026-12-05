@@ -1,6 +1,6 @@
 ---
 name: Feature Architecture
-description: Keeps new features additive, isolated and low-regression-risk — feature slices, one composition root, narrow contracts, expand/contract changes, temporary flags and characterisation tests. Trigger when adding or extending a feature, when a change touches several feature folders, or when reviewing a feature diff for regression risk.
+description: Keeps new features additive and low-regression-risk — feature slices, one composition root. Load when adding a feature, touching several feature folders, or reviewing a feature diff.
 ---
 
 # Feature Architecture

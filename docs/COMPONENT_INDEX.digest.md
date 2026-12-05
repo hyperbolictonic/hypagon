@@ -6,126 +6,126 @@
 
 | Module | Exports |
 |---|---|
-| `main/boot/hud-watchdog.ts` | 2: HudWatchdog, HudWatchdogDeps |
-| `main/boot/services.ts` | 2: AppServices, ServicesDeps |
-| `main/boot/shell-window.ts` | 4: createShellWindow, registerUpdateHandlers, loadShell, ShellWindowDeps |
-| `main/boot/start-loops.ts` | 1: startLoops |
-| `main/boot/window-boot.ts` | 3: WindowBootSurface, DownloadNotice, WindowBootDeps |
-| `main/brand-icon.ts` | 2: brandIconPath, brandIcon |
-| `main/browser-chassis.ts` | 1: BrowserChassis |
-| `main/browser/electron-targets.ts` | 1: electronTargetFor |
-| `main/browser/frames-inventory.ts` | 5: inventoryFrames, FrameInventoryResult, FramesInventoryDeps, FrameShot, FramesInventoryOptions |
-| `main/browser/page-script-surface.ts` | 2: PageScriptSurface, PageScriptSurfaceDeps |
-| `main/browser/stealth.ts` | 3: stealthHeaders, applyHostProfile, applyStealthHeaders |
-| `main/capabilities.ts` | 1: BRIDGE_CAPABILITIES |
-| `main/capture/screenshot-jpeg.ts` | 2: captureScreenshotJpeg, ScreenshotJpegDeps |
-| `main/chassis/accessors.ts` | 10: reassertChassisViewport, setViewportVisibility, activeWebContents, pageInfo, currentRevision, bumpRevision, queryChassisJson, prerenderLinks, … (10) |
-| `main/chassis/harvest-nav-stack.ts` | 2: createHarvestNavStack, HarvestNavStack |
-| `main/chassis/host.ts` | 1: ChassisHost |
-| `main/chassis/input-stack.ts` | 2: createInputStack, InputStack |
-| `main/chassis/interaction-stack.ts` | 2: createInteractionStack, InteractionStack |
-| `main/chassis/llm-stack.ts` | 2: createLlmStack, LlmStack |
-| `main/chassis/surfaces.ts` | 14: createPageScriptSurface, createShadowWalkSurface, createResearchViewSurface, createHumanSurface, createDeckController, createJevController, createZoomController, createConsentController, … (14) |
-| `main/collaboration/assets/css.ts` | 1: COLLAB_CSS |
-| `main/collaboration/assets/note-drawer-a.ts` | 1: NOTE_DRAWER_BODY_A |
-| `main/collaboration/assets/note-drawer-b.ts` | 1: NOTE_DRAWER_BODY_B |
-| `main/collaboration/assets/overlay-body.ts` | 2: OVERLAY_BODY_A, OVERLAY_BODY_C |
-| `main/collaboration/assets/picker-body.ts` | 1: PICKER_BODY |
-| `main/collaboration/overlay.ts` | 8: collaborationNoteDrawerScript, collaborationPickerScript, collaborationOverlayScript, COLLABORATION_NOTE_PREFIX, COLLABORATION_CLASS_PREFIX, COLLABORATION_RESOLVE_PREFIX, COLLABORATION_EXIT_PREFIX, CollaborationPickerOptions |
-| `main/collaboration/service.ts` | 1: CollaborationService |
-| `main/collaboration/store.ts` | 2: CollaborationStore, CreateThreadInput |
-| `main/collaboration/surface.ts` | 3: CollaborationSurface, CollaborationNote, CollaborationSurfaceDeps |
-| `main/cortex/cortex-db.ts` | 2: cortex, CortexDB |
-| `main/data-paths.ts` | 3: dataRoot, dataPath, writeJsonAtomic |
-| `main/decide/config.ts` | 4: resolveDecisionConfig, readStoredDecisionConfig, saveDecisionConfig, decisionStatus |
-| `main/decide/decision-client.ts` | 1: runDecision |
-| `main/decide/decision-guard.ts` | 5: validateAnswers, decideGuarded, DecisionGuard, GuardRejection, GuardedDecision |
-| `main/decide/decision-surface.ts` | 2: DecisionSurface, DecisionSurfaceDeps |
-| `main/decide/events.ts` | 2: onDecision, emitDecisionEvent |
-| `main/decide/local.ts` | 1: runLocalOnnx |
-| `main/decide/transport.ts` | 1: runTypesafe |
-| `main/decide/types.ts` | 6: DecisionProtocol, DecisionConfig, DecisionCall, DecisionFailureCode, DecisionResult, DecisionEvent |
-| `main/deck/bounds.ts` | 15: pageInsetOf, panelBounds, orbDragBounds, nearestEdge, PAGE_SCROLLBAR_GUTTER, PANEL_WIDTH, DECK_ORB_SIZE, DECK_ORB_VIEW, … (15) |
-| `main/deck/collab-providers.ts` | 1: CollabProviders |
-| `main/deck/collab.ts` | 2: CollabController, CollabControllerDeps |
-| `main/deck/controller.ts` | 2: DeckController, DeckControllerDeps |
-| `main/deck/note-cycle.ts` | 2: CollabNoteCycle, CollabNoteCycleDeps |
-| `main/deck/orb.ts` | 2: DeckOrb, DeckOrbDeps |
-| `main/deck/page-script.ts` | 1: runInPage |
-| `main/deck/panel.ts` | 2: DeckPanel, DeckPanelDeps |
-| `main/diagnostics/console-log.ts` | 2: ConsoleLogBuffer, ConsoleLogEntry |
-| `main/diagnostics/main-log.ts` | 2: mainLogFile, logMainEvent |
-| `main/downloads/download-manager.ts` | 2: DownloadManager, DownloadRecord |
-| `main/downloads/download-surface.ts` | 2: DownloadSurface, DownloadSurfaceDeps |
-| `main/drive/driver.ts` | 1: driveTask |
-| `main/harvest/harvest-surface.ts` | 2: HarvestSurface, HarvestSurfaceDeps |
-| `main/harvest/screenshots.ts` | 3: ScreenshotStore, ScreenshotStoreDeps, ScreenshotPayload |
-| `main/hil/hil-banner.ts` | 4: hilBannerScript, hilBannerRemovalScript, HilPageBanner, HilPageBannerDeps |
-| `main/hil/hil-ipc.ts` | 2: registerHilIpc, HilIpcTarget |
-| `main/hil/hil-manager.ts` | 2: HilManager, HilManagerOptions |
-| `main/hil/hil-notifier.ts` | 2: HilNotifier, HilNotifierDeps |
-| `main/hil/hil-store.ts` | 1: HilRequestStore |
-| `main/hil/hil-surface.ts` | 2: HilSurface, HilSurfaceDeps |
-| `main/hil/hil-types.ts` | 3: HilRequest, HilResolution, NotificationOptions |
-| `main/http-bridge.ts` | 1: startHttpBridge |
-| `main/http/bookmarks-routes.ts` | 1: handleBookmarkRoutes |
-| `main/http/bridge-errors.ts` | 1: sendBridgeError |
-| `main/http/bridge-log.ts` | 2: logBridge, redactLogValue |
-| `main/http/collaboration-routes.ts` | 2: handleCollaborationRoutes, CollaborationRouteContext |
-| `main/http/cortex-routes.ts` | 1: handleCortexRoutes |
-| `main/http/decision-routes.ts` | 1: handleDecisionRoutes |
-| `main/http/dispatch.ts` | 2: dispatchBridgeRoutes, BridgeDispatchContext |
-| `main/http/health-routes.ts` | 2: handleHealthRoutes, HealthRouteContext |
-| `main/http/hil-routes.ts` | 1: handleHumanInterventionRoutes |
-| `main/http/human-control.ts` | 1: refuseWhileHumanActive |
-| `main/http/jev-routes.ts` | 1: handleJevRoutes |
-| `main/http/marks-routes.ts` | 1: handleMarkRoutes |
-| `main/http/media-routes.ts` | 2: handleMediaRoutes, MediaRouteContext |
-| `main/http/nav-routes.ts` | 1: handleNavRoutes |
-| `main/http/network-routes.ts` | 2: handleNetworkRoutes, NetworkRouteContext |
-| `main/http/primitives-routes.ts` | 1: handlePrimitiveRoutes |
-| `main/http/read-routes.ts` | 1: handleReadRoutes |
-| `main/http/recording-routes.ts` | 1: handleRecordingRoutes |
-| `main/http/request-context.ts` | 2: createRequestContext, BridgeRequestContext |
-| `main/http/research-routes.ts` | 1: handleResearchRoutes |
-| `main/http/route-table.ts` | 4: dispatchRoute, RouteTableContext, ChassisRouteContext, RouteNotFound |
-| `main/http/scripts-routes.ts` | 1: handleScriptRoutes |
-| `main/http/server-lifecycle.ts` | 2: logListenError, announceListening |
-| `main/http/session-routes.ts` | 1: handleSessionRoutes |
-| `main/http/tabs-routes.ts` | 1: handleTabRoutes |
-| `main/http/window-routes.ts` | 1: handleWindowRoutes |
-| `main/http/workspace-routes.ts` | 1: handleWorkspaceRoutes |
-| `main/http/wrap-routes.ts` | 3: handleWrapRoutes, WrapBridge, WrapRouteContext |
-| `main/input-actions.ts` | 3: InputActionsController, InputActionsStatus, InputActionsDeps |
-| `main/input/human-control.ts` | 2: HumanControlSurface, HumanControlDeps |
-| `main/input/input-surface.ts` | 2: InputSurface, InputSurfaceDeps |
-| `main/ipc/collaboration-ipc.ts` | 2: registerCollaborationIpc, CollaborationIpcDeps |
-| `main/ipc/connect-info-ipc.ts` | 2: registerConnectInfoIpc, ConnectInfoDeps |
-| `main/ipc/ipc-surface.ts` | 3: createIpcSurface, IpcSurface, IpcSurfaceDeps |
-| `main/ipc/media-ipc.ts` | 1: registerMediaIpc |
-| `main/ipc/recording-ipc.ts` | 1: registerRecordingIpc |
-| `main/ipc/research-ipc.ts` | 2: registerResearchIpc, ResearchIpcDeps |
-| `main/ipc/settings-ipc.ts` | 3: registerSettingsIpc, JevPayload, SettingsIpcDeps |
-| `main/ipc/web-state-ipc.ts` | 1: registerWebStateIpc |
-| `main/ipc/wrap-ipc.ts` | 2: registerWrapIpc, WrapIpcDeps |
-| `main/llm/alternates.ts` | 1: readAlternates |
-| `main/llm/llm-surface.ts` | 1: LlmSurface |
-| `main/llm/probe-transport.ts` | 3: ProbeTransport, ProbeResponse, ProbeTransportDeps |
-| `main/llm/read-surface.ts` | 2: ReadSurface, ReadSurfaceDeps |
-| `main/llm/surface-probe.ts` | 2: SurfaceProbe, SurfaceProbeDeps |
-| `main/llm/surface-types.ts` | 18: coded, TEXT_ACCEPT, NEGOTIATE_ACCEPT, MARKDOWN_LINK_RE, TEXT_LINK_RE, DEFAULT_READ_CHARS, MAX_READ_CHARS, LlmSurfaceKind, … (18) |
-| `main/llm/surface-url.ts` | 4: isPageUrl, kindScope, resolveSurfaceUrl, normalizeUrl |
-| `main/marks/marks-surface.ts` | 2: MarksSurface, MarksSurfaceDeps |
-| `main/media/auth.ts` | 1: needsLogin |
-| `main/media/binaries.ts` | 8: bundledYtDlpPath, writableYtDlpPath, readYtDlpVersion, ensureYtDlp, isMediaBinary, MediaBinarySource, MediaBinary, MediaBinaryError |
-| `main/media/cookie-format.ts` | 1: toNetscape |
-| `main/media/cookies.ts` | 2: writeCookieFile, CookieFile |
-| `main/media/exec.ts` | 2: runYtDlpProcess, CommandResult |
-| `main/media/ffmpeg.ts` | 9: platformKey, managedFfmpegDir, ffmpegFileName, managedFfmpegPath, parseFfmpegVersion, detectFfmpeg, installManagedFfmpeg, FfmpegSource, … (9) |
-| `main/media/info-payload.ts` | 2: warningCodes, buildInfo |
-| `main/media/job-complete.ts` | 3: finishJob, completeJob, CompletionDeps |
-| `main/media/job-files.ts` | 1: listFiles |
-| `main/media/job-format.ts` | 4: buildFormatSelector, buildDownloadArgs, parseProgressLine, blankProgress |
+| `main/boot/hud-watchdog.ts` | 2 |
+| `main/boot/services.ts` | 2 |
+| `main/boot/shell-window.ts` | 4 |
+| `main/boot/start-loops.ts` | 1 |
+| `main/boot/window-boot.ts` | 3 |
+| `main/brand-icon.ts` | 2 |
+| `main/browser-chassis.ts` | 1 |
+| `main/browser/electron-targets.ts` | 1 |
+| `main/browser/frames-inventory.ts` | 5 |
+| `main/browser/page-script-surface.ts` | 2 |
+| `main/browser/stealth.ts` | 3 |
+| `main/capabilities.ts` | 1 |
+| `main/capture/screenshot-jpeg.ts` | 2 |
+| `main/chassis/accessors.ts` | 10 |
+| `main/chassis/harvest-nav-stack.ts` | 2 |
+| `main/chassis/host.ts` | 1 |
+| `main/chassis/input-stack.ts` | 2 |
+| `main/chassis/interaction-stack.ts` | 2 |
+| `main/chassis/llm-stack.ts` | 2 |
+| `main/chassis/surfaces.ts` | 14 |
+| `main/collaboration/assets/css.ts` | 1 |
+| `main/collaboration/assets/note-drawer-a.ts` | 1 |
+| `main/collaboration/assets/note-drawer-b.ts` | 1 |
+| `main/collaboration/assets/overlay-body.ts` | 2 |
+| `main/collaboration/assets/picker-body.ts` | 1 |
+| `main/collaboration/overlay.ts` | 8 |
+| `main/collaboration/service.ts` | 1 |
+| `main/collaboration/store.ts` | 2 |
+| `main/collaboration/surface.ts` | 3 |
+| `main/cortex/cortex-db.ts` | 2 |
+| `main/data-paths.ts` | 3 |
+| `main/decide/config.ts` | 4 |
+| `main/decide/decision-client.ts` | 1 |
+| `main/decide/decision-guard.ts` | 5 |
+| `main/decide/decision-surface.ts` | 2 |
+| `main/decide/events.ts` | 2 |
+| `main/decide/local.ts` | 1 |
+| `main/decide/transport.ts` | 1 |
+| `main/decide/types.ts` | 6 |
+| `main/deck/bounds.ts` | 15 |
+| `main/deck/collab-providers.ts` | 1 |
+| `main/deck/collab.ts` | 2 |
+| `main/deck/controller.ts` | 2 |
+| `main/deck/note-cycle.ts` | 2 |
+| `main/deck/orb.ts` | 2 |
+| `main/deck/page-script.ts` | 1 |
+| `main/deck/panel.ts` | 2 |
+| `main/diagnostics/console-log.ts` | 2 |
+| `main/diagnostics/main-log.ts` | 2 |
+| `main/downloads/download-manager.ts` | 2 |
+| `main/downloads/download-surface.ts` | 2 |
+| `main/drive/driver.ts` | 1 |
+| `main/harvest/harvest-surface.ts` | 2 |
+| `main/harvest/screenshots.ts` | 3 |
+| `main/hil/hil-banner.ts` | 4 |
+| `main/hil/hil-ipc.ts` | 2 |
+| `main/hil/hil-manager.ts` | 2 |
+| `main/hil/hil-notifier.ts` | 2 |
+| `main/hil/hil-store.ts` | 1 |
+| `main/hil/hil-surface.ts` | 2 |
+| `main/hil/hil-types.ts` | 3 |
+| `main/http-bridge.ts` | 1 |
+| `main/http/bookmarks-routes.ts` | 1 |
+| `main/http/bridge-errors.ts` | 1 |
+| `main/http/bridge-log.ts` | 2 |
+| `main/http/collaboration-routes.ts` | 2 |
+| `main/http/cortex-routes.ts` | 1 |
+| `main/http/decision-routes.ts` | 1 |
+| `main/http/dispatch.ts` | 2 |
+| `main/http/health-routes.ts` | 2 |
+| `main/http/hil-routes.ts` | 1 |
+| `main/http/human-control.ts` | 1 |
+| `main/http/jev-routes.ts` | 1 |
+| `main/http/marks-routes.ts` | 1 |
+| `main/http/media-routes.ts` | 2 |
+| `main/http/nav-routes.ts` | 1 |
+| `main/http/network-routes.ts` | 2 |
+| `main/http/primitives-routes.ts` | 1 |
+| `main/http/read-routes.ts` | 1 |
+| `main/http/recording-routes.ts` | 1 |
+| `main/http/request-context.ts` | 2 |
+| `main/http/research-routes.ts` | 1 |
+| `main/http/route-table.ts` | 4 |
+| `main/http/scripts-routes.ts` | 1 |
+| `main/http/server-lifecycle.ts` | 2 |
+| `main/http/session-routes.ts` | 1 |
+| `main/http/tabs-routes.ts` | 1 |
+| `main/http/window-routes.ts` | 1 |
+| `main/http/workspace-routes.ts` | 1 |
+| `main/http/wrap-routes.ts` | 3 |
+| `main/input-actions.ts` | 3 |
+| `main/input/human-control.ts` | 2 |
+| `main/input/input-surface.ts` | 2 |
+| `main/ipc/collaboration-ipc.ts` | 2 |
+| `main/ipc/connect-info-ipc.ts` | 2 |
+| `main/ipc/ipc-surface.ts` | 3 |
+| `main/ipc/media-ipc.ts` | 1 |
+| `main/ipc/recording-ipc.ts` | 1 |
+| `main/ipc/research-ipc.ts` | 2 |
+| `main/ipc/settings-ipc.ts` | 3 |
+| `main/ipc/web-state-ipc.ts` | 1 |
+| `main/ipc/wrap-ipc.ts` | 2 |
+| `main/llm/alternates.ts` | 1 |
+| `main/llm/llm-surface.ts` | 1 |
+| `main/llm/probe-transport.ts` | 3 |
+| `main/llm/read-surface.ts` | 2 |
+| `main/llm/surface-probe.ts` | 2 |
+| `main/llm/surface-types.ts` | 18 |
+| `main/llm/surface-url.ts` | 4 |
+| `main/marks/marks-surface.ts` | 2 |
+| `main/media/auth.ts` | 1 |
+| `main/media/binaries.ts` | 8 |
+| `main/media/cookie-format.ts` | 1 |
+| `main/media/cookies.ts` | 2 |
+| `main/media/exec.ts` | 2 |
+| `main/media/ffmpeg.ts` | 9 |
+| `main/media/info-payload.ts` | 2 |
+| `main/media/job-complete.ts` | 3 |
+| `main/media/job-files.ts` | 1 |
+| `main/media/job-format.ts` | 4 |
 
 … and 238 more module(s) — grep the full index.
 
