@@ -89,6 +89,16 @@ chat is expensive whatever it returns.
   and greps, multi-file mechanical edits, failure triage — when the main context is
   more than ~1.7x the subagent's. State the repo path, the acceptance check and
   "report only X".
+- The break-even is measured in turns, not size: a turn here costs ~0.34x its nominal
+  tokens and a fresh subagent's first turn ~1.2x, so delegate only what needs more than
+  roughly 1.4 turns at 200k, ~2 at 100k, ~3.5 at 50k. Bulk reads are the exception:
+  their output would be re-read on every later turn, so delegate them even for one pass.
+- Do not idle this session past the 5-minute cache TTL waiting on a subagent: the next
+  turn here then rewrites the prefix at ~1.25x instead of ~0.34x. Delegate only jobs
+  that finish inside the window, or keep working here while it runs.
+- Read-only is a role: reviewer, plan-reviewer and triage agents deny edits. The
+  session doing the work keeps them — a read-only coordinator turns a one-line edit
+  into brief + run + review, which loses at one-turn jobs.
 - Keep decisions, design, judging a subagent's result and anything needing this
   conversation in the main session.
 - If the brief needs the conversation to make sense, it is not mechanical. If the

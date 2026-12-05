@@ -51,16 +51,16 @@ echo "[anti-slop] docs check on staged files..."
 node scripts/anti-slop/check-docs.mjs $staged || exit 1
 
 echo "[anti-slop] import-boundary report (non-blocking; cycles are tree-wide)..."
-node scripts/anti-slop/check-imports.mjs --report-only || true
+node scripts/anti-slop/check-imports.mjs --report-only --quiet || true
 
 echo "[anti-slop] surface gate (two entry points doing one job)..."
-node scripts/anti-slop/check-surfaces.mjs || exit 1
+node scripts/anti-slop/check-surfaces.mjs --quiet || exit 1
 
 echo "[anti-slop] reuse trigger (advisory; new surfaces propose /reuse)..."
 node scripts/anti-slop/reuse-scope.mjs --base HEAD || true
 
 echo "[anti-slop] duplicate-code report (non-blocking; sensitivity from anti-slop.config.json):"
-node scripts/anti-slop/check-duplicates.mjs --threshold 0 --summary || true
+node scripts/anti-slop/check-duplicates.mjs --threshold 0 --quiet || true
 
 exit 0
 `;

@@ -9,7 +9,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -274,6 +274,41 @@ kitTest('installer: without a kit marker, existing files are still skipped', () 
       'team-owned command\n',
       'no marker means no kit-owned overwrite',
     );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+kitTest('installer: shipped tests run in an adopter instead of crashing at import (#87)', () => {
+  // 0.7.0 shipped install-kit-files.test.mjs, which statically imported the
+  // kit-only root module. Every adopter's test run died with
+  // ERR_MODULE_NOT_FOUND before any skip could run, and a kit upgrade restores
+  // the deleted file, so the deletion was not even durable.
+  const dir = installInto();
+  try {
+    const shipped = readdirSync(path.join(dir, 'scripts', 'anti-slop'))
+      .filter((file) => file.endsWith('.test.mjs'));
+    assert.ok(shipped.length > 10, 'the installer ships the suites');
+
+    for (const file of shipped) {
+      const text = readFileSync(path.join(dir, 'scripts', 'anti-slop', file), 'utf8');
+      assert.doesNotMatch(
+        text,
+        /^import[^\n]*from\s+'\.\.\/\.\.\//m,
+        `${file} statically imports a kit-only module, which crashes an adopter at load time`,
+      );
+    }
+
+    for (const file of ['install-kit-files.test.mjs', 'context-mode.test.mjs']) {
+      const run = spawnSync(
+        process.execPath,
+        ['--test', path.join('scripts', 'anti-slop', file)],
+        { cwd: dir, encoding: 'utf8' },
+      );
+      const output = `${run.stdout}\n${run.stderr}`;
+      assert.equal(run.status, 0, output);
+      assert.doesNotMatch(output, /ERR_MODULE_NOT_FOUND|Cannot find module/);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

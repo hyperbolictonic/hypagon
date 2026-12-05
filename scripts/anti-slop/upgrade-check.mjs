@@ -11,7 +11,7 @@
  * Usage: node upgrade-check.mjs [--offline] [--json]
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -62,6 +62,46 @@ export function latestVersion(offline) {
   return r.status === 0 ? r.stdout.trim() || null : null;
 }
 
+/** Where the last npm answer is kept, repo-relative and gitignored. */
+const CACHE_FILE = path.join('.anti-slop', 'upgrade-check.json');
+const CACHE_TTL_MS = 60 * 60 * 1000;
+
+/**
+ * `latestVersion` behind an hour of memory. The check is advisory and mostly run
+ * to answer "am I behind?", so a second run inside the hour should not shell out
+ * to npm or change its answer. `--fresh` bypasses it; a stale or unreadable cache
+ * is ignored rather than repaired.
+ */
+export function cachedLatest({
+  offline = false,
+  fresh = false,
+  now = Date.now(),
+  cacheFile = CACHE_FILE,
+  fetchLatest = latestVersion,
+} = {}) {
+  if (offline) return null;
+  if (!fresh) {
+    try {
+      const cached = JSON.parse(readFileSync(cacheFile, 'utf8'));
+      if (cached && typeof cached.latest === 'string' && now - Number(cached.at) < CACHE_TTL_MS) {
+        return cached.latest;
+      }
+    } catch {
+      /* no usable cache: ask npm */
+    }
+  }
+  const latest = fetchLatest(false);
+  if (latest) {
+    try {
+      mkdirSync(path.dirname(cacheFile), { recursive: true });
+      writeFileSync(cacheFile, JSON.stringify({ at: now, latest }));
+    } catch {
+      /* read-only checkout: the answer still stands */
+    }
+  }
+  return latest;
+}
+
 function read(file) {
   try {
     return readFileSync(file, 'utf8');
@@ -74,10 +114,11 @@ function main() {
   const argv = process.argv.slice(2);
   const json = argv.includes('--json');
   const offline = argv.includes('--offline');
+  const fresh = argv.includes('--fresh');
 
   const marker = path.resolve(MARKER);
   const installed = existsSync(marker) ? JSON.parse(read(marker) || '{}').version ?? null : null;
-  const latest = latestVersion(offline);
+  const latest = cachedLatest({ offline, fresh });
   const agents = read(path.resolve('AGENTS.md'));
   const preCommit = read(path.resolve('.git', 'hooks', 'pre-commit'));
   const prePush = read(path.resolve('.git', 'hooks', 'pre-push'));

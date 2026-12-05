@@ -45,7 +45,10 @@ export function parseFlags(argv, spec) {
     if (type === 'number' && Number.isNaN(v)) {
       throw new Error(`${s} expects a number, got: ${raw}`);
     }
-    values[s] = v;
+    // `strings` collects repeats instead of overwriting: one flag can carry a
+    // list of jobs without inventing a second delimiter syntax.
+    if (type === 'strings') values[s] = [...(values[s] ?? []), v];
+    else values[s] = v;
   }
   return { values, positionals };
 }
