@@ -46,7 +46,7 @@ export function upgradeState({ installed, latest, agentsProtocol, hooks }) {
 function actionsFor({ behind, agentsProtocol, hooks }) {
   const actions = [];
   if (behind) actions.push('npx opencode-anti-slop@latest --for default --hooks');
-  if (!hooks?.preCommit) actions.push('node scripts/anti-slop/install-hooks.mjs');
+  if (!hooks?.preCommit || !hooks?.prePush) actions.push('node scripts/anti-slop/install-hooks.mjs');
   if (!agentsProtocol) actions.push('add the "Before creating anything" block to AGENTS.md (see UPGRADING.md)');
   return actions;
 }
@@ -129,7 +129,10 @@ function main() {
     agentsProtocol: /find-reuse/i.test(agents) && /before creating anything/i.test(agents),
     hooks: {
       preCommit: /reuse-scope/.test(preCommit) && /check-surfaces/.test(preCommit),
-      prePush: /check-surfaces/.test(prePush),
+      // Two shapes are current: the batched runner (0.7.1+) and the enumerated
+      // gates older installs still have. Checking only for `check-surfaces` made
+      // every 0.7.2 adopter look outdated forever (#88).
+      prePush: /run-gates\.mjs/.test(prePush) || /check-surfaces/.test(prePush),
     },
   });
 

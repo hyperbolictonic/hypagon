@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { cachedLatest, compareVersions, upgradeState } from './upgrade-check.mjs';
 
 const GATE = fileURLToPath(new URL('./upgrade-check.mjs', import.meta.url));
+const HOOKS = fileURLToPath(new URL('./install-hooks.mjs', import.meta.url));
 
 test('compareVersions: numeric, ignores v prefix and prerelease', () => {
   assert.equal(compareVersions('0.4.7', '0.4.8'), -1);
@@ -97,6 +98,25 @@ test('cachedLatest: one npm lookup per hour, and --fresh always asks', () => {
 
     assert.equal(cachedLatest({ offline: true, cacheFile, fetchLatest }), null, 'offline never asks');
     assert.equal(calls, 3);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('CLI: hooks installed by this version are reported current (#88)', () => {
+  // 0.7.1 batched the pre-push hook to run-gates.mjs --hook, but the detector
+  // still looked for the enumerated check-surfaces gate, so every adopter was
+  // told the hook was missing - and the suggested fix was a --force reinstall
+  // that clobbers local edits.
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-hooks-check-'));
+  try {
+    mkdirSync(path.join(dir, '.git'), { recursive: true });
+    const installed = spawnSync(process.execPath, [HOOKS], { cwd: dir, encoding: 'utf8' });
+    assert.equal(installed.status, 0, installed.stderr);
+
+    const run = spawnSync(process.execPath, [GATE, '--offline'], { cwd: dir, encoding: 'utf8' });
+    const output = `${run.stdout}\n${run.stderr}`;
+    assert.doesNotMatch(output, /pre-push hook/, 'a freshly installed hook must count as current');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

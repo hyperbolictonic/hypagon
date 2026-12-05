@@ -85,22 +85,24 @@ After the gates: `node scripts/anti-slop/reuse-scope.mjs --base <base>`.
 The session's whole context is re-sent on every turn, so a mechanical turn in a long
 chat is expensive whatever it returns.
 
-- Delegate bounded mechanical work to a fresh subagent — gate/test runs, bulk reads
-  and greps, multi-file mechanical edits, failure triage — when the main context is
-  more than ~1.7x the subagent's. State the repo path, the acceptance check and
-  "report only X".
-- The break-even is measured in turns, not size: a turn here costs ~0.34x its nominal
-  tokens and a fresh subagent's first turn ~1.2x, so delegate only what needs more than
-  roughly 1.4 turns at 200k, ~2 at 100k, ~3.5 at 50k. Bulk reads are the exception:
-  their output would be re-read on every later turn, so delegate them even for one pass.
-- Do not idle this session past the 5-minute cache TTL waiting on a subagent: the next
-  turn here then rewrites the prefix at ~1.25x instead of ~0.34x. Delegate only jobs
-  that finish inside the window, or keep working here while it runs.
+- Delegate only when it is cheaper. Price a turn from the usage export
+  (GET /console/api/v2/usage/export?range=30d, sum cost_usd / tokens), not from list
+  prices: a measured 330k turn is ~$0.003, while a fresh subagent's 20k cold start is
+  ~$0.0024 — a whole warm turn by itself. Break-even is ~2.2 turns at 330k, ~3 at
+  200k, ~6 at 100k. Below that, do it here.
+- Model choice is the cached-read price, not the input price: one model can bill 4.5x
+  another purely on cached read while input and output are close.
+- Exception: bulk reads and greps. Their output sits in this context and is re-read
+  on every later turn; a subagent's reads die with it. Delegate those, and cap what
+  it may read.
+- Caches expire in 5 minutes (a 1-hour tier exists). A turn after an idle gap re-bills
+  the cached prefix at input price — at 330k about $0.04, roughly 13x a normal turn.
+  A fresh subagent or chat is cold by definition, and one that runs past that window
+  can cost more than it saves: keep working here while it runs.
+- Keep decisions, design, judging a subagent's result and anything needing this
+  conversation here. If the brief needs this conversation, it is not mechanical; if
+  the report must be long, cap it ("failures only, under 20 lines").
 - Read-only is a role: reviewer, plan-reviewer and triage agents deny edits. The
   session doing the work keeps them — a read-only coordinator turns a one-line edit
-  into brief + run + review, which loses at one-turn jobs.
-- Keep decisions, design, judging a subagent's result and anything needing this
-  conversation in the main session.
-- If the brief needs the conversation to make sense, it is not mechanical. If the
-  report must be long, cap it ("failures only, under 20 lines") — whatever it returns
-  is re-sent on every later turn.
+  into brief + run + review, which loses at one-turn jobs. The kit's test for this
+  only covers the kit's own agents; nothing enforces it in your repo.
