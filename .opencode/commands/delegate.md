@@ -18,18 +18,17 @@ Keep it here instead when any of these is true:
 - the answer needs this conversation (a brief that has to quote the chat is a
   refusal signal, not a hard brief);
 - the result is a judgement — design, a review verdict, "does this look right";
-- it is fewer turns than the break-even. A normal turn here costs about 0.34x
-  its nominal token count (only part of the prefix is served from cache; the
-  list cache-read price of 0.02-0.1x is a floor, not what you pay). A fresh
-  subagent's first turn pays ~1.2x for its whole prefix. With a ~20k subagent
-  that is ~1.4 turns at 200k, ~2 at 100k, ~3.5 at 50k. Below that, the brief
-  costs more than the work it moves: do it here.
-- **the wait would idle this session past the 5-minute cache TTL.** This is the
-  loss the turn count misses: a subagent that runs for minutes leaves this prefix
-  unused until it returns, and the next turn here rewrites it at ~1.25x instead
-  of ~0.34x. At 200k that is roughly $0.02 extra — more than a three-turn
-  delegation saves. Delegate only if the job should finish inside the TTL, or if
-  you will keep working here while it runs.
+- it is fewer turns than the break-even. Price from the usage export, not the
+  list: a measured 30 days on DeepSeek V4.1 Flash was $0.0075 per 1M of context
+  (~$0.003 a 330k turn), an effective ~0.06x input. A fresh subagent's first turn
+  is all uncached input (~$0.0024 for 20k) — roughly a whole warm turn on its own.
+  That puts break-even at ~2.2 turns at 330k, ~3 at 200k, ~6 at 100k. Below that,
+  the brief costs more than the work it moves: do it here.
+- **the wait would idle this session past the 5-minute cache TTL.** The cached
+  prefix is then re-billed at input price: at 330k roughly $0.04 extra, about 13x
+  a normal turn and ten times what a three-turn delegation saves. Delegate only if
+  the job should finish inside the TTL, or if you will keep working here while it
+  runs.
 
 Bulk reads are the exception on both counts: their output would live in this
 context and be re-read every later turn, so delegate them even for a single pass.

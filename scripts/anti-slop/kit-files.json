@@ -1,5 +1,5 @@
 {
-  "version": "0.7.2",
+  "version": "0.7.3",
   "files": {
     ".github/workflows/anti-slop.yml": "sha256:a8ae92d0e1fdd769ac240d73e0caf0c5109c1c9b078a004c6e564ee21095553a",
     ".opencode/agents/code-reviewer.md": "sha256:f78826b0070542cce39d3a0b96eede70551eed51e33c79a024d6e87aacd4f1e5",
@@ -7,7 +7,7 @@
     ".opencode/agents/reuse-guru.md": "sha256:e6130f14085c417508d86ce3581903daf5b94ce9f1ee20098bc8ebf6236be2dc",
     ".opencode/agents/secure-triage.md": "sha256:c0d497f77a060d2a2efa2a04abee2d9cbecaf19cc23c6df7d0e42dd26900e052",
     ".opencode/commands/audit-ui.md": "sha256:3a5b0c01dee6709181e2bb179260eb366f8709cb41c4f2bdc33a68312ecfe19b",
-    ".opencode/commands/delegate.md": "sha256:f5709f0a431a4c36b69d2676a880a04446c009bd0cf69a1f595e698b22ab4812",
+    ".opencode/commands/delegate.md": "sha256:60734deec90a570e089f439cdcaebc5705055fa7c7a698f1f417058e83dac270",
     ".opencode/commands/deslop.md": "sha256:f194932501b881afb3fadd44d559c2af53939e048f153eb9f9285849001ef32c",
     ".opencode/commands/plan-review.md": "sha256:da68d38d89e549004fb72d6c82d0729086878ac55848874d525debabb624d467",
     ".opencode/commands/reuse.md": "sha256:040307d71b641d5ee3ad1fae96e7c35d66dd04418ebacfce0ec6e06cf43852bc",
@@ -112,8 +112,8 @@
     "scripts/anti-slop/surface-screens.test.mjs": "sha256:6bd51cb9436ad3f1f341636635dfc6103813af8028c526b74172fa3ba11fac3f",
     "scripts/anti-slop/test-manifest.test.mjs": "sha256:379952765135705a748e721a61d6c45f6e3b5e00b6f0edc73aecec67ca60078c",
     "scripts/anti-slop/ui-rules.mjs": "sha256:255ada014d976266280dacf29277b58c5227d2bf9921654b4441d81ab6863d98",
-    "scripts/anti-slop/upgrade-check.mjs": "sha256:5f39c4c06a039d832e815cf414e903f5686206257b2b5d195b8b9137fd04b1d6",
-    "scripts/anti-slop/upgrade-check.test.mjs": "sha256:604583a0162c81291f2a6514628aa03b95a977cb87f0047a241e11cdf329f442",
+    "scripts/anti-slop/upgrade-check.mjs": "sha256:bf51285050623daee6e50c2f80d9e369afd72df608bf6abf32686466b9ff305e",
+    "scripts/anti-slop/upgrade-check.test.mjs": "sha256:3c27abb142357e8318577bdf8fdf77ce78f029a2d863d9970677d7fcd0edd40f",
     "scripts/anti-slop/workflow-hardening.test.mjs": "sha256:465f4ee33e0cad843c00615d96a35975348a9d96187d453bc537c86c35e6b695"
   }
 }
