@@ -1,5 +1,5 @@
 ---
-description: Audit code for duplication, monolithic structure, missing docs, and layout-reuse violations
+description: Audit code for duplication, monoliths, missing docs and layout-reuse violations
 ---
 
 Load the `reuse-before-create`, `layout-composition`, `react-composition-patterns`, and `modular-architecture` skills before auditing.

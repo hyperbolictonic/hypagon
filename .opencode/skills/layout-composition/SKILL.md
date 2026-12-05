@@ -1,6 +1,6 @@
 ---
 name: Layout Composition
-description: Enforces shared layout skeletons with slotted content — pages with the same structure (2-column, dashboard, settings) MUST reuse one template with different sub-components, not re-implement markup. Trigger when building or refactoring pages, layouts, screens, grids, or navigation shells.
+description: Shared layout skeletons with slotted content — pages with the same structure MUST reuse one template, not re-implement markup. Load when building or refactoring pages, screens or layouts.
 ---
 
 # Layout Composition

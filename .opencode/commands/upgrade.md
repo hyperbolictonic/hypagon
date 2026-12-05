@@ -1,5 +1,5 @@
 ---
-description: Upgrade the vendored anti-slop kit in this repo, then apply what the installer cannot (AGENTS.md protocol, surface baseline, hooks, config). Use when a repo is on an older kit version.
+description: Upgrade the vendored anti-slop kit, then apply what the installer cannot
 ---
 
 Target version: $ARGUMENTS (default: latest).
@@ -28,6 +28,11 @@ npx opencode-anti-slop@<version> --for default --hooks
 - `--hooks` installs the current pre-commit/pre-push gates.
 - The installer also appends `anti-slop.local.json` and `.anti-slop/` to
   `.gitignore` when missing; existing lines are preserved. Report it as a change.
+- The always-on prose mode is recorded in `scripts/anti-slop/kit-version.json`;
+  a plain reinstall keeps it. Add `--context lean` (or `--context standard`) only
+  when the user asks to change verbosity — it changes no gate.
+- If the upgrade kept a local edit, it says so and writes `<file>.kit-new` beside
+  it. Never resolve that silently: show the user the `.kit-new` path and merge.
 
 ## 3. Apply what the installer cannot
 

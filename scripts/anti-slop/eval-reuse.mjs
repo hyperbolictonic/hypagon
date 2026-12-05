@@ -119,6 +119,7 @@ function armTitle(arm) {
   if (arm === 'withUsage') return 'lexical + usage';
   if (arm === 'semantic') return 'semantic';
   if (arm === 'semantic@union') return 'semantic (union)';
+  if (arm === 'semantic-indexed') return 'semantic (indexed)';
   if (arm === 'embeddings') return 'embeddings';
   const hybrid = /^hybrid@(\d+)$/.exec(arm);
   if (hybrid) return `hybrid (pool ${hybrid[1]})`;
@@ -138,8 +139,9 @@ function printRepo(result, k) {
     `Reuse eval: ${result.repo}@${result.commit} (${result.entries} entries, ${result.elapsed}ms)`,
   );
   for (const [arm, score] of Object.entries(scores)) {
+    const cached = score.cached ? ' [cached]' : '';
     console.log(
-      `  precision@${k} ${armTitle(arm).padEnd(20)} ${pct(score.precisionAtK)}  (${score.hits}/${score.jobs})${armModel(score)}`,
+      `  precision@${k} ${armTitle(arm).padEnd(20)} ${pct(score.precisionAtK)}  (${score.hits}/${score.jobs})${armModel(score)}${cached}`,
     );
     console.log(`  recall@10 ${''.padEnd(22)} ${score.recalledAt10}/${score.jobs}`);
   }
@@ -220,6 +222,7 @@ async function runSingle(args, hybridSizes) {
   });
   const { without, withUsage, semantic, embeddings } = result.scores;
   const semanticUnionArm = result.scores['semantic@union'] ?? null;
+  const semanticIndexed = result.scores['semantic-indexed'] ?? null;
   const hybrid = Object.fromEntries(
     Object.entries(result.scores).filter(([arm]) => arm.startsWith('hybrid@')),
   );
@@ -236,6 +239,7 @@ async function runSingle(args, hybridSizes) {
           semantic,
           semanticUnion: semanticUnionArm,
           embeddings,
+          semanticIndexed,
           hybrid,
         },
         null,

@@ -1,6 +1,6 @@
 ---
 name: React Composition Patterns
-description: Enforces composable React architecture — container/presentational separation, slots and children over prop drilling, compound components, and feature colocation. Trigger when building, refactoring, or reviewing React UI components, pages, and layouts.
+description: Composable React architecture — container/presentational split, slots over prop drilling, compound components, feature colocation. Load when building or reviewing React components and pages.
 ---
 
 # React Composition Patterns

@@ -1,5 +1,5 @@
 ---
-description: Read-only review of a diff for correctness, security, performance, tests, API surface, and (when the change is a refactor) de-slop redistribution. Costs tokens only when invoked.
+description: Read-only diff review: correctness, security, performance, tests, API surface
 mode: subagent
 permissions:
   - action: edit

@@ -1,6 +1,6 @@
 ---
 name: Deslopping
-description: Rules for de-slopping existing code — re-deriving domain boundaries from evidence before splitting a monolith, verifying (and deleting) the previous author's banding comments and folder names, and removing fake seams and dead abstractions. Trigger when refactoring or splitting legacy/large files, when a section comment or "domain" name looks wrong, or when planning a cleanup of code you did not write.
+description: De-slopping legacy code — re-derive domain boundaries from evidence before splitting a monolith, and delete the previous author's banding comments. Load when refactoring legacy files.
 ---
 
 # Deslopping

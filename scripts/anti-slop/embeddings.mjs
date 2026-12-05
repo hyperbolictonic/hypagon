@@ -19,7 +19,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
@@ -30,6 +30,18 @@ export const EMBEDDING_DEFAULTS = {
   apiKeyEnv: 'OPENCODE_API_KEY',
   batch: 64,
 };
+
+/** The ordered model list: `models`, else the back-compatible singular
+ * `model`, else the default. The order is the fallthrough order and keys the
+ * cache, so changing it invalidates stored vectors. */
+export function modelList(cfg = {}) {
+  const models = Array.isArray(cfg.models)
+    ? cfg.models.filter((model) => typeof model === 'string' && model.length > 0)
+    : [];
+  if (models.length > 0) return models;
+  if (typeof cfg.model === 'string' && cfg.model.length > 0) return [cfg.model];
+  return [EMBEDDING_DEFAULTS.model];
+}
 
 
 /** Read the OpenCode session token from `opencode auth export`, when usable.
@@ -73,25 +85,16 @@ function resolveKey(cfg, deps) {
 }
 
 /**
- * Embed `texts`, in batches, preserving order. Throws on a missing key rather
- * than silently returning nothing, so an eval cannot report a fake score.
+ * Embed `texts` with one model, in batches, preserving order. Throws on HTTP,
+ * transport or a malformed/short payload so the caller can fall through.
  */
-export async function embedTexts(texts, cfg = {}, deps = {}) {
-  const settings = { ...EMBEDDING_DEFAULTS, ...cfg };
-  const key = resolveKey(settings, deps);
-  if (!key) {
-    throw new Error(
-      `No embedding credential. Run \`opencode auth login\` for the session, or set ${settings.apiKeyEnv}, ` +
-        'or reuse.embedding.apiKey in anti-slop.local.json.',
-    );
-  }
-  const fetchImpl = deps.fetch ?? globalThis.fetch;
+async function embedWithModel(texts, model, settings, key, fetchImpl) {
   const size = Math.max(1, Number(settings.batch) || EMBEDDING_DEFAULTS.batch);
   const vectors = [];
 
   for (let offset = 0; offset < texts.length; offset += size) {
     const input = texts.slice(offset, offset + size);
-    const body = { model: settings.model, input };
+    const body = { model, input };
     if (settings.dim) body.dimensions = settings.dim;
     const response = await fetchImpl(settings.endpoint, {
       method: 'POST',
@@ -109,6 +112,35 @@ export async function embedTexts(texts, cfg = {}, deps = {}) {
     vectors.push(...rows.map((row) => row.embedding));
   }
   return vectors;
+}
+
+/**
+ * Embed `texts`, trying each configured model in order. A model failure (HTTP,
+ * transport, malformed payload or wrong vector count) falls through to the
+ * next; if every model fails, the error names each attempt. Throws on a missing
+ * key rather than silently returning nothing, so an eval cannot report a fake
+ * score.
+ */
+export async function embedTexts(texts, cfg = {}, deps = {}) {
+  const settings = { ...EMBEDDING_DEFAULTS, ...cfg };
+  const key = resolveKey(settings, deps);
+  if (!key) {
+    throw new Error(
+      `No embedding credential. Run \`opencode auth login\` for the session, or set ${settings.apiKeyEnv}, ` +
+        'or reuse.embedding.apiKey in anti-slop.local.json.',
+    );
+  }
+  const fetchImpl = deps.fetch ?? globalThis.fetch;
+  const errors = [];
+
+  for (const model of modelList(settings)) {
+    try {
+      return await embedWithModel(texts, model, settings, key, fetchImpl);
+    } catch (err) {
+      errors.push(`${model}: ${err.message}`);
+    }
+  }
+  throw new Error(`all embedding models failed: ${errors.join(' | ')}`);
 }
 
 /** Cosine similarity of two equal-length vectors. */
@@ -147,53 +179,86 @@ export async function embedCorpus(entries, cfg = {}, deps = {}) {
 }
 
 
-/** Stable key for a corpus: the model, the endpoint, and every entry's text.
- * Changing a summary or adding an export changes the key, so a stale cache can
- * never be used silently. */
+/** Stable key for a corpus: the ordered model list, the endpoint, the dimension
+ * and every entry's text. A model or endpoint change invalidates the cache, so
+ * a stale vector set can never be used silently. */
 export function corpusKey(entries, cfg, text) {
   const hash = createHash('sha256');
-  hash.update(`${cfg.model ?? EMBEDDING_DEFAULTS.model}\n${cfg.endpoint ?? EMBEDDING_DEFAULTS.endpoint}\n`);
+  hash.update(`${modelList(cfg).join(',')}\n${cfg.endpoint ?? EMBEDDING_DEFAULTS.endpoint}\ndim:${cfg.dim ?? ''}\n`);
   for (const entry of entries) hash.update(`${entry.id}\u0000${text(entry)}\n`);
   return hash.digest('hex').slice(0, 32);
 }
 
 /**
+ * Minimal vector store, one JSONL file per corpus: the header (key, model list,
+ * dimension) is the first line, then one `{ id, vector }` row per line. This is
+ * the one-file swap point for `deps.store`; a database later changes this
+ * implementation, not `cachedCorpus` or any caller.
+ */
+export function jsonlVectorStore(cacheDir) {
+  return {
+    read(key) {
+      try {
+        const lines = readFileSync(path.join(cacheDir, `${key}.jsonl`), 'utf8')
+          .split(/\r?\n/)
+          .filter(Boolean);
+        if (lines.length < 2) return null;
+        return {
+          header: JSON.parse(lines[0]),
+          rows: lines.slice(1).map((line) => JSON.parse(line)),
+        };
+      } catch {
+        return null;
+      }
+    },
+    write(key, header, rows) {
+      try {
+        mkdirSync(cacheDir, { recursive: true });
+        const lines = [JSON.stringify(header), ...rows.map((row) => JSON.stringify(row))];
+        writeFileSync(path.join(cacheDir, `${key}.jsonl`), `${lines.join('\n')}\n`);
+      } catch {
+        /* a read-only checkout still gets an answer, just not a cached one */
+      }
+    },
+  };
+}
+
+/**
  * Embed a corpus, reusing an on-disk copy when the key matches. A deep query
  * embeds hundreds of entries; paying that on every invocation would make the
- * opt-in mode unusable. A cache write failure is never fatal - the vectors are
+ * opt-in mode unusable. `deps.store` swaps the vector store (default: the JSONL
+ * file per corpus). A cache write failure is never fatal - the vectors are
  * already in memory, so the query still works uncached.
  */
-export async function cachedCorpus(entries, cfg, { text, cacheDir = path.join('.anti-slop', 'embeddings'), deps = {} } = {}) {
-  const key = corpusKey(entries, cfg, text);
-  const file = path.join(cacheDir, `${key}.json`);
-  if (existsSync(file)) {
-    try {
-      const data = JSON.parse(readFileSync(file, 'utf8'));
-      const byId = new Map(entries.map((entry) => [entry.id, entry]));
-      if (Array.isArray(data.rows) && data.rows.length === entries.length) {
-        const corpus = data.rows
-          .map((row) => ({ entry: byId.get(row.id), vector: row.vector }))
-          .filter((row) => row.entry && Array.isArray(row.vector));
-        if (corpus.length === entries.length) return { corpus, cached: true, key };
-      }
-    } catch {
-      /* fall through to a fresh embed */
-    }
+export async function cachedCorpus(
+  entries,
+  cfg = {},
+  { text, cacheDir = path.join('.anti-slop', 'embeddings'), deps = {} } = {},
+) {
+  const textOf = text ?? ((entry) => entryText(entry));
+  const store = deps.store ?? jsonlVectorStore(cacheDir);
+  const key = corpusKey(entries, cfg, textOf);
+  const stored = store.read(key);
+  const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  if (stored && Array.isArray(stored.rows) && stored.rows.length === entries.length) {
+    const corpus = stored.rows
+      .map((row) => ({ entry: byId.get(row.id), vector: row.vector }))
+      .filter((row) => row.entry && Array.isArray(row.vector));
+    if (corpus.length === entries.length) return { corpus, cached: true, key };
   }
-  const corpus = await embedCorpus(entries, cfg, { text, ...deps });
-  try {
-    mkdirSync(cacheDir, { recursive: true });
-    writeFileSync(
-      file,
-      JSON.stringify({
-        key,
-        model: cfg.model ?? EMBEDDING_DEFAULTS.model,
-        rows: corpus.map(({ entry, vector }) => ({ id: entry.id, vector })),
-      }),
-    );
-  } catch {
-    /* a read-only checkout still gets an answer, just not a cached one */
-  }
+  const corpus = await embedCorpus(entries, cfg, { text: textOf, ...deps });
+  const models = modelList(cfg);
+  store.write(
+    key,
+    {
+      key,
+      models,
+      model: models[0],
+      endpoint: cfg.endpoint ?? EMBEDDING_DEFAULTS.endpoint,
+      dim: cfg.dim ?? null,
+    },
+    corpus.map(({ entry, vector }) => ({ id: entry.id, vector })),
+  );
   return { corpus, cached: false, key };
 }
 

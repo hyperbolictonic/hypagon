@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '');
@@ -29,6 +30,7 @@ const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 /** Paths install.mjs (and the presets it resolves) must find after install. */
 const RUNTIME_FILES = [
   'install.mjs',
+  'install-kit-files.mjs',
   'presets/resolve.mjs',
   'presets/default/manifest.json',
   'templates/anti-slop-ci.yml',
@@ -217,10 +219,17 @@ kitTest('installer: a detected kit is upgraded in place, not just re-stamped', (
     const newGate = path.join(scripts, 'check-affordances.mjs');
     assert.ok(existsSync(newGate), 'the fresh install must ship the new gate');
 
-    // Recreate the damaged state: old marker, new gate missing, a stale script.
+    // Recreate the damaged state: old marker, new gate missing, a stale script
+    // that the install genuinely owned (its recorded hash matches its content,
+    // so it is an old version rather than a local edit).
     writeFileSync(marker, JSON.stringify({ version: '0.5.0' }));
     rmSync(newGate);
     writeFileSync(path.join(scripts, 'config.mjs'), '// stale 0.5.0 body\n');
+    const manifestFile = path.join(scripts, 'kit-files.json');
+    const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
+    manifest.files['scripts/anti-slop/config.mjs'] = `sha256:${createHash('sha256')
+      .update('// stale 0.5.0 body\n').digest('hex')}`;
+    writeFileSync(manifestFile, JSON.stringify(manifest, null, 2));
     // Files the installer must never take over:
     writeFileSync(path.join(dir, 'AGENTS.md'), '# hand-written protocol\n');
     writeFileSync(path.join(dir, 'anti-slop.config.json'), JSON.stringify({ modularity: { maxFileLines: 300 } }));

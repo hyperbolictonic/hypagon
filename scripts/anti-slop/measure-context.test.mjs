@@ -76,6 +76,71 @@ test('collectContext: counts instruction files and description surfaces only', (
   }
 });
 
+test('collectContext: lean mode does not count the digest instruction', () => {
+  const root = fixture({
+    ...REPO,
+    'opencode.json': JSON.stringify({ instructions: ['docs/COMPONENT_INDEX.digest.md', 'docs/INDEX.md'] }),
+    'docs/COMPONENT_INDEX.digest.md': 'd'.repeat(4000),
+  });
+  try {
+    const standard = collectContext(root, 'standard');
+    const lean = collectContext(root, 'lean');
+    assert.ok(
+      standard.entries.some((entry) => entry.label === 'docs/COMPONENT_INDEX.digest.md'),
+      'standard counts the digest: it is an instruction there',
+    );
+    assert.ok(
+      !lean.entries.some((entry) => entry.label === 'docs/COMPONENT_INDEX.digest.md'),
+      'lean reads the digest on demand, so it is not always-on',
+    );
+    assert.ok(lean.total < standard.total);
+    assert.equal(lean.mode, 'lean');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CLI: --compare passes at half and fails over it', () => {
+  const lean = fixture({
+    ...REPO,
+    'opencode.json': JSON.stringify({ instructions: ['docs/COMPONENT_INDEX.digest.md'] }),
+    'docs/COMPONENT_INDEX.digest.md': 'd'.repeat(4000),
+  });
+  const heavy = fixture({
+    'AGENTS.md': 'a'.repeat(4000),
+    'scripts/anti-slop/kit-version.json': JSON.stringify({ version: '0.7.0', context: 'standard' }),
+  });
+  try {
+    const ok = spawnSync(process.execPath, [GATE, '--compare'], { cwd: lean, encoding: 'utf8' });
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.match(ok.stdout, /lean .* \(\d+% of standard\)/);
+
+    const bad = spawnSync(process.execPath, [GATE, '--compare'], { cwd: heavy, encoding: 'utf8' });
+    assert.equal(bad.status, 1, 'with no digest to drop, lean cannot be half of standard');
+    assert.match(bad.stderr, /over half/);
+
+    // The kit source has no marker and cannot be lean-installed: report, do not fail.
+    rmSync(path.join(heavy, 'scripts'), { recursive: true, force: true });
+    const source = spawnSync(process.execPath, [GATE, '--compare'], { cwd: heavy, encoding: 'utf8' });
+    assert.equal(source.status, 0, source.stderr);
+    assert.match(source.stdout, /no kit marker/);
+  } finally {
+    rmSync(lean, { recursive: true, force: true });
+    rmSync(heavy, { recursive: true, force: true });
+  }
+});
+
+test('CLI: an unknown --context value is rejected, not silently ignored', () => {
+  const root = fixture(REPO);
+  try {
+    const result = spawnSync(process.execPath, [GATE, '--context', 'tiny'], { cwd: root, encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /--context must be one of/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('collectContext: an empty repo measures zero, not an error', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'antislop-empty-'));
   try {

@@ -1,6 +1,6 @@
 ---
 name: Abstraction Review
-description: Post-refactor review for missed abstractions — load-bearing domain logic living in UI components, repeated skeletons with different content, and accidental duplication created by a file split. Trigger AFTER completing a refactor, after splitting a monolith or extracting components, and before finishing any task that moved shared logic. Reports; does not auto-extract.
+description: Review after a refactor for missed abstractions and duplication from a file split. Load after extracting components or before finishing work that moved shared logic. Does not auto-extract.
 ---
 
 # Abstraction Review

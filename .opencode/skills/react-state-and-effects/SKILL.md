@@ -1,6 +1,6 @@
 ---
 name: React State, Effects and Context
-description: Enforces correct usage of useState, useEffect, useMemo, useCallback, and React Context — bans derived-state effects, event-handling effects, premature memoization, and Context misuse. Trigger when managing state, side effects, memoization, or shared data in React code.
+description: Correct useState, useEffect, useMemo and Context use — bans derived-state effects, event-handling effects, premature memoization. Load when managing state or shared data in React.
 ---
 
 # React State, Effects and Context

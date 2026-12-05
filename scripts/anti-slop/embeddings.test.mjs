@@ -15,10 +15,12 @@ import {
   embedCorpus,
   embedTexts,
   entryText,
+  jsonlVectorStore,
   opencodeSessionKey,
   rankWithCorpus,
   cachedCorpus,
   corpusKey,
+  modelList,
 } from './embeddings.mjs';
 
 /** A fake OpenAI-compatible endpoint: one vector per input, derived from the text. */
@@ -182,6 +184,105 @@ test('corpusKey: changes with the text and the model, not with the order', () =>
   assert.notEqual(corpusKey(entries, { model: 'm2' }, text), base);
   const changed = [{ ...entries[0], summary: 'changed' }, entries[1]];
   assert.notEqual(corpusKey(changed, { model: 'm1' }, text), base);
+});
+
+test('embedTexts: a failing model falls through to the next in order', async () => {
+  const seen = [];
+  const fetchImpl = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    seen.push(body.model);
+    if (body.model === 'broken-model') return { ok: false, status: 401, json: async () => ({}) };
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: body.input.map((_text, index) => ({ index, embedding: [1, 0] })),
+      }),
+    };
+  };
+  const vectors = await embedTexts(['x'], { models: ['broken-model', 'good-model'] }, { key: 'k', fetch: fetchImpl });
+  assert.deepEqual(seen, ['broken-model', 'good-model']);
+  assert.deepEqual(vectors, [[1, 0]]);
+});
+
+test('embedTexts: every model failing names each attempt', async () => {
+  const fetchImpl = async () => ({ ok: false, status: 401, json: async () => ({}) });
+  await assert.rejects(
+    () => embedTexts(['x'], { models: ['first', 'second'] }, { key: 'k', fetch: fetchImpl }),
+    (err) =>
+      /all embedding models failed/.test(err.message) &&
+      err.message.includes('first:') &&
+      err.message.includes('second:') &&
+      /HTTP 401/.test(err.message),
+  );
+});
+
+test('modelList: models wins, singular model is a one-element list, default last', () => {
+  assert.deepEqual(modelList({ models: ['a', 'b'] }), ['a', 'b']);
+  assert.deepEqual(modelList({ model: 'solo' }), ['solo']);
+  assert.deepEqual(modelList({ model: 'solo', models: [] }), ['solo']);
+  assert.deepEqual(modelList({}), [EMBEDDING_DEFAULTS.model]);
+});
+
+test('corpusKey: the ordered model list and the dimension invalidate the cache', () => {
+  const entries = [{ id: 'a', name: 'A', summary: 'first' }];
+  const text = (entry) => entry.summary;
+  const base = corpusKey(entries, { models: ['a', 'b'] }, text);
+  assert.notEqual(corpusKey(entries, { models: ['b', 'a'] }, text), base, 'order matters');
+  assert.notEqual(corpusKey(entries, { model: 'a' }, text), base, 'a shorter list is a different corpus');
+  assert.equal(
+    corpusKey(entries, { model: 'a' }, text),
+    corpusKey(entries, { models: ['a'] }, text),
+    'singular is exactly a one-element list',
+  );
+  assert.notEqual(corpusKey(entries, { models: ['a', 'b'], dim: 2 }, text), base);
+});
+
+test('jsonlVectorStore: header line then one row per vector, read back intact', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-jsonl-'));
+  const store = jsonlVectorStore(dir);
+  store.write('k1', { key: 'k1', models: ['m'], model: 'm', dim: 2 }, [{ id: 'a', vector: [1, 0] }]);
+  const back = store.read('k1');
+  assert.deepEqual(back.header.models, ['m']);
+  assert.deepEqual(back.rows, [{ id: 'a', vector: [1, 0] }]);
+  assert.equal(store.read('missing'), null);
+});
+
+test('cachedCorpus: the injected store is read and written; a hit skips fetch', async () => {
+  const entries = [{ id: 'a', name: 'A', summary: 'first' }];
+  const saved = new Map();
+  const reads = [];
+  let fetches = 0;
+  const store = {
+    read(key) {
+      reads.push(key);
+      return saved.get(key) ?? null;
+    },
+    write(key, header, rows) {
+      saved.set(key, { header, rows });
+    },
+  };
+  const fetchImpl = async (_url, init) => {
+    fetches += 1;
+    const body = JSON.parse(init.body);
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: body.input.map((_text, index) => ({ index, embedding: [1, 0] })),
+      }),
+    };
+  };
+  const options = { text: (entry) => entry.summary, deps: { key: 'k', fetch: fetchImpl, store } };
+  const first = await cachedCorpus(entries, { models: ['m1'] }, options);
+  const second = await cachedCorpus(entries, { models: ['m1'] }, options);
+  assert.equal(first.cached, false);
+  assert.equal(second.cached, true);
+  assert.equal(fetches, 1, 'the stored corpus is served without a fetch');
+  assert.equal(reads.length, 2, 'every call asks the store first');
+  const header = saved.values().next().value.header;
+  assert.deepEqual(header.models, ['m1']);
+  assert.equal(header.model, 'm1');
 });
 
 test('cachedCorpus: the second call is served from disk, a changed text re-embeds', async () => {

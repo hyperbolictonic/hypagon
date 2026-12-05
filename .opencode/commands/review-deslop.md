@@ -1,5 +1,5 @@
 ---
-description: De-slop review of the current diff — launches the read-only code-reviewer with a refactor focus (banding, ledger, moved debt)
+description: De-slop review of the current diff via the read-only code-reviewer
 ---
 
 Use the `code-reviewer` subagent to review the current changes **as a

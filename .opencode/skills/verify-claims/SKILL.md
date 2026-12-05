@@ -1,6 +1,6 @@
 ---
 name: Verify Claims
-description: Reproduce a named blocker, failing check, issue number or review finding before acting on it. Trigger before bypassing a hook, weakening a gate, or fixing a "major" finding — and whenever a summary restates a blocker you did not verify this session.
+description: Reproduce a named blocker, failing check or review finding before acting on it. Load before bypassing a hook, weakening a gate or fixing a major finding, or restating an unverified blocker.
 ---
 
 # Verify Claims

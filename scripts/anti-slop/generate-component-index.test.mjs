@@ -37,6 +37,43 @@ function generate(dir) {
   return { full, digest, out: run.stdout };
 }
 
+test('index: --style compact drops export names; the recorded lean mode selects it', () => {
+  const dir = fixture(3, 8);
+  try {
+    const compactRun = spawnSync(
+      process.execPath,
+      [GATE, '--src', 'src', '--style', 'compact'],
+      { cwd: dir, encoding: 'utf8' },
+    );
+    assert.equal(compactRun.status, 0, compactRun.stderr);
+    const digestFile = path.join(dir, 'docs', 'COMPONENT_INDEX.digest.md');
+    const compact = readFileSync(digestFile, 'utf8');
+    assert.match(compact, /`mod0\.ts` \| 8 \|/, 'compact keeps the module and its count');
+    assert.doesNotMatch(compact, /thing0_0/, 'compact must not list export names');
+
+    // A recorded lean install regenerates compact without needing the flag.
+    mkdirSync(path.join(dir, 'scripts', 'anti-slop'), { recursive: true });
+    writeFileSync(
+      path.join(dir, 'scripts', 'anti-slop', 'kit-version.json'),
+      JSON.stringify({ version: '0.7.0', context: 'lean' }),
+    );
+    const byMode = spawnSync(process.execPath, [GATE, '--src', 'src'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(byMode.status, 0, byMode.stderr);
+    assert.equal(readFileSync(digestFile, 'utf8'), compact, 'the recorded mode decides the style');
+
+    // Flipping back to standard restores the names.
+    writeFileSync(
+      path.join(dir, 'scripts', 'anti-slop', 'kit-version.json'),
+      JSON.stringify({ version: '0.7.0', context: 'standard' }),
+    );
+    const standard = spawnSync(process.execPath, [GATE, '--src', 'src'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(standard.status, 0, standard.stderr);
+    assert.match(readFileSync(digestFile, 'utf8'), /thing0_0/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('index: the digest lists modules and export names, and is far smaller than the full index', () => {
   // 3 modules x 8 exports: the full index has 24 description rows, the digest
   // has 3 module rows. Digest size follows MODULE count, not export count.

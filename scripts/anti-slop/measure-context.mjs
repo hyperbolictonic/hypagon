@@ -21,6 +21,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { gateArgs } from './cli.mjs';
+import { DIGEST_INSTRUCTION, isContextMode, MARKER_REL } from './context-mode.mjs';
 
 /** Token estimate for prose: chars / 4, rounded up. */
 export function estimateTokens(text) {
@@ -39,8 +40,13 @@ export function parseFrontmatter(text) {
   return fields;
 }
 
-/** Instruction files the harness loads: opencode.json's list plus AGENTS.md. */
-function instructionFiles(root) {
+/**
+ * Instruction files the harness loads: opencode.json's list plus AGENTS.md.
+ * Lean mode measures what a lean install actually loads, so the digest entry is
+ * excluded even when this repo still has it registered — the number has to match
+ * the mode being compared, not the file on disk.
+ */
+function instructionFiles(root, mode = 'standard') {
   const files = [];
   const configFile = path.join(root, 'opencode.json');
   if (existsSync(configFile)) {
@@ -55,12 +61,16 @@ function instructionFiles(root) {
   }
   // AGENTS.md is auto-discovered, so it costs context even when not listed.
   files.push('AGENTS.md');
+  // Standard mode is what a standard install loads, even when this repo is the
+  // lean one: otherwise `--compare` on a lean repo compares lean with itself.
+  if (mode !== 'lean') files.push(DIGEST_INSTRUCTION);
   const seen = new Set();
   return files
     .map((file) => file.replace(/\\/g, '/').replace(/^\.\//, ''))
     .filter((file) => {
       if (seen.has(file)) return false;
       seen.add(file);
+      if (mode === 'lean' && file === DIGEST_INSTRUCTION) return false;
       return existsSync(path.join(root, file));
     });
 }
@@ -100,9 +110,9 @@ function surfaceEntries(root) {
  * Deterministic: instruction files in config order, then AGENTS.md, then
  * surfaces by directory and name.
  */
-export function collectContext(root = process.cwd()) {
+export function collectContext(root = process.cwd(), mode = 'standard') {
   const entries = [];
-  for (const file of instructionFiles(root)) {
+  for (const file of instructionFiles(root, mode)) {
     // Normalise line endings: chars is the unit, and a CRLF checkout would
     // otherwise measure differently from an LF one (Windows vs CI), making a
     // committed baseline impossible to match on both.
@@ -123,7 +133,7 @@ export function collectContext(root = process.cwd()) {
     (sum, group) => sum + (groups[group]?.tokens ?? 0),
     0,
   );
-  return { root: path.resolve(root), entries, groups, total };
+  return { root: path.resolve(root), mode, entries, groups, total };
 }
 
 const BLOCK_START = '<!-- context:begin';
@@ -181,8 +191,8 @@ export function blockMatches(file, report) {
 }
 
 /** The report as text lines; `--json` callers use collectContext directly. */
-function formatReport({ entries, groups, total }) {
-  const lines = ['Always-on context (chars/4 estimate)', ''];
+function formatReport({ entries, groups, total, mode = 'standard' }) {
+  const lines = [`Always-on context — ${mode} mode (chars/4 estimate)`, ''];
   for (const entry of entries) {
     lines.push(`  ${entry.group.padEnd(12)} ${String(entry.tokens).padStart(5)} tok  ${entry.label}`);
   }
@@ -198,20 +208,65 @@ function formatReport({ entries, groups, total }) {
   return lines.join('\n');
 }
 
+/**
+ * Print both modes and return the exit code. The mode is installed into a repo;
+ * the kit source installs into others and keeps its own AGENTS.md, which lean
+ * never touches — so the half-the-default target only applies where a lean
+ * install is possible.
+ */
+function compareModes(root) {
+  const standard = collectContext(root, 'standard');
+  const lean = collectContext(root, 'lean');
+  const ratio = standard.total === 0 ? 0 : lean.total / standard.total;
+  console.log(`standard  ${String(standard.total).padStart(5)} tok`);
+  console.log(`lean      ${String(lean.total).padStart(5)} tok  (${Math.round(ratio * 100)}% of standard)`);
+  if (ratio <= 0.5) {
+    console.log('[ok] lean is at or under half the default always-on context.');
+    return 0;
+  }
+  if (!existsSync(path.join(root, MARKER_REL))) {
+    console.log(
+      '[note] no kit marker: lean cannot be installed here (this is the kit source, or an\n' +
+        '      un-installed repo), so the half-the-default target does not apply.',
+    );
+    return 0;
+  }
+  console.error('[x] lean is over half the default always-on context.');
+  return 1;
+}
+
 function main() {
   const { args } = gateArgs({
     argv: process.argv.slice(2),
     usage:
-      'Usage: node measure-context.mjs [--json] [--max-tokens N] [--root dir]\n' +
+      'Usage: node measure-context.mjs [--json] [--max-tokens N] [--root dir] [--context standard|lean]\n' +
+      '       node measure-context.mjs --compare  (both modes; fails when lean > half of standard)\n' +
       '       node measure-context.mjs --write docs/CONTEXT.md  (refresh the baseline block)\n' +
       '       node measure-context.mjs --check docs/CONTEXT.md  (CI: a stale block fails)\n' +
       'Measures the always-on context: instruction files plus skill/command/agent\n' +
-      'name+description surfaces. Advisory; --max-tokens makes it a budget check.',
-    spec: { '--json': 'flag', '--max-tokens': 'number', '--root': 'string', '--write': 'string', '--check': 'string' },
+      'name+description surfaces. Advisory; --max-tokens makes it a budget check.\n' +
+      '--compare is the #45 acceptance check: lean must use at most half the default.',
+    spec: {
+      '--json': 'flag',
+      '--max-tokens': 'number',
+      '--root': 'string',
+      '--write': 'string',
+      '--check': 'string',
+      '--context': 'string',
+      '--compare': 'flag',
+    },
     defaults: { root: process.cwd(), json: false },
   });
 
-  const report = collectContext(args.root);
+  const mode = args.context ?? 'standard';
+  if (!isContextMode(mode)) {
+    console.error(`--context must be one of: standard, lean`);
+    process.exit(1);
+  }
+
+  if (args.compare) process.exit(compareModes(args.root));
+
+  const report = collectContext(args.root, mode);
 
   if (args.write) {
     const changed = writeContextBlock(path.resolve(args.write), report);

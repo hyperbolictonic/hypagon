@@ -26,18 +26,26 @@ import { walk, extractExports } from './lib.mjs';
 import { applyIgnorePaths } from './cli.mjs';
 import { loadConfig } from './config.mjs';
 import { collectSurfaces } from './surface-extract.mjs';
+import { readContextMode } from './context-mode.mjs';
 
 // --- args -------------------------------------------------------------------
 function parseArgs(argv) {
-  const args = { src: 'src', out: 'docs/COMPONENT_INDEX.md', root: '.', check: false };
+  const args = { src: 'src', out: 'docs/COMPONENT_INDEX.md', root: '.', check: false, style: null };
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--src') args.src = argv[++i];
     else if (a === '--out') args.out = argv[++i];
     else if (a === '--root') args.root = argv[++i];
     else if (a === '--check') args.check = true;
-    else if (a === '-h' || a === '--help') {
-      console.log('Usage: node generate-component-index.mjs [--src src] [--out docs/COMPONENT_INDEX.md] [--root .] [--check]');
+    else if (a === '--style') {
+      args.style = argv[++i];
+      if (!['full', 'compact'].includes(args.style)) {
+        console.error('--style must be full or compact');
+        process.exit(1);
+      }
+    } else if (a === '-h' || a === '--help') {
+      console.log('Usage: node generate-component-index.mjs [--src src] [--out docs/COMPONENT_INDEX.md] [--root .] [--style full|compact] [--check]');
+      console.log('  --style  digest detail; defaults to the recorded --context mode (lean -> compact)');
       console.log('  --check  compare against the file on disk; exit 1 when stale (CI mode, writes nothing)');
       process.exit(0);
     } else {
@@ -160,6 +168,9 @@ for (const list of index.values()) {
 }
 const moduleRels = [...byModule.keys()].sort();
 
+/** Lean installs get the compact digest unless the caller overrides it. */
+const digestStyle = args.style ?? (readContextMode(args.root) === 'lean' ? 'compact' : 'full');
+
 let digest = `# Component Index — digest\n\n`;
 digest += `<!-- generated: run \`node scripts/anti-slop/generate-component-index.mjs\` to regenerate -->\n\n`;
 digest += `${filtered.length} modules, ${totalExports} exports under \`${args.src}/\`. `;
@@ -168,6 +179,13 @@ digest += `grep it by concept before creating a component, hook, or utility (see
 digest += `| Module | Exports |\n|---|---|\n`;
 for (const rel of moduleRels.slice(0, MAX_DIGEST_MODULES)) {
   const names = byModule.get(rel);
+  if (digestStyle === 'compact') {
+    // Lean mode (#45): module names only. The export names are what make this
+    // file cost ~845 tokens, and an agent that needs them is already reading
+    // the full index. Measured on the kit: 3.4k -> 1.6k chars.
+    digest += `| \`${rel}\` | ${names.length} |\n`;
+    continue;
+  }
   const shown = names.slice(0, MAX_NAMES_PER_MODULE).join(', ');
   const more = names.length > MAX_NAMES_PER_MODULE ? `, … (${names.length})` : '';
   digest += `| \`${rel}\` | ${names.length}: ${shown}${more} |\n`;

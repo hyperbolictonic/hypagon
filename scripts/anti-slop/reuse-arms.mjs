@@ -12,7 +12,7 @@ import path from 'node:path';
 
 import { buildRegistry, rankReuse } from './reuse-registry.mjs';
 import { askDecision, loadReuseConfig } from './reuse-decision.mjs';
-import { EMBEDDING_DEFAULTS, embedCorpus, entryText, rankWithCorpus } from './embeddings.mjs';
+import { cachedCorpus, entryText, modelList, rankWithCorpus } from './embeddings.mjs';
 import { rankSurfaces } from './surface-rank.mjs';
 import { scoreRanking, unresolvedLabels } from './reuse-scoring.mjs';
 
@@ -111,38 +111,53 @@ async function semanticOrderings(labels, entries, cfg, baseFor) {
 }
 
 /**
- * The embeddings arm: embed every entry once, then each job, and rank by cosine.
- * Credentials follow the same chain as decision models - stored OpenCode
- * session, env var, or an explicit key - so no exported key is required.
- * `text` is the entry-to-text function, which is how the signal variants are
- * compared without a second corpus path.
+ * One embedding pass over the cached corpus, then each job ranked by cosine.
+ * The cache is keyed by entry text + ordered model list + endpoint + dim, so a
+ * repeat run embeds only the jobs. `cached` is the row's provenance marker.
  */
-async function embeddingOrderings(labels, entries, cfg, text) {
-  const corpus = await embedCorpus(entries, cfg, { text });
+async function indexedOrderings(labels, entries, cfg, text, { cacheDir, deps } = {}) {
+  const { corpus, cached } = await cachedCorpus(entries, cfg, { text, cacheDir, deps });
   const orderings = new Map();
   for (const { job } of labels) {
-    orderings.set(job, await rankWithCorpus(corpus, job, cfg));
+    orderings.set(job, await rankWithCorpus(corpus, job, cfg, deps));
   }
-  return { orderings, model: cfg.model ?? EMBEDDING_DEFAULTS.model };
+  return { orderings, cached, model: modelList(cfg)[0] };
+}
+
+/** Model label for a score row, with the entry-text mode when it is not prose. */
+function embeddingLabel(model, embeddingText) {
+  return embeddingText === 'summary' ? model : `${model} · ${embeddingText}`;
 }
 
 /**
- * One embedding pass, then the cosine and hybrid arms. Returns `embedded: null`
- * when no credential is available, so the caller can fall back to the lexical
- * pool for the semantic arm instead of aborting the run.
+ * One embedding pass, then the cosine, hybrid and indexed arms. Returns
+ * `embedded: null` when no credential is available, so the caller can fall back
+ * to the lexical pool for the semantic arm instead of aborting the run.
  */
-async function embeddingArms({ repoPath, fixture, entries, k, embeddings, hybridSizes, embeddingText }) {
+async function embeddingArms({
+  repoPath, fixture, entries, k, embeddings, hybridSizes, embeddingText, deps = {}, cacheDir,
+}) {
   try {
     const excerpt =
       embeddingText === 'summary' ? () => '' : sourceExcerptReader(repoPath, fixture.src ?? 'src');
-    const orderings = await embeddingOrderings(
+    const cfg = loadReuseConfig().embedding ?? {};
+    const { orderings, cached, model } = await indexedOrderings(
       fixture.jobs,
       entries,
-      loadReuseConfig().embedding ?? {},
+      cfg,
       (entry) => entryText(entry, embeddingText, excerpt(entry)),
+      { cacheDir, deps },
     );
-    const embedded = { ...orderings, embeddings, hybridSizes };
+    const embedded = { orderings, cached, model, embeddings, hybridSizes };
     const scores = await embeddingScores({ entries, jobs: fixture.jobs, k, embeddingText, embedded });
+    scores['semantic-indexed'] = scoreRanking(
+      fixture.jobs,
+      (all, job) => orderings.get(job) ?? rankReuse(all, job, 10),
+      entries,
+      k,
+    );
+    scores['semantic-indexed'].model = embeddingLabel(model, embeddingText);
+    scores['semantic-indexed'].cached = cached;
     return { embedded, scores };
   } catch (err) {
     console.error(`[warn] embedding arms unavailable: ${err.message}`);
@@ -152,8 +167,7 @@ async function embeddingArms({ repoPath, fixture, entries, k, embeddings, hybrid
 
 /** Score the cosine arm and every hybrid pool from one embedding pass. */
 async function embeddingScores({ entries, jobs, k, embeddingText, embedded }) {
-  const modelLabel =
-    embeddingText === 'summary' ? embedded.model : `${embedded.model} · ${embeddingText}`;
+  const modelLabel = embeddingLabel(embedded.model, embeddingText);
   const scores = {};
   if (embedded.embeddings) {
     scores.embeddings = scoreRanking(
@@ -163,6 +177,7 @@ async function embeddingScores({ entries, jobs, k, embeddingText, embedded }) {
       k,
     );
     scores.embeddings.model = modelLabel;
+    scores.embeddings.cached = embedded.cached;
   }
   for (const size of embedded.hybridSizes) {
     const score = scoreRanking(
@@ -176,6 +191,7 @@ async function embeddingScores({ entries, jobs, k, embeddingText, embedded }) {
     );
     score.pool = size;
     score.model = modelLabel;
+    score.cached = embedded.cached;
     scores[`hybrid@${size}`] = score;
   }
   return scores;
@@ -196,6 +212,8 @@ export async function measureArms({
   embeddings = false,
   hybridSizes = [],
   embeddingText = 'summary',
+  deps = {},
+  cacheDir,
   name,
 }) {
   const started = Date.now();
@@ -218,7 +236,9 @@ export async function measureArms({
   let embedded = null;
   const needsEmbedding = embeddings || hybridSizes.length > 0 || (semantic && semanticUnion);
   if (needsEmbedding) {
-    const arms = await embeddingArms({ repoPath, fixture, entries, k, embeddings, hybridSizes, embeddingText });
+    const arms = await embeddingArms({
+      repoPath, fixture, entries, k, embeddings, hybridSizes, embeddingText, deps, cacheDir,
+    });
     embedded = arms.embedded;
     Object.assign(scores, arms.scores);
   }
