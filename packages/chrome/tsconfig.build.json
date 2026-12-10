@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.packages.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "paths": {
+      "@hyperbolictonic/hypagon-browser": ["../browser/dist/index.d.ts"]
+    }
+  },
+  "include": ["src"]
+}

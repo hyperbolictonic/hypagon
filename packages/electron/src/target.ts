@@ -5,6 +5,7 @@
  * The host still owns the view; `close()` is a no-op.
  */
 import type { WebContents } from 'electron';
+import { FULL_CAPABILITIES, dispatchCdpInput, pngSize } from '@hyperbolictonic/hypagon-browser';
 import type {
   BrowserCookie,
   BrowserInputEvent,
@@ -18,17 +19,12 @@ export interface ElectronTargetOptions {
   id?: string;
 }
 
-/** Read the pixel size from a PNG header (signature 8 bytes, length 4, "IHDR", width, height). */
-function pngSize(png: Uint8Array): { width: number; height: number } {
-  if (png.length < 24) return { width: 0, height: 0 };
-  const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
-  return { width: view.getUint32(16), height: view.getUint32(20) };
-}
-
+// anti-slop: class-methods 13 - one method per BrowserTarget operation plus the constructor.
 /** When to use: driving a `WebContents` through the SDK. */
 export class ElectronTarget implements BrowserTarget {
   readonly kind = 'electron' as const;
   readonly id: string;
+  readonly capabilities = FULL_CAPABILITIES;
   private readonly webContents: WebContents;
 
   constructor(webContents: WebContents, options: ElectronTargetOptions = {}) {
@@ -60,28 +56,7 @@ export class ElectronTarget implements BrowserTarget {
   }
 
   async input(event: BrowserInputEvent): Promise<void> {
-    if (event.type === 'mouse') {
-      const type =
-        event.action === 'move' ? 'mouseMoved' : event.action === 'down' ? 'mousePressed' : 'mouseReleased';
-      await this.sendCommand('Input.dispatchMouseEvent', {
-        type,
-        x: event.x,
-        y: event.y,
-        button: event.button ?? 'left',
-        clickCount: event.clickCount ?? 1,
-        modifiers: event.modifiers ?? 0,
-      });
-      return;
-    }
-
-    const type = event.action === 'down' ? 'keyDown' : event.action === 'up' ? 'keyUp' : 'char';
-    await this.sendCommand('Input.dispatchKeyEvent', {
-      type,
-      key: event.key,
-      ...(event.code ? { code: event.code } : {}),
-      ...(event.text ? { text: event.text } : {}),
-      modifiers: event.modifiers ?? 0,
-    });
+    await dispatchCdpInput((method, params) => this.sendCommand(method, params), event);
   }
 
   sendCommand<T = unknown>(

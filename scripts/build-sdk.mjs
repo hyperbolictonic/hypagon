@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Build the six SDK packages into `dist/` with declarations.
+ * Build the SDK packages into `dist/` with declarations.
  *
  * Two things make this more than a `tsc` loop:
  *
@@ -19,7 +19,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ORDER = ['browser', 'electron', 'stealth', 'research', 'agent', 'memory'];
+const ORDER = ['browser', 'electron', 'chrome', 'stealth', 'research', 'agent', 'memory'];
 const SDK = new Set(ORDER);
 const TSC = path.join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
 
@@ -29,7 +29,7 @@ if (!existsSync(TSC)) {
 }
 
 const requested = process.argv.slice(2).filter((arg) => !arg.startsWith('-'));
-const needsBrowser = requested.some((name) => ['electron', 'stealth', 'agent'].includes(name));
+const needsBrowser = requested.some((name) => ['electron', 'chrome', 'stealth', 'agent'].includes(name));
 const packages =
   requested.length > 0
     ? ORDER.filter((name) => requested.includes(name) || (needsBrowser && name === 'browser'))

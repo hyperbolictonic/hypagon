@@ -6,8 +6,9 @@
  * build uses the real packages; this hook only keeps the source tests and the
  * app's Vite aliases on the same source.
  */
-const PACKAGES = new Set(['browser', 'electron', 'stealth', 'research', 'agent', 'memory']);
+const PACKAGES = new Set(['browser', 'electron', 'chrome', 'stealth', 'research', 'agent', 'memory']);
 
+/** When to use: Node's module loader — map an unpublished SDK package to its source entry point. */
 export async function resolve(specifier, context, nextResolve) {
   const match = /^@hyperbolictonic\/hypagon-([a-z-]+)$/.exec(specifier);
   if (match && PACKAGES.has(match[1])) {

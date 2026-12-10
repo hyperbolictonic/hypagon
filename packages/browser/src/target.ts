@@ -65,6 +65,38 @@ export interface CdpEvent {
 /** When to use: subscribing with `onCdpEvent`. */
 export type CdpEventListener = (event: CdpEvent) => void;
 
+/** When to use: describing what a transport can actually do. */
+export interface BrowserCapabilities {
+  /** Arbitrary CDP method + params through sendCommand. */
+  rawCommands: boolean;
+  /** Runtime.evaluate in an isolated world. */
+  isolatedWorld: boolean;
+  /** Per-frame flattened CDP sessions. */
+  frameSessions: boolean;
+  /** CDP network request/response/finished events. */
+  networkEvents: boolean;
+  /** Synthetic Input.dispatch* events. */
+  inputDispatch: boolean;
+  /** Page.captureScreenshot. */
+  screenshots: boolean;
+  /** Network.getCookies. */
+  cookies: boolean;
+  /** Methods the transport refuses even when connected (empty for raw CDP). */
+  refusedMethods: readonly string[];
+}
+
+/** When to use: a transport with no restrictions. */
+export const FULL_CAPABILITIES: BrowserCapabilities = Object.freeze({
+  rawCommands: true,
+  isolatedWorld: true,
+  frameSessions: true,
+  networkEvents: true,
+  inputDispatch: true,
+  screenshots: true,
+  cookies: true,
+  refusedMethods: Object.freeze([]) as readonly string[],
+});
+
 /**
  * When to use: anything that drives a page — primitives, marks, frames, network, input.
  * Implement it once per view; the host keeps ownership of the view.
@@ -73,6 +105,8 @@ export interface BrowserTarget {
   /** Stable id for logs and marks. */
   readonly id: string;
   readonly kind: 'electron' | 'chrome-cdp' | 'playwright';
+  /** Optional transport capability descriptor; absent means unknown. */
+  readonly capabilities?: BrowserCapabilities;
   navigate(url: string): Promise<void>;
   evaluate<T = unknown>(script: string, options?: { userGesture?: boolean }): Promise<T>;
   screenshot(options?: { fullPage?: boolean }): Promise<BrowserScreenshot>;
