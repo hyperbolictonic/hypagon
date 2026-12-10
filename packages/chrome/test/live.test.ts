@@ -18,7 +18,7 @@ import { existsSync, statSync } from 'node:fs';
 import type { BrowserTarget } from '@hyperbolictonic/hypagon-browser';
 
 import { attachToChrome, connect, createPageTarget, discoverChrome, launchChrome } from '../src/index.ts';
-import type { CdpConnection, LaunchedChrome } from '../src/index.ts';
+import type { AttachedChrome, CdpConnection, LaunchedChrome } from '../src/index.ts';
 
 const SKIP = process.env.CHROME_SMOKE === '1'
   ? false
@@ -216,7 +216,7 @@ test('attach to a real Chrome page under readOnly', { skip: SKIP }, async (t) =>
   const launched = await launchChrome({ headless: true, timeoutMs: 30_000 });
   t.diagnostic(`launch: ${Date.now() - launchStarted}ms`);
 
-  let connection: CdpConnection | undefined;
+  let attached: AttachedChrome | undefined;
   let target: BrowserTarget | undefined;
   try {
     await reportChromeVersion(launched.port, (message) => t.diagnostic(message));
@@ -226,13 +226,17 @@ test('attach to a real Chrome page under readOnly', { skip: SKIP }, async (t) =>
     const page = discovery.pages.find((candidate) => candidate.type === 'page');
     assert.ok(page, `expected a page target, got ${discovery.pages.map((entry) => entry.type).join(', ')}`);
 
-    const attached = await attachToChrome({
+    attached = await attachToChrome({
       port: launched.port,
       targetUrl: page.url,
       policy: { readOnly: true },
     });
-    connection = attached.connection;
     target = attached.target;
+
+    // The attach result exposes a governed browser sender, not the raw socket.
+    assert.equal('connection' in attached, false);
+    const targets = await attached.send<{ targetInfos: unknown[] }>('Target.getTargets');
+    assert.ok(Array.isArray(targets.targetInfos), 'expected the governed sender to reach the browser');
 
     // 2. Reading works; synthetic input is refused by the policy.
     assert.equal(await target.evaluate('1+1'), 2);
@@ -248,7 +252,7 @@ test('attach to a real Chrome page under readOnly', { skip: SKIP }, async (t) =>
     );
   } finally {
     await closeQuietly(() => target?.close());
-    await closeQuietly(() => connection?.close());
+    await closeQuietly(() => attached?.close());
     await launched.close();
   }
 

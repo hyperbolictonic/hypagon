@@ -212,6 +212,23 @@ test('attachToChrome selects a pageId under an empty policy without enabling Run
   assert.equal(fake.methods().includes('Runtime.enable'), false);
 });
 
+test('attachToChrome exposes a governed sender and an idempotent close, never the socket', async () => {
+  const fake = new FakeConnection();
+  const attached = await attachToChrome({
+    port: 9222,
+    pageId: 'page-2',
+    policy: {},
+    fetchJson: discoveryFetch([]),
+    connect: fakeConnect(fake),
+  });
+
+  assert.equal('connection' in attached, false);
+  await assert.rejects(attached.send('Network.clearBrowserCookies'), /CDP policy refused/);
+  await attached.close();
+  await attached.close();
+  assert.equal(fake.closed, true);
+});
+
 test('attachToChrome under readOnly attaches but refuses synthetic input', async () => {
   const fake = new FakeConnection();
   const result = await attachToChrome({
@@ -228,6 +245,10 @@ test('attachToChrome under readOnly attaches but refuses synthetic input', async
     (error: unknown) => error instanceof Error && error.message.startsWith('CDP policy refused'),
   );
   assert.equal(fake.methods().includes('Input.dispatchMouseEvent'), false);
+  await assert.rejects(
+    result.send('Target.createTarget', { url: 'about:blank' }),
+    /CDP policy refused Target\.createTarget/,
+  );
 });
 
 test('attachToChrome applies the origin allow list before discovery', async () => {
