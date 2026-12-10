@@ -1,0 +1,51 @@
+{
+  "name": "@hyperbolictonic/hypagon-chrome",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "The raw Chrome CDP adapter for the Hypagon browser SDK.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --import ../../scripts/sdk-package-register.mjs --test test/*.test.ts",
+    "build": "node ../../scripts/build-sdk.mjs chrome"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "keywords": [
+    "browser",
+    "automation",
+    "chrome",
+    "cdp",
+    "devtools"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyperbolictonic/hypagon.git",
+    "directory": "packages/chrome"
+  },
+  "homepage": "https://github.com/hyperbolictonic/hypagon#readme",
+  "bugs": {
+    "url": "https://github.com/hyperbolictonic/hypagon/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@hyperbolictonic/hypagon-browser": "0.1.0"
+  }
+}
