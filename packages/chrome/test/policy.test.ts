@@ -22,11 +22,12 @@ test('readOnly refuses the whole input namespace and navigation but allows evalu
   await assert.rejects(governed('Input.dispatchMouseEvent', { type: 'mousePressed' }), /^Error: CDP policy refused/);
   await assert.rejects(governed('Input.dispatchDragEvent', { type: 'dragEnter' }), /readOnly/);
   await assert.rejects(governed('Input.someFutureEvent'), /readOnly/);
-  await assert.rejects(governed('Target.attachToTarget', { targetId: 't1' }), /readOnly/);
   await assert.rejects(governed('Page.navigate', { url: 'https://example.test/' }), /readOnly/);
+  await assert.rejects(governed('Target.createTarget', { url: 'https://example.test/' }), /readOnly/);
+  await governed('Target.attachToTarget', { targetId: 't1' });
   await governed('Runtime.evaluate', { expression: '1' });
 
-  assert.deepEqual(methods, ['Runtime.evaluate']);
+  assert.deepEqual(methods, ['Target.attachToTarget', 'Runtime.evaluate']);
 });
 
 test('the default block list refuses Browser.close', async () => {

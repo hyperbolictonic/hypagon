@@ -35,10 +35,13 @@ page is explicit, so a default attach cannot land on an arbitrary user tab:
 ```ts
 import { attachToChrome } from '@hyperbolictonic/hypagon-chrome';
 
-const { connection, target } = await attachToChrome({
+const { target, send, close } = await attachToChrome({
   port: 9222,
   targetUrl: 'https://example.test/',
 });
+
+await send('Target.getTargets'); // browser-scoped, still governed by the policy
+await close();                    // closes the connection behind the target
 
 // Or pick by target id:
 await attachToChrome({ port: 9222, pageId: 'page-target-id' });
@@ -48,7 +51,9 @@ await attachToChrome({ port: 9222, allowFirstPage: true });
 ```
 
 Discovery only accepts loopback hosts and re-checks every discovered WebSocket
-before connecting; HTTP redirects are refused. `launchChrome` is visible by
+before connecting; HTTP redirects are refused. The attach result exposes a
+governed `send` and a `close`, never the raw socket, so browser-scoped calls
+still pass the policy. `launchChrome` is visible by
 default; pass `headless: true` for headless. A caller-supplied `userDataDir` is
 never deleted — only a profile the launcher created is removed on close.
 `--remote-allow-origins=*` is opt-in via `allowRemoteOrigins` because it is a
@@ -73,8 +78,9 @@ const target = await createPageTarget(connection, 'https://example.test/', {
 The default block list refuses credential and site-data clearing, browser
 close, target close, certificate bypass, download-behavior changes and
 permission changes. `readOnly` refuses the whole `Input.` namespace plus
-navigation, tab creation, attach and activation; `allowRuntimeEnable` defaults
-to false, so the constructors only enable Runtime when it is explicitly true.
+navigation, tab creation and activation; attaching is allowed because observing
+an open page requires a session. `allowRuntimeEnable` defaults to false, so the
+constructors only enable Runtime when it is explicitly true.
 Refusals throw an error whose message starts with `CDP policy refused`. Audit
 lines never include params, and any URL in a reason has userinfo and the query
 stripped. `Network.*` events are redacted for `Authorization`, `Cookie`,

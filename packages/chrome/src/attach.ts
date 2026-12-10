@@ -6,7 +6,7 @@
  * every discovered WebSocket is re-checked before it is connected.
  */
 import type { BrowserTarget } from '@hyperbolictonic/hypagon-browser';
-import { connect as connectWebSocket, type CdpConnection } from './connection.ts';
+import { connect as connectWebSocket, type CdpConnection, type CdpSend } from './connection.ts';
 import { assertLoopbackHost, assertLoopbackWebSocket } from './loopback.ts';
 import { governedSend, isOriginAllowed, redactUrl, type CdpPolicy } from './policy.ts';
 import { createChromeTarget } from './target.ts';
@@ -35,10 +35,16 @@ export interface DiscoverChromeOptions {
   fetchJson?: FetchJson;
 }
 
-/** When to use: the connection and target `attachToChrome` returns. */
+/**
+ * When to use: the target and the governed browser sender `attachToChrome` returns.
+ * The raw socket stays internal, so every command goes through the policy.
+ */
 export interface AttachedChrome {
-  connection: CdpConnection;
+  /** Browser-scoped commands, governed by the same policy as the target. */
+  send: CdpSend;
   target: BrowserTarget;
+  /** Close the connection behind the attached target; safe to call twice. */
+  close: () => Promise<void>;
 }
 
 /** When to use: tuning which page `attachToChrome` picks and how it is policed. */
@@ -153,6 +159,10 @@ export async function attachToChrome(options: AttachChromeOptions): Promise<Atta
   const connector = options.connect ?? connectWebSocket;
   const connection = await connector(discovery.browserWs);
   const browserSend = governedSend(connection, options.policy);
+  const close = (): Promise<void> => {
+    connection.close();
+    return Promise.resolve();
+  };
   try {
     const { sessionId } = await browserSend<{ sessionId: string }>('Target.attachToTarget', {
       targetId: page.id,
@@ -165,9 +175,9 @@ export async function attachToChrome(options: AttachChromeOptions): Promise<Atta
     });
     await target.sendCommand('Page.enable');
     if (options.policy?.allowRuntimeEnable === true) await target.sendCommand('Runtime.enable');
-    return { connection, target };
+    return { send: browserSend, target, close };
   } catch (error) {
-    connection.close();
+    await close();
     throw error;
   }
 }
