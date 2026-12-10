@@ -32,6 +32,8 @@ export interface ChromeLaunchOptions {
   port?: number;
   /** Allow any WebSocket origin. Local development only; defaults to false. */
   allowRemoteOrigins?: boolean;
+  /** The positional start page; defaults to `about:blank`. */
+  startUrl?: string;
   extraArgs?: string[];
   timeoutMs?: number;
 }
@@ -42,6 +44,8 @@ export interface ChromeLaunchArgs {
   headless?: boolean;
   port?: number;
   allowRemoteOrigins?: boolean;
+  /** The positional start page; defaults to `about:blank`. */
+  startUrl?: string;
   extraArgs?: string[];
 }
 
@@ -80,6 +84,7 @@ export function findChrome(): string {
 /** When to use: asserting the exact flags a launch will use, in a test. */
 export function buildArgs(options: ChromeLaunchArgs): string[] {
   const port = options.port ?? 0;
+  const startUrl = options.startUrl?.trim() || 'about:blank';
   return [
     `--remote-debugging-port=${port}`,
     `--user-data-dir=${options.userDataDir}`,
@@ -94,7 +99,7 @@ export function buildArgs(options: ChromeLaunchArgs): string[] {
     '--window-size=1280,900',
     ...(options.headless === true ? ['--headless=new'] : []),
     ...(options.extraArgs ?? []),
-    'about:blank',
+    startUrl,
   ];
 }
 
@@ -225,6 +230,7 @@ export async function launchChrome(
     headless: options.headless === true,
     port: options.port ?? 0,
     allowRemoteOrigins: options.allowRemoteOrigins === true,
+    startUrl: options.startUrl,
     extraArgs: options.extraArgs,
   });
   const child = spawnProcess(chromePath, args, {

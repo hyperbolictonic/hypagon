@@ -36,6 +36,7 @@ import { NetworkSurface } from './network/network-surface.js';
 import { MarksOverlay } from './marks/marks-overlay.js';
 import { MarksSurface } from './marks/marks-surface.js';
 import { Primitives } from './primitives/primitives.js';
+import type { ToolEngine } from './engine/tool-engine.js';
 import { ScriptsSurface } from './scripts/scripts-surface.js';
 import { TrayManager } from './tray/tray-manager.js';
 import { WindowSurface } from './window/window-surface.js';
@@ -118,6 +119,8 @@ export class BrowserChassis {
   readonly prerenderEngine!: PrerenderEngine;
   readonly hostProfile: HostBrowserProfile = detectHostBrowserProfile();
   readonly primitives!: Primitives;
+  /** The environment-selected primitives backend; Electron keeps the shell/HUD. */
+  readonly toolEngine!: ToolEngine;
   private llmSurface!: LlmSurface;
   private researchLlmSurface!: LlmSurface;
   private searchHub!: SearchHub;
@@ -251,6 +254,7 @@ export class BrowserChassis {
     this.hil = interaction.hil;
     this.primitives = interaction.primitives;
     this.actionLedger = interaction.actionLedger;
+    this.toolEngine = interaction.toolEngine;
     const stack = createLlmStack(this);
     this.llmSurface = stack.llmSurface;
     this.researchLlmSurface = stack.researchLlmSurface;

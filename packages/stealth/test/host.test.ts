@@ -75,6 +75,16 @@ test('the humanised host exposes the driver and sealed discovery', async () => {
   assert.deepEqual(sealed.controls, []);
 });
 
+test('a read-only host observes and finds but has no input driver', async () => {
+  const { target } = fakeTarget();
+  const tools = createHumanizedBrowserTools({ target, network: false, readOnly: true });
+
+  const som = await tools.primitives.observe({ as: 'som' });
+  assert.equal(som.count, 1);
+
+  await assert.rejects(() => tools.host.clickMark(1), /no input driver/);
+});
+
 test('the humanised host harvests markdown', async () => {
   const { target } = fakeTarget();
   const tools = createHumanizedBrowserTools({ target, network: false });

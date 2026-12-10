@@ -2,6 +2,11 @@
  * The bridge's primitive routes: observe/act/wait building blocks plus the
  * chaos-kinematics and mouse-movement probes.
  *
+ * Engine scope: only the primitive verbs below follow `chassis.toolEngine`, so
+ * they run on Electron by default and on a real Chrome once `HYPAGON_ENGINE=chrome`.
+ * Marks, network, shadow, read/llm, research and raw input routes are still
+ * Electron-only and move over in Phase 3.
+ *
  * Why one module: these are the low-level verbs the higher-level research and
  * decision surfaces are built from — page version/state, diff, wait/expect,
  * focus walk, find, act, and the trajectory simulator. They share the primitives
@@ -17,7 +22,8 @@ type PrimitiveHandler = (ctx: ChassisRouteContext) => Promise<void> | void;
 
 /** `GET` and `POST /page-state` are the same read; declared once so they cannot drift. */
 const pageState = async ({ chassis, sendOk }: ChassisRouteContext) => {
-  sendOk({ state: await chassis.primitives.pageState() });
+  const primitives = await chassis.toolEngine.primitives();
+  sendOk({ state: await primitives.pageState() });
 };
 
 /** Both wait-for and expect accept one condition or a list; normalize the alias once. */
@@ -65,7 +71,9 @@ const ROUTES: Record<string, PrimitiveHandler> = {
   'POST /diff': async ({ chassis, readBody, sendOk }) => {
     const body = await readBody();
     const since = body?.since !== undefined && body.since !== null && body.since !== '' ? Number(body.since) : undefined;
-    const diff = await chassis.primitives.diff(isNaN(Number(since)) ? undefined : since);
+    const diff = await (await chassis.toolEngine.primitives()).diff(
+      isNaN(Number(since)) ? undefined : since,
+    );
     sendOk(diff);
   },
 
@@ -76,7 +84,7 @@ const ROUTES: Record<string, PrimitiveHandler> = {
       sendJson({ success: false, error: 'Provide { conditions: [{type:"selector", selector:"..."}] }', code: 'BAD_REQUEST' }, 400);
       return;
     }
-    const result = await chassis.primitives.waitFor(conditions, {
+    const result = await (await chassis.toolEngine.primitives()).waitFor(conditions, {
       timeoutMs: body.timeout_ms ?? body.timeoutMs,
       pollMs: body.poll_ms ?? body.pollMs,
       require: body.require === 'all' ? 'all' : 'any',
@@ -86,7 +94,7 @@ const ROUTES: Record<string, PrimitiveHandler> = {
 
   'POST /expect': async ({ chassis, readBody, sendOk }) => {
     const body = await readBody();
-    sendOk(await chassis.primitives.expect(conditionsOf(body)));
+    sendOk(await (await chassis.toolEngine.primitives()).expect(conditionsOf(body)));
   },
 
   'POST /focus_walk': async ({ chassis, readBody, sendOk }) => {
@@ -104,7 +112,7 @@ const ROUTES: Record<string, PrimitiveHandler> = {
 
   'POST /find': async ({ chassis, readBody, sendOk }) => {
     const body = await readBody();
-    const data = await chassis.primitives.find({
+    const data = await (await chassis.toolEngine.primitives()).find({
       role: body?.role,
       name: body?.name,
       contains: body?.contains ?? body?.text,
@@ -133,7 +141,7 @@ const ROUTES: Record<string, PrimitiveHandler> = {
           : undefined;
     const x = body?.x !== undefined ? Number(body.x) : undefined;
     const y = body?.y !== undefined ? Number(body.y) : undefined;
-    const result = await chassis.primitives.act({
+    const result = await (await chassis.toolEngine.primitives()).act({
       markId: rawId !== undefined && rawId !== null ? Number(rawId) : undefined,
       selector,
       targetText,

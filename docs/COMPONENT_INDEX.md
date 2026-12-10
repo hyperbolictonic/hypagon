@@ -2,7 +2,7 @@
 
 <!-- generated: run `node scripts/anti-slop/generate-component-index.mjs` to regenerate -->
 
-Inventory of shared layouts, components, hooks, services, and utilities under `src/`. 437 files, 1026 exports.
+Inventory of shared layouts, components, hooks, services, and utilities under `src/`. 439 files, 1035 exports.
 
 > Rule of use: before creating any new component, hook, or utility, check this file first (see the `reuse-before-create` skill). When you add a shared abstraction, rerun the generator and fill in the "When to use" column.
 
@@ -17,7 +17,7 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/utils/json-query.ts` | `JsonQueryParams` *(type)* | The sources `query_json_data` can read. |
 | `main/utils/json-query.ts` | `JsonQueryDeps` *(type)* | Where the query reads its raw JSON from. |
 
-## Types (743)
+## Types (752)
 
 | File | Export | When to use |
 |---|---|---|
@@ -121,6 +121,15 @@ Inventory of shared layouts, components, hooks, services, and utilities under `s
 | `main/downloads/download-manager.ts` | `DownloadRecord` *(type)* | When to use: one download row — file, path, bytes, state and timing. |
 | `main/downloads/download-surface.ts` | `DownloadSurface` | The download list and downloaded-document reader. |
 | `main/downloads/download-surface.ts` | `DownloadSurfaceDeps` *(type)* | Dependencies the download surface needs for directive logging. |
+| `main/engine/chrome-engine.ts` | `readChromeEngineConfig` | When to use: reading the engine environment once at startup (no settings UI yet). |
+| `main/engine/chrome-engine.ts` | `createChromeEngine` | When to use: the tool engine constructing the Chrome lifecycle once. |
+| `main/engine/chrome-engine.ts` | `ChromeEngineConfig` *(type)* | When to use: the parsed `HYPAGON_*` environment, before any browser work. |
+| `main/engine/chrome-engine.ts` | `ChromeEngineHooks` *(type)* | When to use: the app hooks a Chrome host must share with the Electron host. |
+| `main/engine/chrome-engine.ts` | `ChromeEngineDeps` *(type)* | When to use: constructing `createChromeEngine`; the last three fields are test seams. |
+| `main/engine/chrome-engine.ts` | `ChromeEngine` *(type)* | When to use: the tool engine and the lifecycle teardown — start once, close once. |
+| `main/engine/tool-engine.ts` | `createToolEngine` | When to use: the chassis constructor — one engine, one backend, no fallback. |
+| `main/engine/tool-engine.ts` | `ToolEngine` *(type)* | When to use: the bridge and any surface that must follow the selected engine. |
+| `main/engine/tool-engine.ts` | `ToolEngineDeps` *(type)* | When to use: constructing the tool engine — the Electron primitives plus the Chrome seams. |
 | `main/harvest/harvest-surface.ts` | `HarvestSurface` | The agent-facing harvest and screenshot surface. |
 | `main/harvest/harvest-surface.ts` | `HarvestSurfaceDeps` *(type)* | Dependencies the harvest surface needs from the active tab and chassis state. |
 | `main/harvest/screenshots.ts` | `ScreenshotStore` | When to use: the chassis — own screenshot persistence: directory, retention, capture retry and the encode/save tail. |

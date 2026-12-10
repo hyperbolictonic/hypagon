@@ -23,12 +23,15 @@ import { detectSensitiveGate } from '../decide/sensitive-gate.js';
 import { APP_VERSION } from '../../shared/version.js';
 import { BRAND } from '../../shared/brand.js';
 import type { ChassisHost } from './host.js';
+import { createToolEngine, type ToolEngine } from '../engine/tool-engine.js';
 
 /** The built interaction surfaces. */
 export interface InteractionStack {
   hil: HilSurface;
   primitives: Primitives;
   actionLedger: ActionLedger;
+  /** The environment-selected primitives backend; Electron remains the default. */
+  toolEngine: ToolEngine;
 }
 
 /** Keep the shared counters honest when an SDK module does the CDP work. */
@@ -127,5 +130,17 @@ export function createInteractionStack(host: ChassisHost): InteractionStack {
   });
 
   const primitives = new Primitives(createPrimitivesHost(host, actionLedger));
-  return { hil, primitives, actionLedger };
+  const toolEngine = createToolEngine({
+    hooks: {
+      log: host.log,
+      guardPageRead: (input) => host.jev.guardPageRead(input),
+      precheckPageRead: (input) => host.jev.precheckPageRead(input),
+      recordTransition: (record) => actionLedger.record(record),
+      detectSensitiveGate: (text, opts) => detectSensitiveGate(text, opts),
+      appIdentity: { name: BRAND.deck, version: APP_VERSION },
+      windowFocused: () => host.window.isFocused(),
+    },
+    electronPrimitives: () => primitives,
+  });
+  return { hil, primitives, actionLedger, toolEngine };
 }

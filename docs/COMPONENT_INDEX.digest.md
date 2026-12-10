@@ -2,7 +2,7 @@
 
 <!-- generated: run `node scripts/anti-slop/generate-component-index.mjs` to regenerate -->
 
-437 modules, 1026 exports under `src/`. Full "When to use" descriptions live in [docs/COMPONENT_INDEX.md](COMPONENT_INDEX.md) — grep it by concept before creating a component, hook, or utility (see `reuse-before-create`).
+439 modules, 1035 exports under `src/`. Full "When to use" descriptions live in [docs/COMPONENT_INDEX.md](COMPONENT_INDEX.md) — grep it by concept before creating a component, hook, or utility (see `reuse-before-create`).
 
 | Module | Exports |
 |---|---|
@@ -58,6 +58,8 @@
 | `main/downloads/download-manager.ts` | 2 |
 | `main/downloads/download-surface.ts` | 2 |
 | `main/drive/driver.ts` | 1 |
+| `main/engine/chrome-engine.ts` | 6 |
+| `main/engine/tool-engine.ts` | 3 |
 | `main/harvest/harvest-surface.ts` | 2 |
 | `main/harvest/screenshots.ts` | 3 |
 | `main/hil/hil-banner.ts` | 4 |
@@ -124,10 +126,8 @@
 | `main/media/ffmpeg.ts` | 9 |
 | `main/media/info-payload.ts` | 2 |
 | `main/media/job-complete.ts` | 3 |
-| `main/media/job-files.ts` | 1 |
-| `main/media/job-format.ts` | 4 |
 
-… and 238 more module(s) — grep the full index.
+… and 240 more module(s) — grep the full index.
 
 > Capped at 120 modules so it can be loaded into every session; the full index is the source of truth.
 
