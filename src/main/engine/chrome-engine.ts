@@ -43,6 +43,8 @@ export interface ChromeEngineConfig {
   port?: number;
   /** Attach selection by exact page URL. */
   pageUrl?: string;
+  /** The launch start page (positional Chrome argument); defaults to `about:blank`. */
+  startUrl: string;
   /** Take the first page only when no URL was given and the opt-in is set. */
   allowFirstPage: boolean;
   /** A caller-owned launch profile; never deleted by the engine. */
@@ -119,6 +121,7 @@ export function readChromeEngineConfig(env: NodeJS.ProcessEnv = process.env): Ch
     enabled: isEnabled(env.HYPAGON_ENGINE),
     port: readPort(env.HYPAGON_CHROME_PORT),
     pageUrl,
+    startUrl: readText(env.HYPAGON_CHROME_START_URL) ?? 'about:blank',
     allowFirstPage: !pageUrl && (env.HYPAGON_CHROME_FIRST_PAGE ?? '').trim() === '1',
     profile: readText(env[PROFILE_VAR]),
     headless: (env[HEADLESS_FLAG] ?? '').trim() === '1',
@@ -142,6 +145,23 @@ function attachOptionsFor(config: ChromeEngineConfig, port: number): AttachChrom
     policy: policyFor(config),
     ...(config.pageUrl ? { targetUrl: config.pageUrl } : {}),
     ...(config.allowFirstPage ? { allowFirstPage: true } : {}),
+  };
+}
+
+/**
+ * When to use: selecting the page on a browser the engine launched.
+ *
+ * `HYPAGON_CHROME_PAGE_URL` wins when set; otherwise the start URL is selected by
+ * exact match unless it is `about:blank`, where the first page is the only stable
+ * choice.
+ */
+function launchAttachOptionsFor(config: ChromeEngineConfig, port: number): AttachChromeOptions {
+  const selection =
+    config.pageUrl ?? (config.startUrl !== 'about:blank' ? config.startUrl : undefined);
+  return {
+    port,
+    policy: policyFor(config),
+    ...(selection ? { targetUrl: selection } : { allowFirstPage: true }),
   };
 }
 
@@ -207,13 +227,20 @@ async function begin(state: EngineState): Promise<Primitives> {
   try {
     let attachOptions: AttachChromeOptions;
     if (config.port !== undefined) {
+      if (!config.origins) {
+        hooks.log(
+          'warn',
+          `Chrome engine: attaching on port ${config.port} without HYPAGON_CHROME_ORIGINS; any origin is allowed.`,
+        );
+      }
       attachOptions = attachOptionsFor(config, config.port);
     } else {
       state.launched = await state.launch({
         ...(config.profile ? { userDataDir: config.profile } : {}),
         headless: config.headless,
+        startUrl: config.startUrl,
       });
-      attachOptions = { port: state.launched.port, policy: policyFor(config), allowFirstPage: true };
+      attachOptions = launchAttachOptionsFor(config, state.launched.port);
     }
     state.attached = await state.attach(attachOptions);
     state.primitives = state.createTools(toolsOptionsFor(config, state.attached.target, hooks)).primitives;

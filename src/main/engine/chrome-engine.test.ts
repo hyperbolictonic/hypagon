@@ -24,6 +24,7 @@ function config(overrides: Partial<ChromeEngineConfig> = {}): ChromeEngineConfig
     allowFirstPage: false,
     headless: false,
     readOnly: true,
+    startUrl: 'about:blank',
     ...overrides,
   };
 }
@@ -72,6 +73,7 @@ test('the engine defaults to off, read-only and input disabled', () => {
   assert.equal(parsed.readOnly, true);
   assert.equal(parsed.port, undefined);
   assert.equal(parsed.pageUrl, undefined);
+  assert.equal(parsed.startUrl, 'about:blank');
   assert.equal(parsed.allowFirstPage, false);
   assert.equal(parsed.profile, undefined);
   assert.equal(parsed.headless, false);
@@ -92,11 +94,13 @@ test('the environment maps to attach, launch and read-only settings', () => {
     HYPAGON_CHROME_PROFILE: 'caller-owned-profile',
     HYPAGON_CHROME_HEADLESS: '1',
     HYPAGON_CHROME_ORIGINS: 'example.com, *.example.org',
+    HYPAGON_CHROME_START_URL: 'data:text/html,<title>engine-smoke</title>',
     HYPAGON_CHROME_ALLOW_INPUT: '1',
   });
   assert.equal(parsed.port, 9222);
   assert.equal(parsed.profile, 'caller-owned-profile');
   assert.equal(parsed.headless, true);
+  assert.equal(parsed.startUrl, 'data:text/html,<title>engine-smoke</title>');
   assert.deepEqual(parsed.origins, ['example.com', '*.example.org']);
   assert.equal(parsed.readOnly, false);
 
@@ -122,9 +126,10 @@ test('start attaches once and is idempotent', async () => {
   const counts = { closed: 0, targetClosed: 0 };
   const attachCalls: AttachChromeOptions[] = [];
   const toolsCalls: HumanizedBrowserHostOptions[] = [];
+  const logs: string[] = [];
   const engine = createChromeEngine({
     config: config({ port: 9222, readOnly: true }),
-    hooks: hooks(),
+    hooks: hooks(logs),
     attach: async (options) => {
       attachCalls.push(options);
       return fakeAttached(counts);
@@ -143,6 +148,10 @@ test('start attaches once and is idempotent', async () => {
   assert.equal(attachCalls[0].allowFirstPage, undefined);
   assert.equal(attachCalls[0].policy?.readOnly, true);
   assert.equal(toolsCalls[0].readOnly, true);
+  assert.ok(
+    logs.some((line) => line.startsWith('warn:') && line.includes('any origin is allowed')),
+    'expected the no-allow-list warning',
+  );
 });
 
 test('a launch path attaches to the launched port and closes what it owns', async () => {
@@ -176,14 +185,91 @@ test('a launch path attaches to the launched port and closes what it owns', asyn
   assert.equal(launchCalls.length, 1);
   assert.equal(launchCalls[0].userDataDir, 'caller-owned-profile');
   assert.equal(launchCalls[0].headless, true);
+  assert.equal(launchCalls[0].startUrl, 'about:blank');
   assert.equal(attachCalls[0].port, 9333);
   assert.equal(attachCalls[0].allowFirstPage, true);
+  assert.equal(attachCalls[0].targetUrl, undefined);
   assert.equal(attachCalls[0].policy?.readOnly, false);
 
   await engine.close();
   await engine.close();
   assert.equal(counts.targetClosed, 1);
   assert.equal(counts.closed, 2); // one detach connection + one launched browser close
+});
+
+test('a launch start URL is passed to Chrome and selected by URL', async () => {
+  const counts = { closed: 0, targetClosed: 0 };
+  const launchCalls: Array<Record<string, unknown>> = [];
+  const attachCalls: AttachChromeOptions[] = [];
+  const startUrl = 'data:text/html,<title>engine-smoke</title><p>ok</p>';
+  const engine = createChromeEngine({
+    config: config({ startUrl }),
+    hooks: hooks(),
+    launch: async (options) => {
+      launchCalls.push(options as Record<string, unknown>);
+      return {
+        child: {} as LaunchedChrome['child'],
+        userDataDir: 'temp-profile',
+        port: 9335,
+        browserWs: 'ws://127.0.0.1:9335/devtools/browser/x',
+        close: async () => {
+          counts.closed += 1;
+        },
+      };
+    },
+    attach: async (options) => {
+      attachCalls.push(options);
+      return fakeAttached(counts);
+    },
+    createTools: fakeTools([]),
+  });
+
+  await engine.start();
+  assert.equal(launchCalls[0].startUrl, startUrl);
+  assert.equal(attachCalls[0].targetUrl, startUrl);
+  assert.equal(attachCalls[0].allowFirstPage, undefined);
+  await engine.close();
+});
+
+test('an explicit page URL wins over the launch start URL', async () => {
+  const counts = { closed: 0, targetClosed: 0 };
+  const attachCalls: AttachChromeOptions[] = [];
+  const engine = createChromeEngine({
+    config: config({ startUrl: 'https://start.test/', pageUrl: 'https://page.test/target' }),
+    hooks: hooks(),
+    launch: async () => ({
+      child: {} as LaunchedChrome['child'],
+      userDataDir: 'temp-profile',
+      port: 9336,
+      browserWs: 'ws://127.0.0.1:9336/devtools/browser/x',
+      close: async () => {
+        counts.closed += 1;
+      },
+    }),
+    attach: async (options) => {
+      attachCalls.push(options);
+      return fakeAttached(counts);
+    },
+    createTools: fakeTools([]),
+  });
+
+  await engine.start();
+  assert.equal(attachCalls[0].targetUrl, 'https://page.test/target');
+  assert.equal(attachCalls[0].allowFirstPage, undefined);
+  await engine.close();
+});
+
+test('an attach with an origin allow list does not warn', async () => {
+  const logs: string[] = [];
+  const engine = createChromeEngine({
+    config: config({ port: 9222, origins: ['example.com'] }),
+    hooks: hooks(logs),
+    attach: async () => fakeAttached({ closed: 0, targetClosed: 0 }),
+    createTools: fakeTools([]),
+  });
+  await engine.start();
+  assert.equal(logs.some((line) => line.includes('any origin is allowed')), false);
+  await engine.close();
 });
 
 test('a start failure propagates and cleans up the launched browser', async () => {

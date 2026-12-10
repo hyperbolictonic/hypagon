@@ -357,6 +357,30 @@ async function createWindow() {
 app.whenReady().then(createWindow);
 
 let shutdownStarted = false;
+const ENGINE_CLOSE_TIMEOUT_MS = 10_000;
+
+/** Close the tool engine, but never hold quit longer than the cap. */
+async function closeToolEngine(): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(true), ENGINE_CLOSE_TIMEOUT_MS);
+  });
+  const closed = chassis.toolEngine.close().then(
+    () => false,
+    (error) => {
+      chassis.log('warn', `Tool engine shutdown failed: ${error instanceof Error ? error.message : String(error)}`);
+      return false;
+    },
+  );
+  const capped = await Promise.race([closed, timedOut]);
+  if (timer) clearTimeout(timer);
+  if (capped) {
+    chassis.log(
+      'warn',
+      `Tool engine close timed out after ${ENGINE_CLOSE_TIMEOUT_MS}ms; quitting without waiting further.`,
+    );
+  }
+}
 
 /**
  * One quit barrier: stop the tunnel, then the tool engine.
@@ -372,9 +396,7 @@ async function shutdownServices(): Promise<void> {
       chassis.log('warn', `Remote shutdown failed: ${error instanceof Error ? error.message : String(error)}`);
     });
   }
-  await chassis.toolEngine.close().catch((error) => {
-    chassis.log('warn', `Tool engine shutdown failed: ${error instanceof Error ? error.message : String(error)}`);
-  });
+  await closeToolEngine();
 }
 
 app.on('before-quit', (event) => {
