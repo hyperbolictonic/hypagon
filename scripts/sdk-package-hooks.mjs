@@ -17,5 +17,14 @@ export async function resolve(specifier, context, nextResolve) {
       shortCircuit: true,
     };
   }
-  return nextResolve(specifier, context);
+  try {
+    return await nextResolve(specifier, context);
+  } catch (error) {
+    // App modules import `./x.js` (the built spelling). A direct source test has
+    // only `x.ts`, so retry the TypeScript sibling before failing.
+    if (specifier.startsWith('.') && specifier.endsWith('.js')) {
+      return nextResolve(`${specifier.slice(0, -3)}.ts`, context);
+    }
+    throw error;
+  }
 }
