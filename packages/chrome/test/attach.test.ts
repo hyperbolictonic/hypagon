@@ -212,22 +212,22 @@ test('attachToChrome selects a pageId under an empty policy without enabling Run
   assert.equal(fake.methods().includes('Runtime.enable'), false);
 });
 
-test('attachToChrome under readOnly refuses attach and closes the connection', async () => {
+test('attachToChrome under readOnly attaches but refuses synthetic input', async () => {
   const fake = new FakeConnection();
+  const result = await attachToChrome({
+    port: 9222,
+    pageId: 'page-2',
+    policy: { readOnly: true },
+    fetchJson: discoveryFetch([]),
+    connect: fakeConnect(fake),
+  });
 
+  assert.equal(result.target.isAttached?.(), true);
   await assert.rejects(
-    attachToChrome({
-      port: 9222,
-      pageId: 'page-2',
-      policy: { readOnly: true },
-      fetchJson: discoveryFetch([]),
-      connect: fakeConnect(fake),
-    }),
-    /CDP policy refused Target\.attachToTarget/,
+    result.target.input({ type: 'mouse', action: 'move', x: 1, y: 1 }),
+    (error: unknown) => error instanceof Error && error.message.startsWith('CDP policy refused'),
   );
-
-  assert.deepEqual(fake.calls, []);
-  assert.equal(fake.closed, true);
+  assert.equal(fake.methods().includes('Input.dispatchMouseEvent'), false);
 });
 
 test('attachToChrome applies the origin allow list before discovery', async () => {

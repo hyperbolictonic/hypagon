@@ -73,8 +73,9 @@ const target = await createPageTarget(connection, 'https://example.test/', {
 The default block list refuses credential and site-data clearing, browser
 close, target close, certificate bypass, download-behavior changes and
 permission changes. `readOnly` refuses the whole `Input.` namespace plus
-navigation, tab creation, attach and activation; `allowRuntimeEnable` defaults
-to false, so the constructors only enable Runtime when it is explicitly true.
+navigation, tab creation and activation; attaching is allowed because observing
+an open page requires a session. `allowRuntimeEnable` defaults to false, so the
+constructors only enable Runtime when it is explicitly true.
 Refusals throw an error whose message starts with `CDP policy refused`. Audit
 lines never include params, and any URL in a reason has userinfo and the query
 stripped. `Network.*` events are redacted for `Authorization`, `Cookie`,

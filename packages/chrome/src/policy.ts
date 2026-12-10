@@ -61,13 +61,15 @@ const DEFAULT_BLOCKED_METHODS = [
   'Browser.resetPermissions',
 ] as const;
 
+// Attach is deliberately absent: a read-only observer still needs a session to
+// read a page that is already open, and `Target.attachToTarget` mutates nothing.
+// Tab creation stays refused, so readOnly cannot open a tab of its own.
 const READ_ONLY_BLOCKED_METHODS = [
   'Page.navigate',
   'Page.navigateToHistoryEntry',
   'Page.reload',
   'Page.bringToFront',
   'Target.createTarget',
-  'Target.attachToTarget',
   'Target.activateTarget',
 ] as const;
 
