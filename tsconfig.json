@@ -26,6 +26,9 @@
       "@hyperbolictonic/hypagon-electron": [
         "./packages/electron/src/index.ts"
       ],
+      "@hyperbolictonic/hypagon-chrome": [
+        "./packages/chrome/src/index.ts"
+      ],
       "@hyperbolictonic/hypagon-stealth": [
         "./packages/stealth/src/index.ts"
       ],

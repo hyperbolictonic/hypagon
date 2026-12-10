@@ -9,6 +9,7 @@ export default defineConfig({
     alias: {
       '@hyperbolictonic/hypagon-browser': path.resolve(process.cwd(), 'packages/browser/src/index.ts'),
       '@hyperbolictonic/hypagon-electron': path.resolve(process.cwd(), 'packages/electron/src/index.ts'),
+      '@hyperbolictonic/hypagon-chrome': path.resolve(process.cwd(), 'packages/chrome/src/index.ts'),
       '@hyperbolictonic/hypagon-stealth': path.resolve(process.cwd(), 'packages/stealth/src/index.ts'),
       '@hyperbolictonic/hypagon-research': path.resolve(process.cwd(), 'packages/research/src/index.ts'),
       '@hyperbolictonic/hypagon-agent': path.resolve(process.cwd(), 'packages/agent/src/index.ts'),

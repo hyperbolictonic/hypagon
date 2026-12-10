@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Verify the packed contents of the six SDK packages.
+ * Verify the packed contents of the SDK packages.
  *
  * `npm pack --dry-run --json` is the authority on what would publish, so this
  * checks the real file list rather than the `files` intent. It catches the
@@ -13,7 +13,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ORDER = ['browser', 'electron', 'stealth', 'research', 'agent', 'memory'];
+const ORDER = ['browser', 'electron', 'chrome', 'stealth', 'research', 'agent', 'memory'];
 const MAX_BYTES = 8 * 1024 * 1024;
 
 let failed = 0;
@@ -79,4 +79,4 @@ if (failed > 0) {
   console.error(`\n[x] ${failed} package(s) failed the pack check.`);
   process.exit(1);
 }
-console.log('\n[ok] all six SDK packages pack cleanly.');
+console.log('\n[ok] all SDK packages pack cleanly.');
