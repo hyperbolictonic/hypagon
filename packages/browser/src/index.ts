@@ -1,4 +1,5 @@
 export * from './target.ts';
+export * from './cdp-helpers.ts';
 export * from './primitives/options.ts';
 export * from './primitives/page-scripts.ts';
 export * from './primitives/contracts.ts';
