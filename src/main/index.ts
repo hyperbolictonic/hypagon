@@ -356,15 +356,32 @@ async function createWindow() {
 
 app.whenReady().then(createWindow);
 
-let remoteShutdownStarted = false;
-app.on('before-quit', () => {
+let shutdownStarted = false;
+
+/**
+ * One quit barrier: stop the tunnel, then the tool engine.
+ *
+ * The engine owns a launched Chrome when `HYPAGON_ENGINE=chrome`, so it must be
+ * closed (process + temp profile) before the app process exits.
+ */
+async function shutdownServices(): Promise<void> {
   services.shutdown();
-});
+  const remote = services.remote;
+  if (remote?.gateway.running()) {
+    await remote.stop().catch((error) => {
+      chassis.log('warn', `Remote shutdown failed: ${error instanceof Error ? error.message : String(error)}`);
+    });
+  }
+  await chassis.toolEngine.close().catch((error) => {
+    chassis.log('warn', `Tool engine shutdown failed: ${error instanceof Error ? error.message : String(error)}`);
+  });
+}
+
 app.on('before-quit', (event) => {
-  if (!services.remote || !services.remote.gateway.running() || remoteShutdownStarted) return;
+  if (shutdownStarted) return;
   event.preventDefault();
-  remoteShutdownStarted = true;
-  void services.remote.stop().finally(() => app.quit());
+  shutdownStarted = true;
+  void shutdownServices().finally(() => app.quit());
 });
 
 app.on('window-all-closed', () => {

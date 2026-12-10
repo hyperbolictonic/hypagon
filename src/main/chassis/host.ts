@@ -35,6 +35,7 @@ import type { DecisionSurface } from '../decide/decision-surface.js';
 import type { ConsoleLogBuffer } from '../diagnostics/console-log.js';
 import type { WindowSurface } from '../window/window-surface.js';
 import type { Primitives } from '../primitives/primitives.js';
+import type { ToolEngine } from '../engine/tool-engine.js';
 import type { ActionLedger } from '../telemetry/action-ledger.js';
 import type { ConstructHarvester } from '../harvester/markdown.js';
 import type { TrayManager } from '../tray/tray-manager.js';
@@ -79,6 +80,8 @@ export interface ChassisHost {
   readonly shieldBreaker: ShieldBreaker;
   readonly consentPolicy: ConsentPolicy;
   readonly primitives: Primitives;
+  /** The environment-selected primitives backend routes resolve through. */
+  readonly toolEngine: ToolEngine;
   readonly actionLedger: ActionLedger;
   readonly harvester: ConstructHarvester;
   /** Monotonic page revision; the accessors bump it. */
