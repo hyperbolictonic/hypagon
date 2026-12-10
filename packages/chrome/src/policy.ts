@@ -20,9 +20,13 @@ export interface AuditLine {
 
 /** When to use: narrowing what a CDP connection may do, and observing every call. */
 export interface CdpPolicy {
-  /** Refuse input, navigation, tab creation and activation. */
+  /** Refuse the whole `Input.` namespace, navigation, tab creation and activation. */
   readOnly?: boolean;
-  /** When set, `Page.navigate` must target one of these origins. */
+  /**
+   * Navigation guard for `Page.navigate`, `Target.createTarget` and attach.
+   * This is not a sandbox: `evaluate` can navigate the page directly, so the
+   * list constrains the SDK's navigation entry points, not arbitrary script.
+   */
   allowedOrigins?: string[];
   /** Extra methods to refuse, on top of the built-in destructive list. */
   blockedMethods?: string[];
@@ -32,6 +36,13 @@ export interface CdpPolicy {
   audit?: (line: AuditLine) => void;
   /** Replace the default secret stripping for protocol events. */
   redactEvent?: (event: CdpEvent) => CdpEvent;
+}
+
+interface OriginRule {
+  scheme?: string;
+  host: string;
+  wildcard: boolean;
+  port?: string;
 }
 
 const DEFAULT_BLOCKED_METHODS = [
@@ -51,21 +62,18 @@ const DEFAULT_BLOCKED_METHODS = [
 ] as const;
 
 const READ_ONLY_BLOCKED_METHODS = [
-  'Input.dispatchMouseEvent',
-  'Input.dispatchKeyEvent',
-  'Input.dispatchTouchEvent',
-  'Input.insertText',
-  'Input.setIgnoreInputEvents',
   'Page.navigate',
   'Page.navigateToHistoryEntry',
   'Page.reload',
   'Page.bringToFront',
   'Target.createTarget',
+  'Target.attachToTarget',
   'Target.activateTarget',
 ] as const;
 
 const RUNTIME_ENABLE_METHODS = ['Runtime.enable', 'Console.enable'] as const;
 const SECRET_HEADERS = new Set(['authorization', 'cookie', 'set-cookie']);
+const DEFAULT_PORTS: Record<string, string> = { http: '80', https: '443', ws: '80', wss: '443' };
 
 function matchesMethod(method: string, entries: readonly string[]): boolean {
   return entries.some((entry) => method === entry || method.startsWith(`${entry}.`));
@@ -75,31 +83,92 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** When to use: deciding whether a navigate or attach URL fits the allow list. */
+function effectivePort(parsed: URL): string {
+  return parsed.port || DEFAULT_PORTS[parsed.protocol.slice(0, -1)] || '';
+}
+
+function parseOriginRule(entry: string): OriginRule | null {
+  const text = entry.trim().toLowerCase();
+  if (!text) return null;
+  const schemeIndex = text.indexOf('://');
+  if (schemeIndex === -1) {
+    const wildcard = text.startsWith('*.');
+    const host = wildcard ? text.slice(2) : text;
+    if (!host || host.includes('*') || host.includes('/') || host.includes(':')) return null;
+    return { host, wildcard };
+  }
+  const scheme = text.slice(0, schemeIndex);
+  if (!/^[a-z][a-z0-9+.-]*$/.test(scheme)) return null;
+  const authority = (text.slice(schemeIndex + 3).split(/[/?#]/)[0] ?? '');
+  if (!authority || authority.includes('@')) return null;
+  const bracketEnd = authority.startsWith('[') ? authority.indexOf(']') : -1;
+  const hostPart = bracketEnd === -1 ? (authority.split(':')[0] ?? '') : authority.slice(0, bracketEnd + 1);
+  const portPart =
+    bracketEnd === -1
+      ? authority.includes(':')
+        ? authority.slice(authority.lastIndexOf(':') + 1)
+        : ''
+      : authority.slice(bracketEnd + 1).replace(/^:/, '');
+  const wildcard = hostPart.startsWith('*.');
+  const host = wildcard ? hostPart.slice(2) : hostPart;
+  if (!host || host.includes('*')) return null;
+  if (portPart && !/^\d+$/.test(portPart)) return null;
+  return { scheme, host, wildcard, ...(portPart ? { port: portPart } : {}) };
+}
+
+function matchesOriginRule(parsed: URL, rule: OriginRule): boolean {
+  const scheme = parsed.protocol.slice(0, -1).toLowerCase();
+  if (rule.scheme && rule.scheme !== scheme) return false;
+  if (rule.port && rule.port !== effectivePort(parsed)) return false;
+  const host = parsed.hostname.toLowerCase();
+  if (rule.wildcard) return host !== rule.host && host.endsWith(`.${rule.host}`);
+  return host === rule.host;
+}
+
+/**
+ * When to use: putting a URL in a log or refusal reason without credentials or a
+ * query. Invalid values collapse to a placeholder so nothing leaks by accident.
+ */
+export function redactUrl(value: string): string {
+  try {
+    const parsed = new URL(value);
+    parsed.username = '';
+    parsed.password = '';
+    parsed.search = '';
+    parsed.hash = '';
+    return parsed.toString();
+  } catch {
+    return '<invalid url>';
+  }
+}
+
+/**
+ * When to use: deciding whether a navigate, target-create or attach URL fits the
+ * allow list. Host-only rules match any scheme/port; a rule with a scheme or port
+ * carries it. `*.example.org` requires a real subdomain, not the apex.
+ */
 export function isOriginAllowed(url: string, allowedOrigins: readonly string[] | undefined): boolean {
   if (!allowedOrigins || allowedOrigins.length === 0) return true;
   if (url === 'about:blank') return true;
-  let origin: string;
+  let parsed: URL;
   try {
-    origin = new URL(url).origin;
+    parsed = new URL(url);
   } catch {
     return false;
   }
-  if (origin === 'null') return false;
+  if (parsed.origin === 'null') return false;
   return allowedOrigins.some((entry) => {
-    const rule = entry.trim().toLowerCase();
-    if (!rule) return false;
-    if (rule.startsWith('*.')) {
-      const suffix = rule.slice(1);
-      const host = new URL(origin).hostname.toLowerCase();
-      return host === rule.slice(2) || host.endsWith(suffix);
-    }
-    try {
-      return new URL(rule).origin === origin.toLowerCase();
-    } catch {
-      return false;
-    }
+    const rule = parseOriginRule(entry);
+    return rule !== null && matchesOriginRule(parsed, rule);
   });
+}
+
+function urlRefusal(method: string, params: Record<string, unknown> | undefined, policy: CdpPolicy): string | null {
+  const url = typeof params?.url === 'string' ? params.url : '';
+  if (!isOriginAllowed(url, policy.allowedOrigins)) {
+    return `origin is not allowed: ${redactUrl(url)}`;
+  }
+  return null;
 }
 
 function refusalReason(
@@ -114,12 +183,11 @@ function refusalReason(
   if (policy.allowRuntimeEnable !== true && matchesMethod(method, RUNTIME_ENABLE_METHODS)) {
     return 'Runtime.enable is disabled; set allowRuntimeEnable to permit it';
   }
-  if (policy.readOnly === true && matchesMethod(method, READ_ONLY_BLOCKED_METHODS)) {
+  if (policy.readOnly === true && (method.startsWith('Input.') || matchesMethod(method, READ_ONLY_BLOCKED_METHODS))) {
     return 'readOnly policy refused a mutating method';
   }
-  if (method === 'Page.navigate') {
-    const url = typeof params?.url === 'string' ? params.url : '';
-    if (!isOriginAllowed(url, policy.allowedOrigins)) return `origin is not allowed: ${url}`;
+  if (method === 'Page.navigate' || method === 'Target.createTarget') {
+    return urlRefusal(method, params, policy);
   }
   return null;
 }
@@ -166,9 +234,16 @@ function stripSecretHeaders(headers: unknown): unknown {
   return kept;
 }
 
+function deleteKeyCaseInsensitive(record: Record<string, unknown>, key: string): void {
+  for (const name of Object.keys(record)) {
+    if (name.toLowerCase() === key) delete record[name];
+  }
+}
+
 function redactPart(part: Record<string, unknown>): Record<string, unknown> {
   const copy = { ...part };
   if (copy.headers !== undefined) copy.headers = stripSecretHeaders(copy.headers);
+  deleteKeyCaseInsensitive(copy, 'headerstext');
   delete copy.postData;
   delete copy.postDataEntries;
   return copy;
@@ -183,6 +258,7 @@ export function redactCdpEvent(event: CdpEvent): CdpEvent {
   const params: Record<string, unknown> = { ...event.params };
   delete params.postData;
   delete params.postDataEntries;
+  deleteKeyCaseInsensitive(params, 'headerstext');
   if (params.headers !== undefined) params.headers = stripSecretHeaders(params.headers);
   for (const key of ['request', 'response'] as const) {
     const part = params[key];

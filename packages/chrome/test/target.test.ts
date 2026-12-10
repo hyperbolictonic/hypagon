@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { FULL_CAPABILITIES } from '@hyperbolictonic/hypagon-browser';
 import type { CdpEvent } from '@hyperbolictonic/hypagon-browser';
 
-import { createChromeTarget } from '../src/target.ts';
+import { createChromeTarget, createPageTarget } from '../src/target.ts';
 import type { CdpConnection } from '../src/connection.ts';
 
 interface Call {
@@ -207,4 +207,53 @@ test('reports FULL_CAPABILITIES and the chrome-cdp kind', () => {
 
   assert.equal(target.kind, 'chrome-cdp');
   assert.deepEqual(target.capabilities, FULL_CAPABILITIES);
+  assert.equal(Object.isFrozen(FULL_CAPABILITIES), true);
+  assert.equal(Object.isFrozen(FULL_CAPABILITIES.refusedMethods), true);
 });
+
+test('createPageTarget accepts an empty policy without enabling Runtime', async () => {
+  const { fake, cdp } = connection();
+  fake.handlers.set('Target.createTarget', () => ({ targetId: 'target-1' }));
+  fake.handlers.set('Target.attachToTarget', () => ({ sessionId: 'session-1' }));
+
+  const target = await createPageTarget(cdp, 'https://example.test/', { policy: {} });
+
+  assert.equal(target.url(), 'https://example.test/');
+  assert.ok(fake.methods().includes('Page.enable'));
+  assert.equal(fake.methods().includes('Runtime.enable'), false);
+});
+
+test('createPageTarget enables Runtime only when the policy permits it', async () => {
+  const { fake, cdp } = connection();
+  fake.handlers.set('Target.createTarget', () => ({ targetId: 'target-1' }));
+  fake.handlers.set('Target.attachToTarget', () => ({ sessionId: 'session-1' }));
+
+  await createPageTarget(cdp, 'https://example.test/', { policy: { allowRuntimeEnable: true } });
+
+  assert.ok(fake.methods().includes('Runtime.enable'));
+});
+
+test('createPageTarget refuses target creation under readOnly before sending anything', async () => {
+  const { fake, cdp } = connection();
+
+  await assert.rejects(
+    createPageTarget(cdp, 'https://example.test/', { policy: { readOnly: true } }),
+    /CDP policy refused Target\.createTarget/,
+  );
+
+  assert.deepEqual(fake.calls, []);
+});
+
+test('createPageTarget applies the origin allow list before Target.createTarget', async () => {
+  const { fake, cdp } = connection();
+
+  await assert.rejects(
+    createPageTarget(cdp, 'https://evil.test/', {
+      policy: { allowedOrigins: ['https://ok.test'] },
+    }),
+    /origin is not allowed/,
+  );
+
+  assert.deepEqual(fake.calls, []);
+});
+

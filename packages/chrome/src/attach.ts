@@ -2,11 +2,13 @@
  * Discovery and attachment over Chrome's local DevTools HTTP surface.
  *
  * The HTTP endpoint only ever answers on loopback in this package: a remote
- * host would expose the whole browser, so it is refused before any request.
+ * host would expose the whole browser, so it is refused before any request, and
+ * every discovered WebSocket is re-checked before it is connected.
  */
 import type { BrowserTarget } from '@hyperbolictonic/hypagon-browser';
-import { connect, type CdpConnection } from './connection.ts';
-import { governedSend, isOriginAllowed, type CdpPolicy } from './policy.ts';
+import { connect as connectWebSocket, type CdpConnection } from './connection.ts';
+import { assertLoopbackHost, assertLoopbackWebSocket } from './loopback.ts';
+import { governedSend, isOriginAllowed, redactUrl, type CdpPolicy } from './policy.ts';
 import { createChromeTarget } from './target.ts';
 
 /** When to use: reading `/json/list`; one debuggable page or worker. */
@@ -42,22 +44,21 @@ export interface AttachedChrome {
 /** When to use: tuning which page `attachToChrome` picks and how it is policed. */
 export interface AttachChromeOptions extends DiscoverChromeOptions {
   port: number;
+  /** Pick a page by exact URL. Mutually exclusive with `pageId` (which wins). */
   targetUrl?: string;
+  /** Pick a page by target id. */
+  pageId?: string;
+  /** Opt in to the first page when neither `targetUrl` nor `pageId` is given. */
+  allowFirstPage?: boolean;
   policy?: CdpPolicy;
+  /** Test seam: replace the WebSocket connector. */
+  connect?: (url: string) => Promise<CdpConnection>;
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
-
-function assertLoopback(host: string): void {
-  if (!LOOPBACK_HOSTS.has(host.toLowerCase())) {
-    throw new Error(`refusing non-loopback Chrome host: ${host}`);
-  }
-}
-
-function defaultFetchJson(url: string): Promise<unknown> {
-  return fetch(url, { signal: AbortSignal.timeout(5_000) }).then((response) => {
+function defaultFetchJson(url: string, timeoutMs: number): Promise<unknown> {
+  return fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) }).then((response) => {
     if (!response.ok) throw new Error(`${url} responded ${response.status}`);
     return response.json();
   });
@@ -88,9 +89,11 @@ export async function discoverChrome(
   options: DiscoverChromeOptions = {},
 ): Promise<ChromeDiscovery> {
   const host = options.host ?? '127.0.0.1';
-  assertLoopback(host);
-  const fetchJson = options.fetchJson ?? defaultFetchJson;
+  assertLoopbackHost(host);
   const deadline = Date.now() + (options.timeoutMs ?? 5_000);
+  const fetchJson =
+    options.fetchJson ??
+    ((url: string) => defaultFetchJson(url, Math.max(1, deadline - Date.now())));
   const base = `http://${host}:${port}`;
   let last: Error | null = null;
   do {
@@ -99,7 +102,11 @@ export async function discoverChrome(
       if (typeof version.webSocketDebuggerUrl !== 'string' || !version.webSocketDebuggerUrl) {
         throw new Error('Chrome did not report a browser WebSocket');
       }
+      assertLoopbackWebSocket(version.webSocketDebuggerUrl);
       const pages = parsePages(await fetchJson(`${base}/json/list`));
+      for (const page of pages) {
+        if (page.webSocketDebuggerUrl) assertLoopbackWebSocket(page.webSocketDebuggerUrl);
+      }
       return { browserWs: version.webSocketDebuggerUrl, pages };
     } catch (error) {
       last = error instanceof Error ? error : new Error(String(error));
@@ -111,33 +118,40 @@ export async function discoverChrome(
   );
 }
 
-function selectPage(pages: readonly ChromePageInfo[], targetUrl?: string): ChromePageInfo | null {
-  if (targetUrl) {
-    const exact = pages.find((page) => page.url === targetUrl);
-    if (exact) return exact;
+function selectPage(pages: readonly ChromePageInfo[], options: AttachChromeOptions): ChromePageInfo | null {
+  if (options.pageId) return pages.find((page) => page.id === options.pageId) ?? null;
+  if (options.targetUrl) return pages.find((page) => page.url === options.targetUrl) ?? null;
+  if (options.allowFirstPage === true) return pages.find((page) => page.type === 'page') ?? pages[0] ?? null;
+  return null;
+}
+
+function assertAttachOrigin(url: string, policy: CdpPolicy | undefined): void {
+  if (!isOriginAllowed(url, policy?.allowedOrigins)) {
+    throw new Error(`CDP policy refused attach: origin is not allowed: ${redactUrl(url)}`);
   }
-  return pages.find((page) => page.type === 'page') ?? pages[0] ?? null;
 }
 
 /** When to use: attaching a `BrowserTarget` to a page already running in Chrome. */
 export async function attachToChrome(options: AttachChromeOptions): Promise<AttachedChrome> {
   const host = options.host ?? '127.0.0.1';
-  assertLoopback(host);
-  if (options.targetUrl && !isOriginAllowed(options.targetUrl, options.policy?.allowedOrigins)) {
-    throw new Error(`CDP policy refused attach: origin is not allowed: ${options.targetUrl}`);
-  }
+  assertLoopbackHost(host);
+  if (options.targetUrl) assertAttachOrigin(options.targetUrl, options.policy);
   const discovery = await discoverChrome(options.port, {
     host,
     timeoutMs: options.timeoutMs,
     fetchJson: options.fetchJson,
   });
-  const page = selectPage(discovery.pages, options.targetUrl);
-  if (!page) throw new Error(`no page target found on ${host}:${options.port}`);
-  if (!isOriginAllowed(page.url, options.policy?.allowedOrigins)) {
-    throw new Error(`CDP policy refused attach: origin is not allowed: ${page.url}`);
+  const page = selectPage(discovery.pages, options);
+  if (!page) {
+    throw new Error(
+      `no page target selected on ${host}:${options.port}; pass targetUrl or pageId, ` +
+        'or set allowFirstPage: true',
+    );
   }
+  assertAttachOrigin(page.url, options.policy);
 
-  const connection = await connect(discovery.browserWs);
+  const connector = options.connect ?? connectWebSocket;
+  const connection = await connector(discovery.browserWs);
   const browserSend = governedSend(connection, options.policy);
   try {
     const { sessionId } = await browserSend<{ sessionId: string }>('Target.attachToTarget', {
@@ -150,7 +164,7 @@ export async function attachToChrome(options: AttachChromeOptions): Promise<Atta
       policy: options.policy,
     });
     await target.sendCommand('Page.enable');
-    await target.sendCommand('Runtime.enable');
+    if (options.policy?.allowRuntimeEnable === true) await target.sendCommand('Runtime.enable');
     return { connection, target };
   } catch (error) {
     connection.close();

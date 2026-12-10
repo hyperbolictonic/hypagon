@@ -13,7 +13,7 @@ import type {
   CdpEventListener,
 } from '@hyperbolictonic/hypagon-browser';
 import type { CdpConnection, CdpSend } from './connection.ts';
-import { applyPolicy, governedSend, redactCdpEvent, type CdpPolicy } from './policy.ts';
+import { applyPolicy, governedSend, isOriginAllowed, redactCdpEvent, redactUrl, type CdpPolicy } from './policy.ts';
 
 /** When to use: constructing a target — a stable id, starting URL and policy. */
 export interface ChromeTargetOptions {
@@ -223,6 +223,9 @@ export async function createPageTarget(
   options: ChromeTargetOptions = {},
 ): Promise<BrowserTarget> {
   const { policy } = options;
+  if (!isOriginAllowed(url, policy?.allowedOrigins)) {
+    throw new Error(`CDP policy refused Target.createTarget: origin is not allowed: ${redactUrl(url)}`);
+  }
   const browserSend = governedSend(connection, policy);
   const { targetId } = await browserSend<{ targetId: string }>('Target.createTarget', { url });
   const { sessionId } = await browserSend<{ sessionId: string }>('Target.attachToTarget', {
@@ -232,7 +235,7 @@ export async function createPageTarget(
   const target = createChromeTarget(connection, sessionId, { ...options, id: options.id ?? targetId, url });
   try {
     await target.sendCommand('Page.enable');
-    await target.sendCommand('Runtime.enable');
+    if (policy?.allowRuntimeEnable === true) await target.sendCommand('Runtime.enable');
   } catch (error) {
     await target.close();
     throw error;
