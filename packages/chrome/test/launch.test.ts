@@ -85,6 +85,14 @@ test('buildArgs toggles headless and remote origins', () => {
   assert.ok(args.includes('--lang=en-GB'));
 });
 
+test('buildArgs uses the requested start URL as the last positional argument', () => {
+  const startUrl = 'data:text/html,<title>engine-smoke</title><p>ok</p>';
+  const args = buildArgs({ userDataDir: 'profile-dir', startUrl });
+
+  assert.equal(args[args.length - 1], startUrl);
+  assert.equal(buildArgs({ userDataDir: 'profile-dir', startUrl: '   ' })[args.length - 1], 'about:blank');
+});
+
 test('close keeps a caller-supplied profile directory', async () => {
   const dir = await tempDir();
   const launched = await launchChrome(
