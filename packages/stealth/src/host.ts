@@ -24,6 +24,13 @@ export interface HumanizedBrowserHostOptions
   extends Omit<BrowserHostOptions, 'input' | 'findSealed' | 'resolveSealedToken'> {
   /** Pacing knobs; defaults to `DEFAULT_INPUT_PROFILE`. */
   profile?: Partial<InputProfile>;
+  /**
+   * When true, build the host without a pointer/keyboard port.
+   *
+   * Observe, find, read and evaluate still work; act fails with `NOT_SUPPORTED`
+   * because no input driver is attached. Defaults to false (input enabled).
+   */
+  readOnly?: boolean;
   /** Shadow Walk policy for sealed discovery. */
   sealed?: SealedSettings;
   reporter?: InputTelemetryReporter;
@@ -46,7 +53,7 @@ export function createHumanizedBrowserHost(options: HumanizedBrowserHostOptions)
 
 /** When to use: another app that wants the host and the `Primitives` facade together. */
 export function createHumanizedBrowserTools(options: HumanizedBrowserHostOptions): HumanizedBrowserTools {
-  const { profile, sealed, reporter, native, clipboard, metrics, ...hostOptions } = options;
+  const { profile, sealed, reporter, native, clipboard, metrics, readOnly, ...hostOptions } = options;
   const input = new HumanizedInput({
     profile: { ...DEFAULT_INPUT_PROFILE, ...profile },
     reporter,
@@ -68,7 +75,7 @@ export function createHumanizedBrowserTools(options: HumanizedBrowserHostOptions
   const settings = sealed ?? DEFAULT_SEALED_SETTINGS;
   const host = createBrowserHost({
     ...hostOptions,
-    input: port,
+    input: readOnly === true ? undefined : port,
     findSealed: (opts) => findSealedControls(options.target, opts, settings),
     resolveSealedToken: (token) => resolveSealedToken(options.target, token),
   });
