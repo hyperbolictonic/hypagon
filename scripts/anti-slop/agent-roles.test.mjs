@@ -10,8 +10,10 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const KIT = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '');
@@ -46,6 +48,30 @@ kitTest('shipped agents deny edits: read-only is the role, not a preference', ()
       /action:\s*shell[\s\S]{0,80}?effect:\s*deny/,
       `${file} has an unrestricted shell, which is edit access by another route`,
     );
+  }
+});
+
+kitTest('the on-call reviewer is opt-in: installed only when asked for', () => {
+  // An expensive reviewer nobody asked for is a bill, not a feature. The default
+  // install must not carry it; --goat-reviewer pins the model and installs it.
+  const tmp = mkdtempSync(path.join(tmpdir(), 'antislop-goat-'));
+  const run = (args) => spawnSync(process.execPath, [path.join(KIT, 'install.mjs'), tmp, ...args], { encoding: 'utf8' });
+  try {
+    const plain = run(['--no-reviewer', '--no-goat-reviewer']);
+    assert.equal(plain.status, 0, plain.stderr);
+    assert.equal(
+      existsSync(path.join(tmp, '.opencode', 'agents', 'goat-code-reviewer.md')),
+      false,
+      'a default install must not ship the on-call reviewer',
+    );
+
+    const asked = run(['--no-reviewer', '--goat-reviewer', 'opencode/gpt-6.2-astra']);
+    assert.equal(asked.status, 0, asked.stderr);
+    const file = path.join(tmp, '.opencode', 'agents', 'goat-code-reviewer.md');
+    assert.equal(existsSync(file), true, 'the flag must install it');
+    assert.match(readFileSync(file, 'utf8'), /^model: opencode\/gpt-6\.2-astra$/m);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
   }
 });
 

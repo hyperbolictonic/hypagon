@@ -23,6 +23,10 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { gateArgs, outputMode } from './cli.mjs';
+import { loadConfig } from './config.mjs';
+import { reportArming } from './arming.mjs';
+import { capRows, printHidden, firstPerKey } from './gate-report.mjs';
 
 /** Repo-relative .md files, excluding tooling and generated noise. */
 export function repoMarkdownFiles(root) {
@@ -163,17 +167,36 @@ export function checkMarkdown(file, root) {
 }
 
 function main() {
+  const config = loadConfig();
+  const { args } = gateArgs({
+    argv: process.argv.slice(2),
+    usage:
+      'Usage: node check-docs-links.mjs [--summary] [--no-summary] [--help]\n' +
+      'Checks every .md file for local-disk references, broken relative targets\n' +
+      'and stale #anchors. Links must be repo-relative so they work on GitHub.',
+    spec: { '--summary': 'flag', '--no-summary': 'flag' },
+    defaults: {},
+  });
+  // `--summary` changes rendering only: same scan, same exit code, same arming.
+  const mode = outputMode(args, config);
   const root = process.cwd();
   const files = repoMarkdownFiles(root);
-  let broken = 0;
+  const rows = [];
   for (const file of files) {
     for (const p of checkMarkdown(file.full, root)) {
-      console.log(`BROKEN (${p.reason}): ${file.rel} -> ${p.link}`);
-      broken++;
+      rows.push({ file: file.rel, text: `BROKEN (${p.reason}): ${file.rel} -> ${p.link}` });
     }
   }
+  // Summary shows the first problem per file, then caps; the hidden count is
+  // every problem not printed, so the total is always recoverable.
+  const unique = mode === 'summary' ? firstPerKey(rows, (row) => row.file) : rows;
+  const { shown, hidden } = capRows(unique, mode);
+  for (const row of shown) console.log(row.text);
+  printHidden(hidden + (rows.length - unique.length), 'problem(s)');
+  const broken = rows.length;
   if (broken === 0) {
-    console.log(`[ok] Docs link check passed (${files.length} markdown file(s), no local-disk references, no broken links/anchors).`);
+    reportArming({ state: 'armed', scanned: files.length });
+console.log(`[ok] Docs link check passed (${files.length} markdown file(s), no local-disk references, no broken links/anchors).`);
     process.exit(0);
   }
   console.error(

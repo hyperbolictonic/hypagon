@@ -28,17 +28,18 @@ import {
   matchesAnyGlob, gateArgs, outputMode, resolveScanTarget,
 } from './cli.mjs';
 import { loadConfig, scanExtensions } from './config.mjs';
-import { baselineGate, loadBaseline } from './baseline.mjs';
+import { baselineGate, loadBaseline, validateBaselineArgs } from './baseline.mjs';
+import { reportArming } from './arming.mjs';
 
 // --- args -------------------------------------------------------------------
 // Defaults < anti-slop.config.json < CLI flags.
 const cfgDups = (loadConfig().duplicates ?? {});
 const { args } = gateArgs({
   argv: process.argv.slice(2),
-  usage: 'Usage: node check-duplicates.mjs [--src src] [--min-tokens 50] [--threshold 3] [--baseline file] [--update-baseline] [--summary] [--no-summary] [--quiet]\n' +
+  usage: 'Usage: node check-duplicates.mjs [--src src] [--min-tokens 50] [--threshold 3] [--baseline file] [--update-baseline [--dry-run] [--force]] [--summary] [--no-summary] [--quiet]\n' +
          'Config: anti-slop.config.json "duplicates" section (src, minTokens, threshold, ignore globs, includeTests).\n' +
          'With a baseline file (default anti-slop.baseline.json) the gate fails only on NEW clones.',
-  spec: { '--src': 'string', '--min-tokens': 'number', '--threshold': 'number', '--baseline': 'string', '--update-baseline': 'flag', '--summary': 'flag', '--no-summary': 'flag', '--quiet': 'flag', '--include-tests': 'flag' },
+  spec: { '--src': 'string', '--min-tokens': 'number', '--threshold': 'number', '--baseline': 'string', '--update-baseline': 'flag', '--dry-run': 'flag', '--force': 'flag', '--summary': 'flag', '--no-summary': 'flag', '--quiet': 'flag', '--include-tests': 'flag' },
   defaults: {
     src: cfgDups.src ?? 'src',
     minTokens: cfgDups.minTokens ?? 50,
@@ -46,6 +47,7 @@ const { args } = gateArgs({
     includeTests: cfgDups.includeTests ?? false,
   },
 });
+validateBaselineArgs(args);
 if (args.minTokens < 10) {
   console.error('min-tokens must be a number >= 10');
   process.exit(1);
@@ -166,6 +168,7 @@ const pct = totalAll > 0 ? (totalDup / totalAll) * 100 : 0;
 console.log(`Checked ${files.length} files (${totalAll} lines), min-tokens=${K}, threshold=${args.threshold}%`);
 
 if (regions.length === 0) {
+  reportArming({ state: 'armed', scanned: files.length });
   console.log('[ok] No duplicates found.');
   process.exit(0);
 }
@@ -177,6 +180,7 @@ const summary = outputMode(args, loadConfig());
 const quiet = Boolean(args.quiet);
 const MAX_REPORT = summary === 'summary' ? 3 : 40;
 
+reportArming({ state: 'armed', scanned: files.length });
 if (quiet) {
   console.log(`[ok] duplicates: ${regions.length} region(s), ${totalDup}/${totalAll} lines (${pct.toFixed(1)}%)`);
 } else {
@@ -235,7 +239,19 @@ const decision = baselineGate({
   args,
   section: 'duplicates',
   current: perFileDup,
-  extra: { totalDuplicatedLines: totalDup },
+  extra: {
+    totalDuplicatedLines: totalDup,
+    // Only fields that change the COUNTED SET belong here. `threshold` is a
+    // ratio failure policy (run-gates pins it to 0), so stamping it made every
+    // gate run disagree with a standalone snapshot without anything counted
+    // differently.
+    config: {
+      src: args.src,
+      minTokens: args.minTokens,
+      includeTests: Boolean(args.includeTests),
+      ignore: [...IGNORE_GLOBS].sort(),
+    },
+  },
   unit: 'duplicated line(s)',
   fixLine: 'Fix: extract into existing shared modules (see the reuse-before-create skill).',
 });
@@ -247,7 +263,7 @@ if (args.threshold > 0 && pct > args.threshold) {
     `\n[x] Duplicate-code check FAILED (${pct.toFixed(1)}% > ${args.threshold}%).\n` +
     '    Fix: extract duplicates into existing shared modules (see the reuse-before-create skill).\n' +
     '    Do NOT weaken the threshold or add ignore comments to pass.\n' +
-    '    Adopting a repo with legacy duplication? Snapshot it once:\n' +
+    '    Adopting a repo with legacy duplication? Review with --dry-run, then snapshot:\n' +
     `    node scripts/anti-slop/check-duplicates.mjs --update-baseline — the gate then fails only on NEW clones.`
   );
   process.exit(1);

@@ -21,7 +21,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { gateArgs } from './cli.mjs';
-import { DIGEST_INSTRUCTION, isContextMode, MARKER_REL } from './context-mode.mjs';
+import { DIGEST_INSTRUCTION, isContextMode, MARKER_REL, readContextMode } from './context-mode.mjs';
 
 /** Token estimate for prose: chars / 4, rounded up. */
 export function estimateTokens(text) {
@@ -209,17 +209,71 @@ function formatReport({ entries, groups, total, mode = 'standard' }) {
 }
 
 /**
- * Print both modes and return the exit code. The mode is installed into a repo;
- * the kit source installs into others and keeps its own AGENTS.md, which lean
- * never touches — so the half-the-default target only applies where a lean
- * install is possible.
+ * Whether `opencode.json` registers the digest, or `null` when there is no
+ * readable config. The null matters: a repo without the file has not contradicted
+ * anything, and guessing there would be the same false positive as #88/#89.
+ */
+function digestRegistered(root) {
+  const file = path.join(root, 'opencode.json');
+  if (!existsSync(file)) return null;
+  try {
+    const config = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+    const entries = Array.isArray(config.instructions) ? config.instructions : [];
+    return entries.some(
+      (entry) =>
+        typeof entry === 'string' &&
+        entry.replace(/\\/g, '/').replace(/^\.\//, '') === DIGEST_INSTRUCTION,
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Print both modes and return the exit code.
+ *
+ * Lean owns exactly one lever: it stops loading the digest. Everything else in
+ * the always-on set — the repo's own AGENTS.md, and the skill/command/agent
+ * metadata — is a floor the installer never changes. So the half-the-default
+ * target is only meaningful where it is reachable: a repo whose floor is already
+ * above half can never get there, and failing it forever trains people to ignore
+ * the check (#89). The check fails when what is recorded and what is loaded
+ * disagree, or when the target is reachable and missed.
  */
 function compareModes(root) {
   const standard = collectContext(root, 'standard');
   const lean = collectContext(root, 'lean');
   const ratio = standard.total === 0 ? 0 : lean.total / standard.total;
+  const digestTokens = standard.entries.find(
+    (entry) => entry.label === DIGEST_INSTRUCTION,
+  )?.tokens ?? 0;
+  const floor = standard.total - digestTokens;
+  const target = Math.floor(standard.total / 2);
+
   console.log(`standard  ${String(standard.total).padStart(5)} tok`);
   console.log(`lean      ${String(lean.total).padStart(5)} tok  (${Math.round(ratio * 100)}% of standard)`);
+  console.log(
+    `digest    ${String(digestTokens).padStart(5)} tok  (the only part lean removes; ` +
+      `floor ${floor} tok = AGENTS.md + metadata)`,
+  );
+
+  // The invariant that can actually fail. `collectContext` filters by the mode it
+  // is asked for, so comparing the two totals can never notice a mode that was
+  // flipped by hand: lean recorded, digest still registered, or the reverse.
+  if (existsSync(path.join(root, MARKER_REL))) {
+    const recorded = readContextMode(root);
+    const registered = digestRegistered(root);
+    if (registered !== null && registered !== (recorded === 'standard')) {
+      console.error(
+        `[x] mode drift: kit-version.json records "${recorded}", but opencode.json ` +
+          `${registered ? 'still registers' : 'does not register'} ${DIGEST_INSTRUCTION}.\n` +
+          `    A ${recorded} install ${recorded === 'standard' ? 'registers' : 'does not register'} it.\n` +
+          '    Fix: re-install in the recorded mode, or record the mode you actually run\n' +
+          '    (--context on install; the marker is scripts/anti-slop/kit-version.json).',
+      );
+      return 1;
+    }
+  }
   if (ratio <= 0.5) {
     console.log('[ok] lean is at or under half the default always-on context.');
     return 0;
@@ -228,6 +282,14 @@ function compareModes(root) {
     console.log(
       '[note] no kit marker: lean cannot be installed here (this is the kit source, or an\n' +
         '      un-installed repo), so the half-the-default target does not apply.',
+    );
+    return 0;
+  }
+  if (floor > target) {
+    console.log(
+      `[note] target unreachable here: lean can remove ${digestTokens} tok and no more,\n` +
+        `      leaving a ${floor} tok floor above the ${target} tok half-target. That floor is\n` +
+        '      this repo\'s own AGENTS.md and metadata, which the installer does not change.',
     );
     return 0;
   }
@@ -240,12 +302,14 @@ function main() {
     argv: process.argv.slice(2),
     usage:
       'Usage: node measure-context.mjs [--json] [--max-tokens N] [--root dir] [--context standard|lean]\n' +
-      '       node measure-context.mjs --compare  (both modes; fails when lean > half of standard)\n' +
+      '       node measure-context.mjs --compare  (both modes; fails on mode drift, or a reachable target missed)\n' +
       '       node measure-context.mjs --write docs/CONTEXT.md  (refresh the baseline block)\n' +
       '       node measure-context.mjs --check docs/CONTEXT.md  (CI: a stale block fails)\n' +
       'Measures the always-on context: instruction files plus skill/command/agent\n' +
       'name+description surfaces. Advisory; --max-tokens makes it a budget check.\n' +
-      '--compare is the #45 acceptance check: lean must use at most half the default.',
+      '--compare is the #45 acceptance check: it reports the digest saving and the floor,\n' +
+      'fails when the recorded mode and opencode.json disagree, and otherwise only where\n' +
+      'the half-target is reachable and missed.',
     spec: {
       '--json': 'flag',
       '--max-tokens': 'number',

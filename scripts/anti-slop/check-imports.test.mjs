@@ -8,8 +8,12 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 import { buildImportGraph, findCycles, loadAliases, resolveSpecifier } from './check-imports.mjs';
+
+const GATE = fileURLToPath(new URL('./check-imports.mjs', import.meta.url));
 
 function fixture(files) {
   const root = mkdtempSync(path.join(tmpdir(), 'antislop-imports-'));
@@ -183,6 +187,27 @@ test('findCycles: acyclic graph -> no cycles', () => {
     ['c.ts', new Set([])],
   ]);
   assert.deepEqual(findCycles(graph), []);
+});
+
+test('CLI: --summary keeps the exit code and caps the cycle list', () => {
+  const files = {};
+  for (let i = 0; i < 12; i++) {
+    files[`src/a${i}.ts`] = `import { b } from './b${i}';\n`;
+    files[`src/b${i}.ts`] = `import { a } from './a${i}';\n`;
+  }
+  const root = fixture(files);
+  try {
+    const plain = spawnSync(process.execPath, [GATE, '--src', 'src'], { cwd: root, encoding: 'utf8' });
+    const summary = spawnSync(process.execPath, [GATE, '--src', 'src', '--summary'], { cwd: root, encoding: 'utf8' });
+    assert.equal(plain.status, 1, plain.stderr);
+    assert.equal(summary.status, 1, 'a summary hides rows, never the failure');
+    assert.match(summary.stdout, /2 more violation\(s\) hidden - run without --summary/);
+    const count = (out) => out.split('\n').filter((line) => /^\s{2}a\d+\.ts ->/.test(line)).length;
+    assert.equal(count(plain.stdout), 12);
+    assert.equal(count(summary.stdout), 10);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('findCycles: deep cycle through many nodes does not blow the stack guard', () => {

@@ -59,37 +59,46 @@ State the job in user terms — not the component name — and run:
 After the gates: `node scripts/anti-slop/reuse-scope.mjs --base <base>`.
 
 ## Anti-slop skills
-
-- Before creating any new component, hook, utility, service or module: load the
-  `reuse-before-create` skill and check `docs/COMPONENT_INDEX.md`.
-- When working on Node/backend services, shared libraries or splitting a large file: load
-  `modular-architecture`.
-- After moving shared logic or extracting components: load `abstraction-review`.
-- Before marking any coding task complete: run the `verify-clean-code` checklist and
-  `npm run anti-slop:check`.
+<!-- anti-slop:protocol v1 — keep this line; upgrade-check looks for it -->
+- Before creating any new component, hook, or utility: load the `reuse-before-create` skill.
 - When building/refactoring React UI: load `react-composition-patterns`.
 - When touching state/effects/memo/context: load `react-state-and-effects`.
+- Before marking any coding task complete: run the `verify-clean-code` checklist.
 - A cited blocker is a claim: reproduce it before acting (`verify-claims`) — no
   `--no-verify`, no weakened gate, no fix for an unverified "bug".
-- A component that implements a drag, split, tab strip, modal or menu owns it with
+- Before adding a file, export or dependency: state the job in user terms and run
+  `node scripts/anti-slop/find-reuse.mjs "<job>"`; extend a match or say why it is new.
+- Before writing a spec for a new surface/capability: run
+  `find-reuse.mjs --preflight "<job>"` and record `@reuse verdict=… best=…` in the
+  spec header. Weak overlap is `ambiguous`, never a confident `new`.
+  Every new dialog/view/pane/sheet also needs `@surface <capability> - <summary>`.
+  A component that implements a drag, split, tab strip, modal or menu owns it with
   `@affordance <capability> - <summary>`; if an owner already exists, reuse it.
 - When adding or extending a feature: load `feature-architecture`; keep it additive
   (one slice + one registration) and reversible, with characterisation tests for any
   changed behaviour.
 - Verification is once per change set: `node scripts/anti-slop/run-gates.mjs` before
-  committing (or `npm run anti-slop:check`), not after every edit. It is a no-op on an
-  unchanged tree, and one batched command rather than ten.
+  committing (or `npm run gates` where defined), not after every edit. It is a no-op
+  on an unchanged tree, and one batched command rather than ten.
+- After installing or upgrading the kit: load `anti-slop-setup` and canary the
+  gates before trusting a green run; finish with
+  `node scripts/anti-slop/upgrade-check.mjs --doctor`.
+- Run it on a settled tree: a gate run that overlaps an editor gets no verdict
+  ("tree changed during the run"), not a red. Commit a kit upgrade as one commit
+  before the next upgrade; uncommitted kit files read as local edits.
 
 ## Cost: where work runs
-
 The session's whole context is re-sent on every turn, so a mechanical turn in a long
 chat is expensive whatever it returns.
-
+- Cost order: (1) the model's cached-read price, (2) context per request, (3) gate
+  runs and output flags. Cached read varies ~4.5x between models while input and
+  output are close; everything in (3) is third-order. Choose the model and trim the
+  context before optimising a gate.
 - Delegate only when it is cheaper. Price a turn from the usage export
   (GET /console/api/v2/usage/export?range=30d, sum cost_usd / tokens), not from list
   prices: a measured 330k turn is ~$0.003, while a fresh subagent's 20k cold start is
-  ~$0.0024 — a whole warm turn by itself. Break-even is ~2.2 turns at 330k, ~3 at
-  200k, ~6 at 100k. Below that, do it here.
+  ~$0.0024 — a whole warm turn by itself. Break-even is ~2.2 turns at 330k, more in a
+  smaller context. Below that, do it here.
 - Model choice is the cached-read price, not the input price: one model can bill 4.5x
   another purely on cached read while input and output are close.
 - Exception: bulk reads and greps. Their output sits in this context and is re-read
@@ -102,7 +111,8 @@ chat is expensive whatever it returns.
 - Keep decisions, design, judging a subagent's result and anything needing this
   conversation here. If the brief needs this conversation, it is not mechanical; if
   the report must be long, cap it ("failures only, under 20 lines").
-- Read-only is a role: reviewer, plan-reviewer and triage agents deny edits. The
-  session doing the work keeps them — a read-only coordinator turns a one-line edit
-  into brief + run + review, which loses at one-turn jobs. The kit's test for this
-  only covers the kit's own agents; nothing enforces it in your repo.
+- <!-- anti-slop:roles v1 --> Read-only is a role: reviewer, plan-reviewer and
+  triage agents deny edits. The session doing the work keeps them — a
+  read-only coordinator turns a one-line edit into brief + run + review,
+  which loses at one-turn jobs. The kit's test for this only covers the
+  kit's own agents; nothing enforces it in your repo.

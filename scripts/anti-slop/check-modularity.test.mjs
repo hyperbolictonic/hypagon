@@ -147,6 +147,27 @@ test('modularity: more exceptions than the cap is a pattern, not an exception', 
   rmSync(dir, { recursive: true, force: true });
 });
 
+test('modularity: --summary keeps the exit code and caps the detail list', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-mod-sum-'));
+  mkdirSync(path.join(dir, 'src'), { recursive: true });
+  const body = Array.from({ length: 520 }, (_, i) => `const v${i} = ${i};`).join('\n');
+  for (let i = 0; i < 12; i++) {
+    writeFileSync(path.join(dir, 'src', `big${i}.ts`), `${body}\n`);
+  }
+  try {
+    const plain = run(dir);
+    const summary = runArgs(dir, ['--summary']);
+    assert.equal(plain.status, 1);
+    assert.equal(summary.status, 1, 'a summary hides rows, never the failure');
+    assert.match(summary.stdout, /2 more violation\(s\) hidden - run without --summary/);
+    const count = (out) => out.split('\n').filter((line) => line.includes('[file]')).length;
+    assert.equal(count(plain.stdout), 12);
+    assert.equal(count(summary.stdout), 10);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('modularity: too many declared exports fails, and re-exports do not count', () => {
   const exports = Array.from({ length: 21 }, (_, i) => `export const v${i} = ${i};`).join('\n');
   const dir = fileRepo(0, exports);

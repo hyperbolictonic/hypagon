@@ -24,7 +24,9 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { EXCLUDE_DIRS } from './lib.mjs';
 import { loadConfig } from './config.mjs';
-import { applyIgnorePaths } from './cli.mjs';
+import { applyIgnorePaths, gateArgs, outputMode } from './cli.mjs';
+import { reportArming } from './arming.mjs';
+import { capRows, printHidden } from './gate-report.mjs';
 
 const TEXT_EXT = /\.(md|mjs|json|ts|tsx|js|jsx|mts|cjs|txt|yml|yaml)$/;
 
@@ -147,31 +149,33 @@ function textFiles(root) {
 }
 
 function main() {
-  const argv = process.argv.slice(2);
-  if (argv.includes('-h') || argv.includes('--help')) {
-    console.log(
-      'Usage: node check-encoding.mjs [--help]\n' +
+  const config = loadConfig();
+  const { args } = gateArgs({
+    argv: process.argv.slice(2),
+    usage:
+      'Usage: node check-encoding.mjs [--summary] [--no-summary] [--help]\n' +
       'Checks every text file for double-encoded UTF-8 (mojibake), BOMs and\n' +
       'corruption markers (control pictures, LRM/RLM, U+FFFD, C1 controls).\n' +
       'Build output (dist/, dist-electron/, build/, .output/, ...) is skipped.\n' +
       'Config: anti-slop.config.json "encoding" section (ignorePaths globs).',
-    );
-    process.exit(0);
-  }
+    spec: { '--summary': 'flag', '--no-summary': 'flag' },
+    defaults: {},
+  });
+  // `--summary` changes rendering only: same scan, same exit code, same arming.
+  const mode = outputMode(args, config);
 
   const root = process.cwd();
-  const cfg = loadConfig();
+  const cfg = config;
   const ignoreGlobs = Array.isArray(cfg.encoding?.ignorePaths) ? cfg.encoding.ignorePaths : [];
   const files = applyIgnorePaths(textFiles(root), ignoreGlobs, {
     label: 'encoding.ignorePaths',
     src: '.',
   });
-  let broken = 0;
+  const rows = [];
   for (const file of files) {
     const src = readFileSync(file.full, 'utf8');
     if (hasUtf8Bom(src)) {
-      console.log(`BROKEN (bom): ${file.rel}`);
-      broken++;
+      rows.push(`BROKEN (bom): ${file.rel}`);
       continue;
     }
     if (!isSuspectMojibake(src) && !hasCorruptionMarkers(src)) continue;
@@ -179,16 +183,22 @@ function main() {
       const repaired = repairDoubleEncodedUtf8(src);
       const clean =
         repaired !== null && !isSuspectMojibake(repaired) && !hasCorruptionMarkers(repaired);
-      console.log(`BROKEN (mojibake, ${clean ? 'repairable' : 'mixed-state'}): ${file.rel}`);
+      rows.push(`BROKEN (mojibake, ${clean ? 'repairable' : 'mixed-state'}): ${file.rel}`);
     } else {
-      console.log(
+      rows.push(
         `BROKEN (corrupt markers - control pictures, invisible marks or replacement chars): ${file.rel}`,
       );
     }
-    broken++;
   }
+  // `--summary` caps the list and counts the rest; the broken count and exit
+  // code are unchanged, so a summary can hide rows but never the failure.
+  const { shown, hidden } = capRows(rows, mode);
+  for (const line of shown) console.log(line);
+  printHidden(hidden, 'file(s)');
+  const broken = rows.length;
   if (broken === 0) {
-    console.log(`[ok] Encoding check passed (${files.length} text file(s), no BOM, no double-encoded UTF-8).`);
+    reportArming({ state: 'armed', scanned: files.length });
+console.log(`[ok] Encoding check passed (${files.length} text file(s), no BOM, no double-encoded UTF-8).`);
     process.exit(0);
   }
   console.error(

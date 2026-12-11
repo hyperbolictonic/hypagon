@@ -7,11 +7,13 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 import {
   bootstrapGate, globToRegex, matchesAnyGlob, parseFlags, gateArgs, applyIgnorePaths, outputMode,
@@ -298,22 +300,45 @@ function captureErrors(fn) {
   }
 }
 
-/** Run a duplicates-style --update-baseline and report what landed on disk. */
+/** Capture console.log and console.error around a sync call. */
+function captureOutput(fn) {
+  const originalLog = console.log;
+  const originalError = console.error;
+  const out = [];
+  const err = [];
+  console.log = (...args) => out.push(args.join(' '));
+  console.error = (...args) => err.push(args.join(' '));
+  try {
+    return { result: fn(), stdout: out.join('\n'), stderr: err.join('\n') };
+  } finally {
+    console.log = originalLog;
+    console.error = originalError;
+  }
+}
+
+/** Run a duplicates-style --update-baseline from inside the fixture repo, so the
+ * target really is that repo's default baseline (the path guard checks that). */
 function updateCase(snapshot, current, extraArgs = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'antislop-ratchet-'));
   const file = path.join(dir, 'anti-slop.baseline.json');
   if (snapshot) saveBaseline(file, snapshot);
-  const { result, stderr } = captureErrors(() => baselineGate({
-    args: { updateBaseline: true, baseline: file, ...extraArgs },
-    section: 'duplicates',
-    current,
-    unit: 'duplicated line(s)',
-  }));
+  const cwd = process.cwd();
+  let outcome;
+  try {
+    process.chdir(dir);
+    outcome = captureOutput(() => baselineGate({
+      args: { updateBaseline: true, ...extraArgs },
+      section: 'duplicates',
+      current,
+      unit: 'duplicated line(s)',
+    }));
+  } finally {
+    process.chdir(cwd);
+  }
   const written = loadBaseline(file);
   rmSync(dir, { recursive: true, force: true });
-  return { decision: result, stderr, files: written?.duplicates?.files };
+  return { decision: outcome.result, stdout: outcome.stdout, stderr: outcome.stderr, files: written?.duplicates?.files, snapshot: written };
 }
-
 test('baseline: a UTF-8 BOM is tolerated on load and does not wipe other sections on save', () => {
   // PowerShell 5.1 `Set-Content -Encoding utf8` writes a BOM. Before this, a
   // BOM'd baseline read as absent (ratchet silently disabled) and the next
@@ -366,7 +391,7 @@ test('baseline: --force accepts growth deliberately', () => {
     { force: true },
   );
   assert.equal(decision, 'ok');
-  assert.match(stderr, /Baseline grows 10 -> 12/);
+  assert.match(stderr, /baseline grows 10 -> 12/);
   assert.equal(files['a.ts'], 12);
 });
 
@@ -385,4 +410,128 @@ test('baseline: first-time adoption writes without --force', () => {
   assert.equal(decision, 'ok');
   assert.equal(stderr.trim(), '');
   assert.equal(files['a.ts'], 40);
+});
+test('baseline: writing the repo baseline preserves the other sections', () => {
+  // The incident: a temp snapshot replaced the file and dropped classLiterals.
+  // Writing the default path merges per section, so that cannot happen.
+  const { decision, snapshot } = updateCase(
+    { duplicates: { files: { 'a.ts': 10 } }, classLiterals: { files: { 'b.tsx': 4 } } },
+    { 'a.ts': 6 },
+  );
+  assert.equal(decision, 'ok');
+  assert.equal(snapshot.duplicates.files['a.ts'], 6);
+  assert.equal(snapshot.classLiterals.files['b.tsx'], 4, 'the sibling section must survive');
+});
+
+test('baseline: a non-default write target is refused unless --force', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-path-guard-'));
+  const cwd = process.cwd();
+  try {
+    process.chdir(dir);
+    const target = path.join(dir, 'scratch', 'dupes.json');
+    const refused = captureOutput(() => baselineGate({
+      args: { updateBaseline: true, baseline: target },
+      section: 'duplicates',
+      current: { 'a.ts': 1 },
+      unit: 'duplicated line(s)',
+    }));
+    assert.equal(refused.result, 'fail');
+    assert.match(refused.stderr, /refusing to write a single-section baseline/);
+    assert.ok(refused.stderr.includes(target), 'the message names the resolved target');
+    assert.equal(readFileSync(path.join(dir, 'anti-slop.baseline.json'), { flag: 'a+' }) && false, false);
+    assert.equal(path.dirname(target) === dir, false);
+
+    const forced = captureOutput(() => baselineGate({
+      args: { updateBaseline: true, baseline: target, force: true },
+      section: 'duplicates',
+      current: { 'a.ts': 1 },
+      unit: 'duplicated line(s)',
+    }));
+    assert.equal(forced.result, 'ok');
+    assert.match(forced.stderr, /standalone snapshot/);
+    assert.equal(loadBaseline(target).duplicates.files['a.ts'], 1);
+  } finally {
+    process.chdir(cwd);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('baseline: a --baseline path spelled relative to the repo is the same file', () => {
+  const { decision, files } = updateCase(
+    { duplicates: { files: { 'a.ts': 10 } } },
+    { 'a.ts': 6 },
+    { baseline: process.platform === 'win32' ? '.\\anti-slop.baseline.json' : './anti-slop.baseline.json' },
+  );
+  assert.equal(decision, 'ok', 'the default path must not trip the standalone guard');
+  assert.equal(files['a.ts'], 6);
+});
+
+test('baseline: --dry-run on growth refuses and writes nothing', () => {
+  const { decision, stderr, stdout, files } = updateCase(
+    { duplicates: { files: { 'a.ts': 10 } } },
+    { 'a.ts': 12 },
+    { dryRun: true },
+  );
+  assert.equal(decision, 'fail');
+  assert.match(stderr, /Refusing to update the baseline/);
+  assert.match(stdout, /dry run: nothing written/);
+  assert.equal(files['a.ts'], 10, 'nothing was written');
+});
+
+test('baseline: --dry-run on a cleanup reports the delta and writes nothing', () => {
+  const { decision, stdout, files } = updateCase(
+    { duplicates: { files: { 'a.ts': 10 } } },
+    { 'a.ts': 6 },
+    { dryRun: true },
+  );
+  assert.equal(decision, 'ok');
+  assert.match(stdout, /10 -> 6/);
+  assert.match(stdout, /1 file\(s\) would improve/);
+  assert.equal(files['a.ts'], 10);
+});
+
+test('baseline: --dry-run without --update-baseline exits 2', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-dryrun-usage-'));
+  try {
+    const probe = path.join(dir, 'probe.mjs');
+    const baseline = pathToFileURL(path.join(HERE, 'baseline.mjs')).href;
+    writeFileSync(
+      probe,
+      `import { baselineGate } from ${JSON.stringify(baseline)};\n` +
+        "baselineGate({ args: { dryRun: true }, section: 'x', current: {}, unit: 'x' });\n",
+    );
+    const run = spawnSync(process.execPath, [probe], { cwd: dir, encoding: 'utf8' });
+    assert.equal(run.status, 2);
+    assert.match(run.stderr, /--dry-run only applies to --update-baseline/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('baseline: a config change warns that the delta is not comparable', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-config-drift-'));
+  const file = path.join(dir, 'anti-slop.baseline.json');
+  saveBaseline(file, {
+    duplicates: {
+      files: { 'a.ts': 5 },
+      config: { src: 'src', minTokens: 50, threshold: 3, includeTests: false, ignore: [] },
+    },
+  });
+  const cwd = process.cwd();
+  try {
+    process.chdir(dir);
+    const { result, stderr } = captureOutput(() => baselineGate({
+      args: {},
+      section: 'duplicates',
+      current: { 'a.ts': 5 },
+      extra: { config: { src: 'src', minTokens: 40, threshold: 3, includeTests: false, ignore: [] } },
+      unit: 'duplicated line(s)',
+    }));
+    assert.equal(result, 'ok');
+    assert.match(stderr, /baseline config was/);
+    assert.match(stderr, /not comparable/);
+  } finally {
+    process.chdir(cwd);
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

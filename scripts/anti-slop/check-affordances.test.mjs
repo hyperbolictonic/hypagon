@@ -143,6 +143,28 @@ test('CLI: --write generates the ledger, --list prints owners', () => {
   }
 });
 
+test('CLI: --summary keeps the exit code and caps the finding list', () => {
+  const files = {};
+  for (let i = 0; i < 12; i++) {
+    files[`src/loose${i}.ts`] = 'export const drag = (el) => el.setPointerCapture(1);\n';
+  }
+  const root = fixture(files);
+  try {
+    const plain = run(root, '--src', 'src');
+    const summary = run(root, '--src', 'src', '--summary');
+    assert.equal(plain.status, 1);
+    assert.equal(summary.status, 1, 'a summary hides rows, never the failure');
+    const combined = `${summary.stdout}\n${summary.stderr}`;
+    assert.match(combined, /2 more finding\(s\) hidden - run without --summary/);
+    const count = (result) => `${result.stdout}\n${result.stderr}`
+      .split('\n').filter((line) => line.startsWith('Untagged interaction')).length;
+    assert.equal(count(plain), 12);
+    assert.equal(count(summary), 10);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('CLI: an untagged implementation fails, --report-only does not', () => {
   const root = fixture({
     'src/loose.ts': 'export const drag = (el) => el.setPointerCapture(1);\n',

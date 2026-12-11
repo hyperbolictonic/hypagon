@@ -98,6 +98,25 @@ test('CLI: warnings exit 0, error rules exit 1, --report-only exits 0', () => {
   }
 });
 
+test('CLI: says it is report-only when no rule can fail', () => {
+  // `rules: {}` is the shipped config, so every finding is a warning and the
+  // exit code is always 0. Say so instead of letting green read as coverage.
+  const root = fixture({ 'src/a.tsx': '<img src="x" />' });
+  try {
+    const warn = run(root);
+    assert.equal(warn.status, 0, warn.stderr);
+    assert.match(warn.stdout, /no rule is set to "error": this gate is report-only and cannot fail/);
+
+    writeFileSync(
+      path.join(root, 'anti-slop.config.json'),
+      JSON.stringify({ uiGuidelines: { rules: { 'ui.img-alt': 'error' } } }),
+    );
+    assert.doesNotMatch(run(root).stdout, /report-only and cannot fail/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('CLI: --update-baseline lets an existing repo adopt the gate', () => {
   const root = fixture({ 'src/a.tsx': '<img src="x" />' });
   try {
@@ -302,7 +321,29 @@ test('the kit itself has no findings (no JSX sources, gate stays inert)', () => 
     encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /0 UI guideline finding|INERT/);
+  assert.match(result.stdout, /\[inert\]/);
+  assert.doesNotMatch(result.stdout, /0 UI guideline finding/);
+});
+
+test('a src with no UI file is INERT, not a green pass', () => {
+  // The reported footgun: `src` holding plain .js, or a demo whose UI lives in
+  // demo/ while uiGuidelines.src still points at src/. The old line was
+  // "[ok] 0 UI guideline finding(s) in 0 file(s)", which reads as coverage.
+  const root = fixture({
+    'src/app.js': 'export const x = 1;\n',
+    'anti-slop.config.json': JSON.stringify({
+      uiGuidelines: { rules: { 'ui.outline-none': 'error' } },
+    }),
+  });
+  try {
+    const result = run(root);
+    assert.equal(result.status, 0, 'inert is not a failure');
+    assert.match(result.stdout, /\[inert\]/);
+    assert.match(result.stdout, /uiGuidelines\.src/);
+    assert.doesNotMatch(result.stdout, /0 UI guideline finding/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 function fixture(files) {

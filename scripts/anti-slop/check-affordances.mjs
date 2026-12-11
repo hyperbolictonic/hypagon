@@ -25,8 +25,10 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { walk, stripComments } from './lib.mjs';
-import { gateArgs, resolveScanTarget, matchesAnyGlob } from './cli.mjs';
+import { gateArgs, resolveScanTarget, matchesAnyGlob, outputMode } from './cli.mjs';
 import { loadConfig } from './config.mjs';
+import { reportArming } from './arming.mjs';
+import { capRows, printHidden } from './gate-report.mjs';
 
 /** A role implemented as JSX (`role="dialog"`) or imperatively (`setAttribute`). */
 function rolePattern(name) {
@@ -172,10 +174,11 @@ function describe(kinds) {
 }
 
 /** Report duplicates and untagged implementations. Returns the failure count. */
-function report({ owners, undeclared, scanned }, allow) {
+function report({ owners, undeclared, scanned }, allow, mode = 'full') {
   const collisions = findCollisions(owners);
   const stray = untagged(undeclared, allow);
   if (collisions.length === 0 && stray.length === 0) {
+    reportArming({ state: 'armed', scanned });
     console.log(
       `[ok] Affordances owned once (${owners.length} owner(s), ${scanned} file(s) scanned).`,
     );
@@ -188,15 +191,30 @@ function report({ owners, undeclared, scanned }, allow) {
     }
     return 0;
   }
-  for (const { capability, claimants } of collisions) {
-    console.error(`Duplicate affordance "${capability}":`);
-    for (const claimant of claimants) {
-      console.error(`  ${claimant.file}:${claimant.line} declares it`);
+  // `--summary` renders one line per finding, capped; full mode keeps the
+  // per-claimant detail. The failure count and exit code are identical.
+  if (mode === 'summary') {
+    const rows = [
+      ...collisions.map(
+        ({ capability, claimants }) =>
+          `Duplicate affordance "${capability}": ${claimants.map((c) => `${c.file}:${c.line}`).join(', ')}`,
+      ),
+      ...stray.map((entry) => `Untagged interaction in ${entry.file}: ${describe(entry.kinds)}`),
+    ];
+    const { shown, hidden } = capRows(rows, mode);
+    for (const row of shown) console.error(row);
+    printHidden(hidden, 'finding(s)');
+  } else {
+    for (const { capability, claimants } of collisions) {
+      console.error(`Duplicate affordance "${capability}":`);
+      for (const claimant of claimants) {
+        console.error(`  ${claimant.file}:${claimant.line} declares it`);
+      }
+      console.error('  Fix: keep one owner and import it; delete the other implementation.');
     }
-    console.error('  Fix: keep one owner and import it; delete the other implementation.');
-  }
-  for (const entry of stray) {
-    console.error(`Untagged interaction in ${entry.file}: ${describe(entry.kinds)}`);
+    for (const entry of stray) {
+      console.error(`Untagged interaction in ${entry.file}: ${describe(entry.kinds)}`);
+    }
   }
   if (stray.length > 0) {
     console.error(
@@ -224,7 +242,7 @@ function main() {
   const { args } = gateArgs({
     argv: process.argv.slice(2),
     usage:
-      'Usage: node check-affordances.mjs [--src src] [--list] [--write] [--candidates] [--report-only]\n' +
+      'Usage: node check-affordances.mjs [--src src] [--list] [--write] [--candidates] [--report-only] [--summary] [--no-summary]\n' +
       'Config: anti-slop.config.json "affordances" section (src, reportPath, allow).\n' +
       'A component that implements a drag, split, tab strip, modal or menu must own it\n' +
       'with `@affordance <capability> - <summary>`; two owners of one capability fail.',
@@ -234,13 +252,18 @@ function main() {
       '--write': 'flag',
       '--candidates': 'flag',
       '--report-only': 'flag',
+      '--summary': 'flag',
+      '--no-summary': 'flag',
     },
     defaults: { src: cfg.src ?? 'src' },
   });
+  // `--summary` changes rendering only: same scan, same exit code, same arming.
+  const mode = outputMode(args, config);
 
   const srcAbs = path.resolve(args.src);
   if (!existsSync(srcAbs)) {
-    console.log(`[ok] No sources under ${args.src} - the affordance gate is INERT.`);
+    reportArming({ state: 'inert', reason: 'no-sources', scanned: 0 });
+    console.log(`[inert] no sources under ${args.src} - the affordance gate cannot fail here.`);
     console.log('    Point affordances.src at your components directory to enable it.');
     process.exit(0);
   }
@@ -268,7 +291,7 @@ function main() {
     process.exit(0);
   }
 
-  const failures = report(found, allow);
+  const failures = report(found, allow, mode);
   if (failures > 0) process.exit(args.reportOnly ? 0 : 1);
   process.exit(0);
 }

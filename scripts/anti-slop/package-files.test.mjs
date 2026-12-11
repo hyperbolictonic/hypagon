@@ -51,6 +51,40 @@ function shipped(rel) {
   });
 }
 
+/**
+ * Relative import specifiers from a file. Bare specifiers (`node:fs`, packages)
+ * are excluded: only local modules can be missing from the published tarball.
+ */
+function localImports(file) {
+  const text = readFileSync(file, 'utf8');
+  return [...text.matchAll(/(?:from\s+|import\s*\(\s*)['"](\.[^'"]+)['"]/g)]
+    .map((match) => match[1]);
+}
+
+kitTest('package files: every module reachable from install.mjs is shipped', () => {
+  // The hand-written RUNTIME_FILES list above only catches a file somebody
+  // remembered to add. v0.1.7-v0.1.12 shipped without presets/ because nobody
+  // did; a new root module (install-kit-files.mjs) would repeat it. Walk the
+  // import graph instead, so the check is derived from the code.
+  const seen = new Set();
+  const walk = (abs) => {
+    if (seen.has(abs)) return;
+    seen.add(abs);
+    const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+    assert.ok(existsSync(abs), `${rel} is imported but does not exist`);
+    assert.ok(shipped(rel), `${rel} is imported by the installer but not in package.json "files"`);
+    for (const spec of localImports(abs)) {
+      walk(path.resolve(path.dirname(abs), spec));
+    }
+  };
+
+  walk(path.join(ROOT, 'install.mjs'));
+  assert.ok(seen.size > 3, `the import walk should reach the installer's modules, got ${seen.size}`);
+  const rels = [...seen].map((abs) => path.relative(ROOT, abs).split(path.sep).join('/'));
+  assert.ok(rels.some((rel) => rel.startsWith('presets/')), 'presets are part of the graph');
+  assert.ok(rels.some((rel) => rel.startsWith('scripts/anti-slop/')), 'the kit scripts are part of the graph');
+});
+
 kitTest('package files: every runtime dependency of the installer is shipped', () => {
   for (const rel of RUNTIME_FILES) {
     assert.ok(existsSync(path.join(ROOT, rel)), `${rel} does not exist`);

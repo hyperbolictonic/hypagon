@@ -80,10 +80,8 @@ export function buildRegistry(root, cfg = {}) {
         });
       }
     }
-  }
-
-
     entries.push(...cssUtilityEntries(srcDir));
+  }
 
   const pkgFile = path.resolve(root, 'package.json');
   if (existsSync(pkgFile)) {
