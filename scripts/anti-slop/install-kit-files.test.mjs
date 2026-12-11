@@ -305,3 +305,50 @@ kitTest('upgrade: a pre-manifest install backs up what it replaces, once', () =>
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+kitTest('install: says when AGENTS.md lacks the read-only role statement', () => {
+  // agent-roles.test.mjs is kit-only, so in an adopter repo the role split is
+  // prose and nothing notices when it is missing. The installer is the one
+  // moment the adopter reads its output, so it names the gap and the line to add.
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-roles-'));
+  try {
+    writeFileSync(path.join(dir, 'AGENTS.md'), '# Project\n\nNo role split here.\n');
+    const run = install(dir);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /does not state the read-only role/);
+    assert.match(run.stdout, /anti-slop:roles v1/);
+
+    writeFileSync(
+      path.join(dir, 'AGENTS.md'),
+      '# Project\n\n<!-- anti-slop:roles v1 --> Read-only is a role; the working session keeps edit rights.\n',
+    );
+    assert.doesNotMatch(install(dir).stdout, /does not state the read-only role/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+kitTest('upgrade: changed kit files left uncommitted are named, not silent', () => {
+  // An uncommitted upgrade is indistinguishable from adopter edits to the next
+  // manifest, so the installer has to say what still needs one commit.
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-dirtykit-'));
+  const git = (args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+  try {
+    git(['init']);
+    git(['config', 'user.email', 'test@example.com']);
+    git(['config', 'user.name', 'test']);
+    writeFileSync(path.join(dir, 'README.md'), '# fixture\n');
+    assert.equal(install(dir).status, 0);
+    git(['add', '-A']);
+    git(['commit', '-m', 'install']);
+
+    const skill = path.join(dir, '.opencode', 'skills', 'reuse-before-create', 'SKILL.md');
+    writeFileSync(skill, `${readFileSync(skill, 'utf8')}\nlocal note\n`);
+    const run = install(dir);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /left 1 kit-owned file\(s\) uncommitted/);
+    assert.match(run.stdout, /reuse-before-create\/SKILL\.md/);
+    assert.match(run.stdout, /upgrade to \d+\.\d+\.\d+/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

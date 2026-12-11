@@ -29,7 +29,7 @@ export function scanExtensions(config) {
   return null;
 }
 
-const KNOWN_SECTIONS = new Set(['duplicates', 'modularity', 'docs', 'imports', 'classLiterals', 'encoding', 'review', 'scan', 'surfaces', 'affordances', 'uiGuidelines', 'reuse', 'output', '$schema', '_comment']);
+const KNOWN_SECTIONS = new Set(['duplicates', 'modularity', 'docs', 'imports', 'classLiterals', 'encoding', 'review', 'scan', 'surfaces', 'affordances', 'uiGuidelines', 'chrome', 'reuse', 'gates', 'output', '$schema', '_comment']);
 
 /** Keys each section accepts. Anything else is a typo or an attempt to tune
  * the gate away; either way it must not be ignored silently. */
@@ -45,7 +45,9 @@ const KNOWN_SECTION_KEYS = {
   surfaces: new Set(['src', 'reportPath']),
   affordances: new Set(['src', 'reportPath', 'allow']),
   uiGuidelines: new Set(['src', 'rules', 'ignorePaths', 'bulkClassTokens']),
+  chrome: new Set(['src', 'primitive', 'roles', 'require', 'ignore', 'rules', 'shellStructure']),
   reuse: new Set(['src', 'candidates', 'decisionModels', 'guruModels', 'endpoint', 'apiKeyEnv', 'apiKey', 'enabled', 'autonomy', 'embedding']),
+  gates: new Set(['extra', 'allowSkips']),
 };
 
 /** Keys `reuse.embedding` accepts; `model` is the back-compatible singular
@@ -75,6 +77,16 @@ export function embeddingOptions(reuse = {}) {
 /** Per-file budget overrides are rejected by design — a monolith needs
  * decomposition, not an exemption. Named explicitly because a generic
  * "unknown key" warning still reads as though the override were supported. */
+/** `gates.allowSkips`: gate names whose exit-3 skip is accepted. */
+function validateGates(gates, warns) {
+  if (gates === undefined) return;
+  if (!gates || typeof gates !== 'object' || Array.isArray(gates)) { warns.push('gates must be an object'); return; }
+  const allow = gates.allowSkips;
+  if (allow !== undefined && (!Array.isArray(allow) || !allow.every((x) => typeof x === 'string' && x))) {
+    warns.push('gates.allowSkips must be an array of gate names');
+  }
+}
+
 const REJECTED_KEYS = new Set(['fileLineOverrides', 'perFileOverrides', 'overrides']);
 
 /** Nested validation for `reuse.embedding`: unknown keys and wrong types warn,
@@ -162,6 +174,7 @@ function validateKeyTypes(parsed, warns) {
   arr('reuse', 'guruModels');
   bool('reuse', 'enabled');
   validateEmbedding(parsed.reuse?.embedding, warns);
+  validateGates(parsed.gates, warns);
   const reuseAutonomy = parsed.reuse?.autonomy;
   if (reuseAutonomy !== undefined && !['ask', 'auto'].includes(reuseAutonomy)) {
     warns.push('reuse.autonomy must be "ask" or "auto"');

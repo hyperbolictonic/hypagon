@@ -36,7 +36,7 @@ test('hooks: a fresh install writes both, carrying the kit signature', () => {
       const body = readFileSync(hook(dir, name), 'utf8');
       assert.match(body, new RegExp(SIGNATURE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     }
-    assert.match(readFileSync(hook(dir, 'pre-commit'), 'utf8'), /check-modularity\.mjs/);
+    assert.match(readFileSync(hook(dir, 'pre-commit'), 'utf8'), /run-gates\.mjs --staged/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -55,7 +55,7 @@ test('hooks: a kit hook is refreshed on re-run, a user hook is left alone', () =
     const refreshed = run(dir);
     assert.equal(refreshed.status, 0, refreshed.stderr);
     assert.match(refreshed.stdout, /\[refresh\] pre-commit/);
-    assert.match(readFileSync(hook(dir, 'pre-commit'), 'utf8'), /check-modularity\.mjs/);
+    assert.match(readFileSync(hook(dir, 'pre-commit'), 'utf8'), /run-gates\.mjs --staged/);
 
     // Someone else's hook: no signature, so it must survive untouched.
     const custom = '#!/bin/sh\n# my own hook\nnpm test\n';
@@ -76,7 +76,7 @@ test('hooks: --force still overwrites a hook the kit did not write', () => {
     writeFileSync(hook(dir, 'pre-commit'), custom);
     const result = run(dir, ['--force']);
     assert.equal(result.status, 0, result.stderr);
-    assert.match(readFileSync(hook(dir, 'pre-commit'), 'utf8'), /check-modularity\.mjs/);
+    assert.match(readFileSync(hook(dir, 'pre-commit'), 'utf8'), /run-gates\.mjs --staged/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

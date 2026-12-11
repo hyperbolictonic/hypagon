@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 import { extractSurfaces, rankSurfaces } from './check-surfaces.mjs';
 import { scanDeclarations } from './surface-scan.mjs';
+import { analyseChromeFile, parseChromeTag } from './check-chrome.mjs';
 
 const GATE = fileURLToPath(new URL('./check-surfaces.mjs', import.meta.url));
 
@@ -225,6 +226,26 @@ test('gate: .jsx surfaces are scanned, not silently skipped', () => {
   rmSync(root, { recursive: true, force: true });
 });
 
+test('gate: --summary keeps the exit code and caps the failure list', () => {
+  const files = {};
+  for (let i = 0; i < 12; i++) {
+    files[`src/Ghost${i}Pane.tsx`] = `export function Ghost${i}Pane() { return null }\n`;
+  }
+  const root = fixture(files);
+  try {
+    const plain = run(root);
+    const summary = run(root, ['--summary']);
+    assert.equal(plain.status, 1);
+    assert.equal(summary.status, 1, 'a summary hides rows, never the failure');
+    assert.match(summary.stdout, /2 more surface\(s\) hidden - run without --summary/);
+    const count = (out) => out.split('\n').filter((line) => /^\s{2}Ghost\d+Pane\.tsx:/.test(line)).length;
+    assert.equal(count(plain.stdout), 12);
+    assert.equal(count(summary.stdout), 10);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('gate: --report-only exits 0 even on a capability collision', () => {
   const root = fixture({
     'src/one.tsx': dialog('OneDialog', 'conversation.start'),
@@ -287,4 +308,117 @@ test('gate: --write generates the catalog; --find ranks it', () => {
   assert.equal(none.status, 0);
   assert.match(none.stdout, /No existing surface matches/);
   rmSync(root, { recursive: true, force: true });
+});
+const CHROME_GATE = fileURLToPath(new URL('./check-chrome.mjs', import.meta.url));
+const CHROME_CONFIG = {
+  primitive: 'DialogContent',
+  roles: {
+    confirm: { shell: 'components/ConfirmDialog' },
+    custom: { reasonRequired: true },
+  },
+  ignore: ['components/**'],
+};
+
+test('parseChromeTag: role, custom reason, and no tag', () => {
+  assert.deepEqual(parseChromeTag('/** @chrome confirm */'), { role: 'confirm', reason: null });
+  assert.deepEqual(parseChromeTag('@chrome custom(legacy wizard)'), { role: 'custom', reason: 'legacy wizard' });
+  assert.equal(parseChromeTag('@surface x - no chrome here'), null);
+});
+
+test('analyseChromeFile: a required file without a role fails the declaration rule', () => {
+  const { findings } = analyseChromeFile('src/DeleteDialog.tsx', '/** Delete it. */\nexport const X = 1;', CHROME_CONFIG, true);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].rule, 'chrome.declared');
+});
+
+test('analyseChromeFile: a known role must import or render its shell', () => {
+  const noShell = analyseChromeFile('src/A.tsx', '/** @chrome confirm */\nexport const A = 1;', CHROME_CONFIG);
+  assert.ok(noShell.findings.some((finding) => finding.rule === 'chrome.shell-import'));
+
+  const rendered = analyseChromeFile(
+    'src/B.tsx',
+    "/** @chrome confirm */\nimport { ConfirmDialog } from '@/components/ConfirmDialog';\nexport const B = () => <ConfirmDialog />;",
+    CHROME_CONFIG,
+  );
+  assert.equal(rendered.findings.length, 0);
+});
+
+test('analyseChromeFile: custom needs a reason; unknown roles are named', () => {
+  const noReason = analyseChromeFile('src/C.tsx', '/** @chrome custom */\nexport const C = 1;', CHROME_CONFIG);
+  assert.ok(noReason.findings.some((finding) => finding.rule === 'chrome.custom-reason'));
+
+  const unknown = analyseChromeFile('src/D.tsx', '/** @chrome wizard */\nexport const D = 1;', CHROME_CONFIG);
+  assert.ok(unknown.findings.some((finding) => finding.rule === 'chrome.role-known'));
+});
+
+test('analyseChromeFile: using a shell and copying the primitive is the wrapper bug', () => {
+  const source = [
+    "/** @chrome confirm */",
+    "import { ConfirmDialog } from '@/components/ConfirmDialog';",
+    "import { DialogContent } from '@/components/ui/dialog';",
+    'export const E = () => <ConfirmDialog><DialogContent /></ConfirmDialog>;',
+  ].join('\n');
+  const { findings } = analyseChromeFile('src/E.tsx', source, CHROME_CONFIG);
+  assert.ok(findings.some((finding) => finding.rule === 'chrome.wrapper-copy'));
+});
+
+test('analyseChromeFile: a wrapper-only file is exempt from the declaration rule', () => {
+  const source = [
+    "import { ConfirmDialog } from '@/components/ConfirmDialog';",
+    'export const F = () => <ConfirmDialog />;',
+  ].join('\n');
+  const { findings } = analyseChromeFile('src/F.tsx', source, CHROME_CONFIG, true);
+  assert.equal(findings.length, 0);
+});
+
+/** One-file chrome fixture with a config at the root. */
+function chromeFixture(file, config) {
+  const root = mkdtempSync(path.join(tmpdir(), 'antislop-chrome-'));
+  mkdirSync(path.join(root, 'src', 'dialogs'), { recursive: true });
+  writeFileSync(path.join(root, 'src', 'dialogs', file), file.includes('Untagged')
+    ? '/** Untagged. */\nimport { DialogContent } from "@/components/ui/dialog";\nexport const U = () => <DialogContent />;\n'
+    : "/** @chrome confirm */\nimport { ConfirmDialog } from '@/components/ConfirmDialog';\nexport const D = () => <ConfirmDialog />;\n");
+  writeFileSync(path.join(root, 'anti-slop.config.json'), JSON.stringify({ chrome: config }));
+  return root;
+}
+
+test('CLI: a tagged dialog passes, and --report prints the inventory by role', () => {
+  const root = chromeFixture('DeleteDialog.tsx', {
+    ...CHROME_CONFIG,
+    rules: { 'chrome.declared': 'error' },
+  });
+  try {
+    const run = spawnSync(process.execPath, [CHROME_GATE, '--report'], { cwd: root, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /1 declared surface\(s\), 0 finding\(s\)/);
+    assert.match(run.stdout, /chrome inventory \(1 surface\)/);
+    assert.match(run.stdout, /confirm \(1\)/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CLI: an untagged primitive user fails once the declaration rule is error', () => {
+  const root = chromeFixture('Untagged.tsx', {
+    ...CHROME_CONFIG,
+    rules: { 'chrome.declared': 'error' },
+  });
+  try {
+    const run = spawnSync(process.execPath, [CHROME_GATE], { cwd: root, encoding: 'utf8' });
+    assert.equal(run.status, 1);
+    assert.match(run.stdout, /chrome\.declared/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CLI: no chrome config is inert, not a failure', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'antislop-chrome-none-'));
+  try {
+    const run = spawnSync(process.execPath, [CHROME_GATE], { cwd: root, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /no contract configured/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

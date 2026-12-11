@@ -18,7 +18,7 @@
  *
  * Usage:
  *   node check-ui-guidelines.mjs [--src src] [--list] [--report-only]
- *   node check-ui-guidelines.mjs [--baseline file] [--update-baseline]
+ *   node check-ui-guidelines.mjs [--baseline file] [--update-baseline [--dry-run] [--force]]
  * Config: anti-slop.config.json "uiGuidelines" (src, rules).
  */
 
@@ -30,7 +30,8 @@ import { walk } from './lib.mjs';
 import { context, RULES } from './ui-rules.mjs';
 import { applyIgnorePaths, gateArgs, outputMode } from './cli.mjs';
 import { loadConfig } from './config.mjs';
-import { baselineGate } from './baseline.mjs';
+import { baselineGate, validateBaselineArgs } from './baseline.mjs';
+import { reportArming } from './arming.mjs';
 
 const EXTENSIONS = ['.tsx', '.jsx', '.html', '.css'];
 
@@ -222,6 +223,43 @@ function reportFindings({ findings, errors, scanned, mode }) {
   );
 }
 
+/**
+ * A scan that matched no UI file is inert, not a pass: it says what it looked
+ * for and how to point the gate at the UI, then exits 0. Exiting nonzero would
+ * make adoption red for a repo that simply has no UI, which is not a defect.
+ */
+function reportInertScan(src, args = {}) {
+  reportArming({ state: 'inert', reason: 'no-ui', scanned: 0 });
+  console.log(
+    `[inert] no .tsx/.jsx/.html/.css file under '${src}' - the UI guidelines gate scanned nothing.\n` +
+      '        Point "uiGuidelines.src" at the UI (e.g. "demo" or "src"), or record that this repo has no UI surface.',
+  );
+  // A snapshot of an inert scan is a legitimate shrink to zero, so let
+  // --update-baseline clear a stale section instead of exiting before it.
+  if (!args.updateBaseline) process.exit(0);
+}
+
+/**
+ * Say when nothing can fail. Every rule defaults to warn, so with no `error`
+ * rule this gate prints findings and always exits 0; a green run is not coverage.
+ * `--report-only` is an explicit request, so it stays quiet there.
+ */
+function reportInertRules(args, rules, scanned = 0) {
+  if (args.reportOnly) {
+    reportArming({ state: 'report-only', reason: 'flag', scanned });
+    return;
+  }
+  if (Object.values(rules).includes('error')) {
+    reportArming({ state: 'armed', scanned });
+    return;
+  }
+  console.log(
+    '[note] no rule is set to "error": this gate is report-only and cannot fail.\n' +
+      '       Promote one in anti-slop.config.json uiGuidelines.rules, e.g. { "<rule-id>": "error" }.',
+  );
+  reportArming({ state: 'report-only', reason: 'all-warn', scanned });
+}
+
 function main() {
   const config = loadConfig();
   const cfg = config.uiGuidelines ?? {};
@@ -239,37 +277,39 @@ function main() {
       '--report-only': 'flag',
       '--baseline': 'string',
       '--update-baseline': 'flag',
+  '--dry-run': 'flag',
       '--summary': 'flag',
       '--no-summary': 'flag',
       '--force': 'flag',
     },
     defaults: { src: cfg.src ?? 'src' },
   });
+  validateBaselineArgs(args);
 
   if (args.list) {
     for (const rule of RULES) console.log(`${rule.id}\t${rule.summary}`);
     process.exit(0);
   }
 
-  const srcAbs = path.resolve(args.src);
-  if (!existsSync(srcAbs)) {
-    console.log(`[ok] No sources under ${args.src} - the UI guidelines gate is INERT.`);
-    process.exit(0);
-  }
+  const srcAbs = path.resolve(args.src), rootExists = existsSync(srcAbs);
 
   // output is a top-level key, not part of the uiGuidelines section.
   const mode = outputMode(args, config);
   const rules = cfg.rules && typeof cfg.rules === 'object' ? cfg.rules : {};
   const ignorePaths = resolveIgnorePaths(cfg);
   reportConfigProblems(rules);
-  const { findings, scanned } = collectFindings(srcAbs, rules, {
-    ignorePaths,
-    options: { bulkClassTokens: cfg.bulkClassTokens },
-  });
+  // A missing root is an empty scan; walking it would throw.
+  const { findings, scanned } = rootExists
+    ? collectFindings(srcAbs, rules, { ignorePaths, options: { bulkClassTokens: cfg.bulkClassTokens } })
+    : { findings: [], scanned: 0 };
+
+  // Inert is not a pass: say why. With --update-baseline the run continues so
+  // the empty set is written (clearing a stale section) rather than skipped.
+  if (scanned === 0) reportInertScan(args.src, args);
+  else reportInertRules(args, rules, scanned);
 
   const errors = findings.filter((finding) => finding.severity === 'error');
-  const byFile = {};
-  for (const finding of errors) byFile[finding.file] = (byFile[finding.file] ?? 0) + 1;
+  const byFile = errors.reduce((acc, f) => ({ ...acc, [f.file]: (acc[f.file] ?? 0) + 1 }), {});
 
   const decision = baselineGate({
     args,
@@ -279,6 +319,10 @@ function main() {
     fixLine:
       'Fix: correct the finding, or set the rule to warn/off in uiGuidelines.rules if it is not a defect here.',
   });
+
+  // A refused baseline write outranks an empty finding list: an inert run that
+  // tried to absorb growth must still exit nonzero.
+  if (decision === 'fail') process.exit(args.reportOnly ? 0 : 1);
 
   if (findings.length === 0) {
     console.log(`[ok] 0 UI guideline finding(s) in ${scanned} file(s).`);

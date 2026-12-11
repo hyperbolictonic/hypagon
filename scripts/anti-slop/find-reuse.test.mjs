@@ -12,7 +12,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { advise, indexedCandidates } from './find-reuse.mjs';
+import { advise, indexedCandidates, lexicalVerdict } from './find-reuse.mjs';
 import { buildRegistry, rankReuse, shortlist } from './reuse-registry.mjs';
 import {
   askDecision,
@@ -323,6 +323,17 @@ test('advise: none, confident, ambiguous and weak choices map to different advic
   assert.equal(advise({ chosen: 'surface:b', probability: 0.9 }, candidates).verdict, 'new');
 });
 
+test('advise: an empty registry is not evidence that the job is new', () => {
+  // The kit repo itself hit this: find-reuse built an empty registry (its code
+  // is under scripts/, not src/) and answered "new - no listed entry does this
+  // job", which reads as "nothing like this exists".
+  const verdict = advise({ chosen: 'none_of_these', probability: 1 }, [], 'scripts/anti-slop');
+  assert.equal(verdict.verdict, 'new');
+  assert.match(verdict.reason, /registry is empty/);
+  assert.match(verdict.reason, /scripts\/anti-slop/);
+  assert.doesNotMatch(verdict.reason, /no listed entry does this job/);
+});
+
 test('askOpencode: a missing runner is a clear error, not a crash', () => {
   assert.throws(
     () => askOpencode(buildDecisionBody('x', [], 'jev-1.14'), { runner: null }),
@@ -445,5 +456,72 @@ test('cachedDecision: the second ask is served from disk; --fresh bypasses it', 
     assert.equal(fresh.cached, false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+test('lexicalVerdict: strong-and-clear is reuse, a close race is ambiguous, no overlap is new', () => {
+  assert.equal(lexicalVerdict([]).verdict, 'new', 'an empty registry cannot hide a match');
+  assert.equal(
+    lexicalVerdict([{ id: 'a', coverage: 1 }, { id: 'b', coverage: 0.2 }]).verdict,
+    'reuse',
+    'a strong lead needs no network',
+  );
+  assert.equal(
+    lexicalVerdict([{ id: 'a', coverage: 0.8 }, { id: 'b', coverage: 0.7 }]).verdict,
+    'ambiguous',
+    'a close race is not decisive',
+  );
+  const weak = lexicalVerdict([{ id: 'a', coverage: 0.1 }]);
+  assert.equal(weak.verdict, 'ambiguous', 'weak overlap may be a paraphrase, never a confident new');
+  assert.equal(weak.weak, true);
+});
+
+test('CLI: --preflight answers a strong lexical job without a model call', () => {
+  const root = fixture();
+  try {
+    const run = spawnSync(
+      process.execPath,
+      [GATE, '--preflight', '--json', 'pick agents and open a conversation'],
+      { cwd: root, encoding: 'utf8' },
+    );
+    assert.equal(run.status, 0, run.stderr);
+    const result = JSON.parse(run.stdout);
+    assert.equal(result.verdict, 'reuse');
+    assert.equal(result.tier, 'lexical', 'a decisive lexical hit must not spend a decision-model call');
+    assert.equal(result.best.id, 'surface:conversation.start');
+    assert.ok(result.best.file.endsWith('dialogs.tsx'));
+    assert.ok(Array.isArray(result.also), 'also is always an array');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CLI: --preflight calls a genuinely unseen job new, still free', () => {
+  const root = fixture();
+  try {
+    const run = spawnSync(
+      process.execPath,
+      [GATE, '--preflight', '--json', 'quantum flux capacitor'],
+      { cwd: root, encoding: 'utf8' },
+    );
+    assert.equal(run.status, 0, run.stderr);
+    const result = JSON.parse(run.stdout);
+    assert.equal(result.verdict, 'new');
+    assert.equal(result.tier, 'lexical');
+    assert.equal(result.best, null);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+test('buildRegistry: a missing src root still returns dependencies, not a crash', () => {
+  // Next-style repos keep UI in app/ and may leave reuse.src at its default.
+  // The registry must answer from package.json instead of scandir-throwing.
+  const root = mkdtempSync(path.join(tmpdir(), 'antislop-nosrc-'));
+  try {
+    writeFileSync(path.join(root, 'package.json'), JSON.stringify({ dependencies: { zod: '^3.0.0' } }));
+    const entries = buildRegistry(root);
+    assert.ok(entries.some((entry) => entry.kind === 'dependency' && entry.id === 'dependency:zod'));
+    assert.equal(entries.some((entry) => entry.kind === 'surface'), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

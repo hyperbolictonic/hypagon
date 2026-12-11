@@ -105,11 +105,34 @@ test('gate: --report-only prints but exits 0', () => {
   rmSync(root, { recursive: true, force: true });
 });
 
+test('gate: --summary keeps the exit code and caps the literal list', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'antislop-class-sum-'));
+  mkdirSync(path.join(root, 'src'), { recursive: true });
+  const lines = [];
+  for (let i = 0; i < 11; i++) {
+    lines.push(`<div className="panel panel-${i}" />`);
+    lines.push(`<span className="panel panel-${i}" />`);
+  }
+  writeFileSync(path.join(root, 'src', 'many.tsx'), `${lines.join('\n')}\n`);
+  try {
+    const plain = run(root, ['--min-occurrences', '2']);
+    const summary = run(root, ['--min-occurrences', '2', '--summary']);
+    assert.equal(plain.status, 1, plain.stderr);
+    assert.equal(summary.status, 1, 'a summary hides rows, never the failure');
+    assert.match(summary.stdout, /1 more literal\(s\) hidden - run without --summary/);
+    const count = (out) => out.split('\n').filter((line) => /^\s{2}\d+x\s{2}/.test(line)).length;
+    assert.equal(count(plain.stdout), 11);
+    assert.equal(count(summary.stdout), 10);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('gate: a repo with no JSX sources is inert, not a crash', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'antislop-class-'));
   const r = run(root);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /INERT/);
+  assert.match(r.stdout, /\[inert\]/);
   rmSync(root, { recursive: true, force: true });
 });
 

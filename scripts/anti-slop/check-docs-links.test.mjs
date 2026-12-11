@@ -10,10 +10,14 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 import {
   githubSlug, headingSlugs, checkMarkdown, repoMarkdownFiles,
 } from './check-docs-links.mjs';
+
+const GATE = fileURLToPath(new URL('./check-docs-links.mjs', import.meta.url));
 
 test('githubSlug: matches GitHub anchor conventions', () => {
   assert.equal(githubSlug('Quick start'), 'quick-start');
@@ -147,6 +151,23 @@ test('checkMarkdown: an anchor in a generated .html link checks the .md sibling'
   const problems = checkMarkdown(path.join(dir, 'README.md'), dir);
   assert.deepEqual(problems, [{ link: './GUIDE.html#nope', reason: 'missing-anchor' }]);
   rmSync(dir, { recursive: true, force: true });
+});
+
+test('main: --summary keeps the exit code and caps the broken-link list', () => {
+  const links = Array.from({ length: 12 }, (_, i) => `[gone${i}](nope${i}.md)`).join(' ');
+  const dir = fixture({ 'README.md': `${links}\n` });
+  try {
+    const plain = spawnSync(process.execPath, [GATE], { cwd: dir, encoding: 'utf8' });
+    const summary = spawnSync(process.execPath, [GATE, '--summary'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(plain.status, 1);
+    assert.equal(summary.status, 1, 'a summary hides rows, never the failure');
+    assert.match(summary.stdout, /11 more problem\(s\) hidden - run without --summary/);
+    const count = (out) => out.split('\n').filter((line) => line.startsWith('BROKEN')).length;
+    assert.equal(count(plain.stdout), 12);
+    assert.equal(count(summary.stdout), 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('checkMarkdown: malformed percent-encoding is reported, not thrown', () => {

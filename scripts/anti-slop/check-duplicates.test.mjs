@@ -104,3 +104,38 @@ test('duplicates: a baseline total at or above current passes', () => {
   assert.equal(r.status, 0, r.stderr);
   rmSync(dir, { recursive: true, force: true });
 });
+test('duplicates: the failure-policy threshold is not part of the config stamp', () => {
+  const dir = fixture();
+  try {
+    assert.equal(run(dir, ['--update-baseline']).status, 0);
+    const file = path.join(dir, 'anti-slop.baseline.json');
+    const stamped = JSON.parse(readFileSync(file, 'utf8'));
+    assert.equal('threshold' in (stamped.duplicates.config ?? {}), false, 'threshold changes failure, not counting');
+
+    // A 0.7.12 stamp carries threshold; it must not warn against today's shape.
+    stamped.duplicates.config.threshold = 0;
+    writeFileSync(file, JSON.stringify(stamped, null, 2));
+    const check = run(dir);
+    assert.equal(check.status, 0, `${check.stdout}\n${check.stderr}`);
+    assert.doesNotMatch(`${check.stdout}${check.stderr}`, /baseline config was/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('duplicates: a counted-set change (minTokens) still warns', () => {
+  const dir = fixture();
+  try {
+    assert.equal(run(dir, ['--update-baseline']).status, 0);
+    const file = path.join(dir, 'anti-slop.baseline.json');
+    const stamped = JSON.parse(readFileSync(file, 'utf8'));
+    stamped.duplicates.config.minTokens = 40;
+    writeFileSync(file, JSON.stringify(stamped, null, 2));
+    const check = run(dir);
+    assert.equal(check.status, 0, check.stderr);
+    assert.match(`${check.stdout}${check.stderr}`, /baseline config was/);
+    assert.match(`${check.stdout}${check.stderr}`, /minTokens/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

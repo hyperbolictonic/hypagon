@@ -135,6 +135,25 @@ test('gate: encoding.ignorePaths exempts and names the globs', () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+test('gate: --summary keeps the exit code and caps the broken-file list', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-enc-sum-'));
+  for (let i = 0; i < 12; i++) {
+    writeFileSync(path.join(dir, `bad${i}.md`), 'lost \uFFFD byte\n');
+  }
+  try {
+    const plain = spawnSync(process.execPath, [GATE], { cwd: dir, encoding: 'utf8' });
+    const summary = spawnSync(process.execPath, [GATE, '--summary'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(plain.status, 1);
+    assert.equal(summary.status, 1, 'a summary hides rows, never the failure');
+    assert.match(summary.stdout, /2 more file\(s\) hidden - run without --summary/);
+    const count = (out) => out.split('\n').filter((line) => line.startsWith('BROKEN')).length;
+    assert.equal(count(plain.stdout), 12);
+    assert.equal(count(summary.stdout), 10);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('gate: --help prints usage instead of starting a scan', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'antislop-enc-'));
   const run = spawnSync(process.execPath, [GATE, '--help'], { cwd: dir, encoding: 'utf8' });

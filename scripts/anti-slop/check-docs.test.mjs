@@ -48,6 +48,27 @@ test('docs: a baselined file passes in per-file (staged) mode', () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+test('docs: --summary keeps the exit code and caps the file list', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-docs-sum-'));
+  mkdirSync(path.join(dir, 'src'), { recursive: true });
+  writeFileSync(path.join(dir, 'anti-slop.config.json'), JSON.stringify({ docs: { src: 'src' } }));
+  for (let i = 0; i < 12; i++) {
+    writeFileSync(path.join(dir, 'src', `f${i}.ts`), `export const v${i} = ${i};\n`);
+  }
+  try {
+    const plain = run(dir);
+    const summary = run(dir, ['--summary']);
+    assert.equal(plain.status, 1);
+    assert.equal(summary.status, 1, 'a summary hides rows, never the failure');
+    assert.match(summary.stdout, /2 more file\(s\) hidden - run without --summary/);
+    const count = (out) => out.split('\n').filter((line) => /^\s{2}f\d+\.ts:/.test(line)).length;
+    assert.equal(count(plain.stdout), 12);
+    assert.equal(count(summary.stdout), 10);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('docs: a genuinely new undocumented export still fails in per-file mode', () => {
   const dir = fixture();
   assert.equal(run(dir, ['--update-baseline']).status, 0);

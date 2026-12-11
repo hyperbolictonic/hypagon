@@ -20,22 +20,29 @@
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { extractExports } from './lib.mjs';
-import { gateArgs, collectPathFiles, resolveScanTarget, applyIgnorePaths, toScanRelative } from './cli.mjs';
+import { gateArgs, collectPathFiles, resolveScanTarget, applyIgnorePaths, toScanRelative, outputMode } from './cli.mjs';
 import { loadConfig, scanExtensions } from './config.mjs';
-import { baselineGate } from './baseline.mjs';
+import { baselineGate, validateBaselineArgs } from './baseline.mjs';
+import { reportArming } from './arming.mjs';
+import { capRows, printHidden } from './gate-report.mjs';
 
 // Defaults < anti-slop.config.json < CLI flags.
-const cfgDocs = loadConfig().docs ?? {};
+const config = loadConfig();
+const cfgDocs = config.docs ?? {};
 const { args, positionals } = gateArgs({
   argv: process.argv.slice(2),
-  usage: 'Usage: node check-docs.mjs [paths...] [--src src] [--report-only] [--baseline file] [--update-baseline]\n' +
+  usage: 'Usage: node check-docs.mjs [paths...] [--src src] [--report-only] [--baseline file] [--update-baseline [--dry-run] [--force]] [--summary] [--no-summary]\n' +
          'Config: anti-slop.config.json "docs" section (src, ignorePaths, ignoreExports).\n' +
          'With path arguments, checks exactly those files (git-hook staged mode).\n' +
          'With a baseline file (default anti-slop.baseline.json) the gate fails only on NEW undocumented exports.',
-  spec: { '--src': 'string', '--report-only': 'flag', '--baseline': 'string', '--update-baseline': 'flag' },
+  spec: { '--src': 'string', '--report-only': 'flag', '--baseline': 'string', '--update-baseline': 'flag', '--dry-run': 'flag', '--force': 'flag', '--summary': 'flag', '--no-summary': 'flag' },
   defaults: { src: cfgDocs.src ?? 'src' },
   allowPositionals: true,
 });
+validateBaselineArgs(args);
+// `--summary` changes rendering only: the scan, the exit code and the arming
+// line are identical in both modes. A summary hides rows, never a failure.
+const mode = outputMode(args, config);
 
 // Framework-owned exports that are configuration, not shared surface.
 // Defaulted on when a Next.js config is present (segment config exports).
@@ -104,8 +111,20 @@ const decision = baselineGate({
   unit: 'undocumented export(s)',
   fixLine: 'Fix: add the one-line "/** When to use ... */" JSDoc — it feeds the component index.',
 });
-if (decision === 'ok') process.exit(0);
-if (decision === 'fail') process.exit(args.reportOnly ? 0 : 1);
+// The batch judges a gate by its last [arming] line. The baseline exits used to
+// skip that line, so `docs` was reported as unknown on every adopter with a
+// baseline even though the gate ran. Upstream: opencode-anti-slop#93.
+const arming = args.reportOnly
+  ? { state: 'report-only', reason: 'flag', scanned: files.length }
+  : { state: 'armed', scanned: files.length };
+if (decision === 'ok') {
+  reportArming(arming);
+  process.exit(0);
+}
+if (decision === 'fail') {
+  reportArming(arming);
+  process.exit(args.reportOnly ? 0 : 1);
+}
 
 if (files.length === 0 && positionals.length > 0) {
   console.log(
@@ -115,15 +134,20 @@ if (files.length === 0 && positionals.length > 0) {
 }
 
 if (missing === 0) {
-  console.log(`[ok] Docs check passed (${files.length} file(s), every export documented).`);
+  reportArming({ state: 'armed', scanned: files.length });
+console.log(`[ok] Docs check passed (${files.length} file(s), every export documented).`);
   process.exit(0);
 }
 
 console.log(`${missing} undocumented export(s) in ${detail.length} file(s):`);
-for (const d of detail.slice(0, 20)) {
-  console.log(`  ${d.rel}: ${d.names.join(', ')}`);
+if (mode === 'summary') {
+  const { shown, hidden } = capRows(detail, mode);
+  for (const d of shown) console.log(`  ${d.rel}: ${d.names.join(', ')}`);
+  printHidden(hidden, 'file(s)');
+} else {
+  for (const d of detail.slice(0, 20)) console.log(`  ${d.rel}: ${d.names.join(', ')}`);
+  if (detail.length > 20) console.log(`  ... and ${detail.length - 20} more file(s)`);
 }
-if (detail.length > 20) console.log(`  ... and ${detail.length - 20} more file(s)`);
 
 console.error(
   '\n[x] Docs check FAILED.\n' +
