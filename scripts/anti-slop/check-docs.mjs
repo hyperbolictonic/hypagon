@@ -111,8 +111,20 @@ const decision = baselineGate({
   unit: 'undocumented export(s)',
   fixLine: 'Fix: add the one-line "/** When to use ... */" JSDoc — it feeds the component index.',
 });
-if (decision === 'ok') process.exit(0);
-if (decision === 'fail') process.exit(args.reportOnly ? 0 : 1);
+// The batch judges a gate by its last [arming] line. The baseline exits used to
+// skip that line, so `docs` was reported as unknown on every adopter with a
+// baseline even though the gate ran. Upstream: opencode-anti-slop#93.
+const arming = args.reportOnly
+  ? { state: 'report-only', reason: 'flag', scanned: files.length }
+  : { state: 'armed', scanned: files.length };
+if (decision === 'ok') {
+  reportArming(arming);
+  process.exit(0);
+}
+if (decision === 'fail') {
+  reportArming(arming);
+  process.exit(args.reportOnly ? 0 : 1);
+}
 
 if (files.length === 0 && positionals.length > 0) {
   console.log(
