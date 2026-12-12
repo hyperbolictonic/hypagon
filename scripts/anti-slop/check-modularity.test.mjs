@@ -181,3 +181,15 @@ test('modularity: too many declared exports fails, and re-exports do not count',
   assert.equal(ok.status, 0, ok.stderr);
   rmSync(barrel, { recursive: true, force: true });
 });
+
+test('modularity: a baseline-accepted run still reports arming (#94)', () => {
+  const dir = fixture({ modularity: { src: 'src' } });
+  try {
+    assert.equal(runArgs(dir, ['--update-baseline']).status, 0);
+    const after = runArgs(dir, []);
+    assert.equal(after.status, 0, after.stderr);
+    assert.match(after.stdout, /\[arming\] \{"state":"armed","scanned":1\}/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

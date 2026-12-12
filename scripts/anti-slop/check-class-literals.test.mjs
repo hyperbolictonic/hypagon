@@ -150,3 +150,23 @@ test('gate: baseline ratchet fails on new repetition and ignores a shrink', () =
   assert.equal(shrunk.status, 0, shrunk.stderr);
   rmSync(root, { recursive: true, force: true });
 });
+
+test('class-literals: the findings path reports arming, not silence (#96)', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-cl-arming-'));
+  try {
+    mkdirSync(path.join(dir, 'src'), { recursive: true });
+    const cls = 'flex items-center gap-2 px-4';
+    writeFileSync(
+      path.join(dir, 'src', 'Comp.jsx'),
+      `export function Comp() {\n${Array.from({ length: 5 }, (_, i) => `  return <div className="${cls}" key={${i}} />;`).join('\n')}\n}\n`,
+    );
+    writeFileSync(path.join(dir, 'anti-slop.config.json'), JSON.stringify({ classLiterals: { src: 'src' } }));
+    const snapshot = spawnSync(process.execPath, [GATE, '--update-baseline'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(snapshot.status, 0, snapshot.stderr);
+    const after = spawnSync(process.execPath, [GATE], { cwd: dir, encoding: 'utf8' });
+    assert.equal(after.status, 0, after.stderr);
+    assert.match(after.stdout, /\[arming\] \{"state":"armed","scanned":1\}/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

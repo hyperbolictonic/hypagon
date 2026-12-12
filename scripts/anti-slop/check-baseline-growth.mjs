@@ -88,8 +88,10 @@ const { sections, grew } = baselineDelta(baseBaseline, current);
 const totalBefore = sections.reduce((n, entry) => n + entry.before, 0);
 const totalAfter = sections.reduce((n, entry) => n + entry.after, 0);
 
+// The baseline records accepted debt; it must not grow. Reported before the
+// verdict so a failing run still says it scanned (#102).
+reportArming({ state: 'armed', scanned: sections.length });
 if (grew.length === 0) {
-  reportArming({ state: 'armed', scanned: sections.length });
   const unchanged = sections.filter((entry) => entry.before === entry.after).length;
   console.log(
     `[ok] baseline did not grow (${totalAfter} unit${totalAfter === 1 ? '' : 's'}` +

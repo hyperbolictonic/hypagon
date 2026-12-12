@@ -126,10 +126,17 @@ function main() {
     .filter(([, hits]) => hits.length >= args.minOccurrences)
     .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 
-  if (flagged.length === 0) {
-    reportArming(scanned.length === 0
+  // Reported once, before the findings branch and the baseline exit: findings
+  // that a baseline accepts still mean the gate scanned and judged (#96).
+  reportArming(
+    scanned.length === 0
       ? { state: 'inert', reason: 'no-jsx-files', scanned: 0 }
-      : { state: 'armed', scanned: scanned.length });
+      : args.reportOnly
+        ? { state: 'report-only', reason: 'flag', scanned: scanned.length }
+        : { state: 'armed', scanned: scanned.length },
+  );
+
+  if (flagged.length === 0) {
     console.log(
       `[ok] No className literal repeats ${args.minOccurrences}+ times ` +
       `(${scanned.length} file(s), ${occurrences.size} distinct literal(s)).`,

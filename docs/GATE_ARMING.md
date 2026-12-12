@@ -1,9 +1,9 @@
 # Gate arming and canaries
 
-- Kit: `0.7.14`, context `lean`
-- Date: 2026-12-11
+- Kit: `0.7.15`, context `lean`
+- Date: 2026-12-12
 
-Each gate below was canaried in a throwaway detached worktree: introduce the
+Each gate below was canaried in a throwaway worktree: introduce the
 violation, run the gate, record the non-zero exit, then revert. Canaries never
 update a baseline, lower a threshold or add an ignore. Nothing from a canary
 reaches the branch.
@@ -11,7 +11,7 @@ reaches the branch.
 ## Batch
 
 ```
-[gates] 12 gates: 9 armed (modularity, imports, docs, duplicates, encoding, docs-links, surfaces, affordances, baseline-growth), 2 inert (class-literals, chrome), 1 report-only (ui-guidelines), 0 skipped, 0 unknown in 6.1s (tree 74e7ebae).
+[gates] 12 gates: 9 armed (modularity, imports, docs, duplicates, encoding, docs-links, surfaces, affordances, baseline-growth), 2 inert (class-literals, chrome), 1 report-only (ui-guidelines), 0 skipped, 0 unknown in 6.8s (tree a257431c).
 ```
 
 ## Inert and report-only
@@ -23,64 +23,82 @@ reaches the branch.
   so findings cannot fail the gate. One pre-existing finding remains:
   `ui.reduced-motion` at `renderer/index.css:125`.
 
-## Docs arming fix
-
-`check-docs` used to exit before printing `[arming]` whenever a baseline
-existed, so `run-gates` counted `docs` as `unknown` even though the scan ran.
-Commit `ca00ef9` reports `armed` (or `report-only`) before both baseline exits.
-Upstream: `opencode-anti-slop#93`.
-
 ## Canaries
 
 | Gate | Violation | Command | Observed |
 |---|---|---|---|
-| `modularity` | new `src/canary-modularity.ts` with an 81-line function | `node scripts/anti-slop/check-modularity.mjs` | exit 1; clean run `[arming] {"state":"armed","scanned":439}` |
-| `imports` | `src/shared/_canary_import.ts` imports `src/main/index.js` | `node scripts/anti-slop/check-imports.mjs` | exit 1 (`Layer violation`); clean run `[arming] {"state":"armed","scanned":733}` |
-| `docs` | new `src/canary-docs.ts` with an undocumented `export const` | `node scripts/anti-slop/check-docs.mjs` | exit 1; `[arming] {"state":"armed","scanned":440}` |
-| `duplicates` | identical 62-line body in `src/canary-dup-a.ts` and `src/canary-dup-b.ts` | `node scripts/anti-slop/check-duplicates.mjs` | exit 1; `[arming] {"state":"armed","scanned":441}` |
-| `encoding` | UTF-8 BOM at the start of a new `canary-encoding.txt` | `node scripts/anti-slop/check-encoding.mjs` | exit 1; clean run `[arming] {"state":"armed","scanned":1015}` |
-| `docs-links` | `docs/canary-links.md` links to a missing relative target | `node scripts/anti-slop/check-docs-links.mjs` | exit 1; clean run `[arming] {"state":"armed","scanned":111}` |
-| `surfaces` | two files declare `@surface canary.duplicate-surface - canary duplicate surface` | `node scripts/anti-slop/check-surfaces.mjs` | exit 1; clean run `[arming] {"state":"armed","scanned":439}` |
-| `affordances` | a second `@affordance deck.orb-drag - drag the orb to dock it` owner | `node scripts/anti-slop/check-affordances.mjs` | exit 1; clean run `[arming] {"state":"armed","scanned":439}` |
+| `modularity` | new `src/_canary_modularity.ts` with an 82-line function | `node scripts/anti-slop/check-modularity.mjs` | exit 1; clean run `[arming] {"state":"armed","scanned":439}` |
+| `imports` | `src/shared/_canary_import.ts` imports `src/main/index.js` | `node scripts/anti-slop/check-imports.mjs` | exit 1 (`Layer violation: src/shared/_canary_import.ts imports src/main/index.ts`); clean run `[arming] {"state":"armed","scanned":439}` |
+| `docs` | new `src/_canary_docs.ts` with an undocumented `export const` | `node scripts/anti-slop/check-docs.mjs` | exit 1; clean baseline run `[arming] {"state":"armed","scanned":439}` |
+| `duplicates` | identical 62-line body in `src/_canary_dup_a.ts` and `src/_canary_dup_b.ts` | `node scripts/anti-slop/check-duplicates.mjs` | exit 1; clean run `[arming] {"state":"armed","scanned":439}` |
+| `encoding` | UTF-8 BOM at the start of a new `src/_canary_enc.txt` | `node scripts/anti-slop/check-encoding.mjs` | exit 1 with `[arming] {"state":"armed","scanned":1019}` on the failing run; clean run `[arming] {"state":"armed","scanned":1018}` |
+| `docs-links` | `docs/_canary_links.md` links to a missing relative target | `node scripts/anti-slop/check-docs-links.mjs` | exit 1; clean run `[arming] {"state":"armed","scanned":112}` |
+| `surfaces` | two files declare `@surface canary.dup-surface - canary duplicate surface` | `node scripts/anti-slop/check-surfaces.mjs` | exit 1; clean run `[arming] {"state":"armed","scanned":439}` |
+| `affordances` | a second `@affordance canary.dup-owner - canary duplicate affordance` owner | `node scripts/anti-slop/check-affordances.mjs` | exit 1; clean run `[arming] {"state":"armed","scanned":439}` |
 | `baseline-growth` | add `canary-grown.ts: 1` to `duplicates.files` in `anti-slop.baseline.json` | `node scripts/anti-slop/check-baseline-growth.mjs` | exit 1 (`duplicates: 171 -> 172`); clean run `[arming] {"state":"armed","scanned":2}` |
 
-Only `docs`, `duplicates` and `surfaces` print `[arming]` before their failure
-exit; the other gates exit before the line, so their arming state is recorded
-from the clean run. The canary is the non-zero exit; the clean run proves the
-gate was armed, not inert. Upstream: `opencode-anti-slop#102`.
+Every gate above printed `[arming]` on its **failing** run as well as its clean
+one: 0.7.15 moves the line before the verdict on every path that judges, so no
+armed gate is left `unknown` at the moment the result matters
+(`opencode-anti-slop#93`, `#94`, `#96`, `#98`, `#102`). The inert and
+report-only gates state their reason instead (`no-jsx-files`, `no-contract`,
+`flag`).
 
 `baseline-growth` did not need a canary commit here: detached `HEAD~1` still
 carries the committed baseline, so the working-tree growth was compared against
-that base (`80052ded`).
+that base (`120843a2`).
 
-### `imports.deny` scan root
+## `imports.deny` scan root
 
-The gate documents `from`/`forbid` as repo-relative globs, but it builds graph
-keys relative to the scan root. With the starter `imports.src: "src"` the
-configured `src/shared/**` -> `src/main/**` rule never matched, so the five
-layer rules were inert while the gate reported `armed` for cycles.
+0.7.15 keys the import graph repo-relative, so the documented `src/shared/**` ->
+`src/main/**` rules match with the starter `imports.src: "src"`. (0.7.14 keyed
+it scan-relative, which made all five layer rules inert; `imports.src: "."` was
+a local workaround.) `anti-slop.config.json` is back to `"src"`.
 
-`anti-slop.config.json` now sets `imports.src: "."` so the documented
-repo-relative rules match. The canary above runs with the default command and
-fails as expected. Upstream: `opencode-anti-slop#101`.
+Canary with the default config:
+
+```
+$ cat src/shared/_canary_import.ts
+import '../main/index.js';
+export const canary = 1;
+$ node scripts/anti-slop/check-imports.mjs
+Layer violation: src/shared/_canary_import.ts imports src/main/index.ts (deny: from 'src/shared/**' forbid 'src/main/**')
+[arming] {"state":"armed","scanned":440}
+[x] Import-boundary check FAILED (1 violation(s)).                      exit 1
+$ rm src/shared/_canary_import.ts && node scripts/anti-slop/check-imports.mjs
+[arming] {"state":"armed","scanned":439}
+[ok] Import-boundary check passed (439 files, no cycles, 5 layer rule(s)).   exit 0
+```
+
+Upstream: `opencode-anti-slop#101`.
 
 ## Kit issues filed during this upgrade
 
-| Issue | Finding |
-|---|---|
-| `opencode-anti-slop#93` | `check-docs` printed no `[arming]` when a baseline existed; patched locally until upstream lands |
-| `opencode-anti-slop#100` | CRLF checkouts make unchanged kit files look locally edited (false `.kit-new`, stale hook) |
-| `opencode-anti-slop#101` | `imports.deny` compared repo-relative globs against scan-relative paths |
-| `opencode-anti-slop#102` | six gates print no `[arming]` line on the failure path |
+| Issue | Finding | Status |
+|---|---|---|
+| `opencode-anti-slop#93` | `check-docs` printed no `[arming]` when a baseline existed | fixed in 0.7.15 |
+| `opencode-anti-slop#94` | baseline mode made `modularity` and `docs` unarmable | fixed in 0.7.15 |
+| `opencode-anti-slop#95` | release notes named a `upgrade` subcommand that never existed | fixed in 0.7.15 |
+| `opencode-anti-slop#96` | `check-class-literals` printed no `[arming]` on the findings path | fixed in 0.7.15 |
+| `opencode-anti-slop#98` | `generate-component-index --check` emitted no `[arming]` | fixed in 0.7.15 |
+| `opencode-anti-slop#99` | line-ending-only differences read as local edits (canonical line-ending issue) | fixed in 0.7.15 |
+| `opencode-anti-slop#100` | CRLF checkout left false `.kit-new` copies and a stale hook | fixed in 0.7.15 |
+| `opencode-anti-slop#101` | `imports.deny` compared repo-relative globs against scan-relative paths | fixed in 0.7.15 |
+| `opencode-anti-slop#102` | six gates printed no `[arming]` line on the failure path | fixed in 0.7.15 |
+
+Both local workarounds are retired: the `check-docs` patch from `ca00ef9` is
+superseded by the kit file (adopted from `.kit-new`, which is deleted), and
+`imports.src` is `"src"` again. `kit-files.json` records a normalised hash
+(CRLF folded to LF), so all 124 recorded files match the working tree.
 
 ## Doctor
 
 ```
-[upgrade] installed 0.7.14, latest 0.7.14
+[upgrade] installed 0.7.15, latest 0.7.15
 [ok] up to date: kit, hooks and AGENTS.md protocol are current.
 
 [doctor]
-  kit      123 file(s), 0 missing
+  kit      124 file(s), 0 missing
   hooks    pre-commit v2; pre-push v1
   ci       anti-slop.yml runs the gates
   format   no formatter configured (nothing to drift)

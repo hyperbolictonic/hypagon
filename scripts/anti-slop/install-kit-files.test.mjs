@@ -26,7 +26,7 @@ const KIT = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '
 const KIT_REPO = existsSync(path.join(KIT, 'install.mjs'));
 const kitTest = (name, fn) =>
   test(name, { skip: KIT_REPO ? false : 'not the kit repository (no install.mjs)' }, fn);
-const { hashContent, hashOf, planFile, walkRel } = KIT_REPO
+const { hashContent, hashOf, legacyHashContent, planFile, walkRel } = KIT_REPO
   ? await import('../../install-kit-files.mjs')
   : {};
 const SKILL_REL = '.opencode/skills/verify-clean-code/SKILL.md';
@@ -348,6 +348,37 @@ kitTest('upgrade: changed kit files left uncommitted are named, not silent', () 
     assert.match(run.stdout, /left 1 kit-owned file\(s\) uncommitted/);
     assert.match(run.stdout, /reuse-before-create\/SKILL\.md/);
     assert.match(run.stdout, /upgrade to \d+\.\d+\.\d+/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+kitTest('hashContent: CRLF and LF of the same text hash alike (#99)', () => {
+  assert.equal(hashContent('a\r\nb\r\n'), hashContent('a\nb\n'));
+});
+
+kitTest('planFile: line-ending normalisation is not a local edit (#99)', () => {
+  const { dir, value } = ctx();
+  try {
+    const src = path.join(dir, 'src.txt');
+    const dest = path.join(dir, 'dest.txt');
+
+    // The kit moved on, and the destination is an unmodified copy of the OLD
+    // kit file in CRLF. A manifest written by 0.7.14 recorded raw bytes, so the
+    // old hash is what has to match; without it this reads as a conflict.
+    writeFileSync(src, 'line one\nline two\nline three\n');
+    writeFileSync(dest, 'line one\r\nline two\r\n');
+    value.files['dest.txt'] = legacyHashContent('line one\r\nline two\r\n');
+    assert.equal(planFile({ rel: 'dest.txt', src }, value).action, 'write');
+
+    // Same text, normalised to LF by a Linux checkout or core.autocrlf: still
+    // unmodified, so it is replaced rather than reported as an edit.
+    writeFileSync(dest, 'line one\nline two\n');
+    assert.equal(planFile({ rel: 'dest.txt', src }, value).action, 'write');
+
+    // A real edit still conflicts.
+    writeFileSync(dest, 'line one\nline two (edited)\n');
+    assert.equal(planFile({ rel: 'dest.txt', src }, value).action, 'conflict');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

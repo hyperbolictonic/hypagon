@@ -336,6 +336,7 @@ async function main() {
   // not two entry points doing the same job.
   const duplicates = findCollisions(surfaces);
   if (duplicates.length > 0) {
+    reportArming({ state: 'armed', scanned });
     reportFailures([], duplicates, mode);
     process.exit(args.reportOnly ? 0 : 1);
   }

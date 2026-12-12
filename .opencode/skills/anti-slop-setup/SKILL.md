@@ -73,9 +73,11 @@ node scripts/anti-slop/upgrade-check.mjs --doctor
 # expected: [ok] no install-level defect
 ```
 
-The gate arming summary (armed / inert / report-only) comes from `run-gates`;
-record both. `--strict` fails on a defect; leave it advisory in a fresh clone
-where hooks and the session credential are genuinely absent.
+The gate arming summary (`armed` / `inert` / `report-only` / `skipped` /
+`unknown`) comes from `run-gates`; record it with the doctor output, and treat a
+gate that reads `unknown` as unproven rather than green. `--strict` fails on a
+defect; leave it advisory in a fresh clone where hooks and the session credential
+are genuinely absent.
 
 ## Writing a repo-owned gate
 

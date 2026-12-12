@@ -217,3 +217,21 @@ test('findCycles: deep cycle through many nodes does not blow the stack guard', 
   assert.equal(cycles.length, 1);
   assert.equal(cycles[0].length, 201);
 });
+
+test('CLI: a repo-relative deny rule fires with the default imports.src (#101)', () => {
+  const root = fixture({
+    'src/main/index.ts': 'export const main = 1;\n',
+    'src/shared/canary.ts': "import '../main/index.js';\nexport const x = 1;\n",
+    'anti-slop.config.json': JSON.stringify({
+      imports: { src: 'src', deny: [{ from: 'src/shared/**', forbid: 'src/main/**' }] },
+    }),
+  });
+  try {
+    const run = spawnSync(process.execPath, [GATE], { cwd: root, encoding: 'utf8' });
+    assert.equal(run.status, 1, 'the starter rule shape must not be inert');
+    assert.match(run.stdout, /Layer violation: src\/shared\/canary\.ts imports src\/main\/index\.ts/);
+    assert.match(run.stdout, /\[arming\] \{"state":"armed","scanned":2\}/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

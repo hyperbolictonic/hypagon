@@ -194,8 +194,9 @@ function main() {
   for (const row of shown) console.log(row.text);
   printHidden(hidden + (rows.length - unique.length), 'problem(s)');
   const broken = rows.length;
+  // Reported before the verdict, so the failing path also states that it ran.
+  reportArming({ state: 'armed', scanned: files.length });
   if (broken === 0) {
-    reportArming({ state: 'armed', scanned: files.length });
 console.log(`[ok] Docs link check passed (${files.length} markdown file(s), no local-disk references, no broken links/anchors).`);
     process.exit(0);
   }

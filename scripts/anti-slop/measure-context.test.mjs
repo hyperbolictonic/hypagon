@@ -11,7 +11,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { collectContext, estimateTokens, parseFrontmatter } from './measure-context.mjs';
+import { collectContext, estimateTokens, parseFrontmatter, renderBlock } from './measure-context.mjs';
+import { contextDrift, parseContextBlock } from './context-baseline.mjs';
 
 const GATE = fileURLToPath(new URL('./measure-context.mjs', import.meta.url));
 
@@ -338,4 +339,45 @@ test('the kit measures its own context without crashing', { skip: !existsSync(pa
   const agentsFile = report.entries.find((entry) => entry.label === 'AGENTS.md');
   assert.ok(agentsFile, 'AGENTS.md is auto-loaded, so it must be measured');
   assert.ok(readFileSync(path.join(root, 'AGENTS.md'), 'utf8').length > 1000);
+});
+
+test('parseContextBlock: reads the generated totals back', () => {
+  const report = {
+    groups: { instructions: { tokens: 120, count: 1 }, skills: { tokens: 40, count: 2 } },
+    total: 160,
+  };
+  assert.deepEqual(parseContextBlock(renderBlock(report)), {
+    instructions: 120, skills: 40, commands: 0, agents: 0, total: 160,
+  });
+  assert.equal(parseContextBlock('no block here'), null);
+});
+
+test('contextDrift: names the group that moved and the total', () => {
+  const report = {
+    groups: { instructions: { tokens: 120, count: 1 }, skills: { tokens: 40, count: 2 } },
+    total: 160,
+  };
+  const drift = contextDrift({ instructions: 100, skills: 40, total: 140 }, report);
+  assert.deepEqual(drift.map((row) => row.label).sort(), ['instructions', 'total']);
+  assert.equal(drift.find((row) => row.label === 'instructions').delta, 20);
+  assert.deepEqual(contextDrift(null, report), []);
+});
+
+test('--check names the group that moved, not just "stale"', () => {
+  const root = fixture({ 'AGENTS.md': 'a'.repeat(400), 'docs/CONTEXT.md': '# Context\n' });
+  try {
+    const report = collectContext(root, 'standard');
+    const shorter = report.groups.instructions.tokens - 5;
+    const stale = renderBlock({
+      groups: { instructions: { tokens: shorter, count: 1 } },
+      total: report.total - 5,
+    });
+    writeFileSync(path.join(root, 'docs', 'CONTEXT.md'), `# Context\n\n${stale}\n`);
+    const run = spawnSync(process.execPath, [GATE, '--check', 'docs/CONTEXT.md'], { cwd: root, encoding: 'utf8' });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /instructions\s+\d+\s+->\s+\d+\s+\(\+\d+\)/);
+    assert.match(run.stderr, /total/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
