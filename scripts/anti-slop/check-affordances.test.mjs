@@ -180,3 +180,16 @@ test('CLI: an untagged implementation fails, --report-only does not', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('CLI: --report-only with findings reports report-only, not silence', () => {
+  const root = fixture({
+    'src/loose.ts': 'export const drag = (el) => el.setPointerCapture(1);\n',
+  });
+  try {
+    const reported = run(root, '--src', 'src', '--report-only');
+    assert.equal(reported.status, 0);
+    assert.match(reported.stdout, /\[arming\] \{"state":"report-only","reason":"flag","scanned":1\}/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

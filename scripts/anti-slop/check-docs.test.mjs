@@ -82,3 +82,26 @@ test('docs: a genuinely new undocumented export still fails in per-file mode', (
   assert.match(perFile.stdout + perFile.stderr, /NEW undocumented export/);
   rmSync(dir, { recursive: true, force: true });
 });
+
+test('docs: a baseline run still reports arming (#93)', () => {
+  const dir = fixture();
+  try {
+    assert.equal(run(dir, ['--update-baseline']).status, 0);
+    const after = run(dir);
+    assert.equal(after.status, 0, after.stderr);
+    assert.match(after.stdout, /\[arming\] \{"state":"armed","scanned":1\}/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('docs: the findings path reports arming without a baseline (#102)', () => {
+  const dir = fixture();
+  try {
+    const failed = run(dir);
+    assert.equal(failed.status, 1);
+    assert.match(failed.stdout, /\[arming\] \{"state":"armed","scanned":1\}/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

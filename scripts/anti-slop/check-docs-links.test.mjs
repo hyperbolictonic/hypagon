@@ -176,3 +176,15 @@ test('checkMarkdown: malformed percent-encoding is reported, not thrown', () => 
   assert.deepEqual(problems, [{ link: 'foo%zz.md', reason: 'malformed-link' }]);
   rmSync(dir, { recursive: true, force: true });
 });
+
+test('docs-links: the failing path also reports arming', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-links-arming-'));
+  try {
+    writeFileSync(path.join(dir, 'a.md'), '[gone](./missing.md)\n');
+    const run = spawnSync(process.execPath, [GATE], { cwd: dir, encoding: 'utf8' });
+    assert.equal(run.status, 1);
+    assert.match(run.stdout, /\[arming\] \{"state":"armed","scanned":1\}/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

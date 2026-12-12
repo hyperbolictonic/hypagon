@@ -39,7 +39,7 @@
     "ignorePaths": []
   },
   "imports": {
-    "src": ".",
+    "src": "src",
     "deny": [
       { "from": "src/shared/**", "forbid": "src/main/**" },
       { "from": "src/shared/**", "forbid": "src/renderer/**" },

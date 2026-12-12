@@ -22,6 +22,7 @@ import { pathToFileURL } from 'node:url';
 
 import { gateArgs } from './cli.mjs';
 import { DIGEST_INSTRUCTION, isContextMode, MARKER_REL, readContextMode } from './context-mode.mjs';
+import { contextDrift, formatDrift, parseContextBlock } from './context-baseline.mjs';
 
 /** Token estimate for prose: chars / 4, rounded up. */
 export function estimateTokens(text) {
@@ -190,6 +191,7 @@ export function blockMatches(file, report) {
   return found.block === renderBlock(report);
 }
 
+
 /** The report as text lines; `--json` callers use collectContext directly. */
 function formatReport({ entries, groups, total, mode = 'standard' }) {
   const lines = [`Always-on context — ${mode} mode (chars/4 estimate)`, ''];
@@ -297,6 +299,26 @@ function compareModes(root) {
   return 1;
 }
 
+/**
+ * `--check`: fail when the recorded block disagrees, naming what moved. A bare
+ * "stale" sends the reader hunting for a change they may not have made; a group
+ * delta says whether to look at AGENTS.md or at a skill description.
+ */
+function checkContextBaseline(file, report, label = file) {
+  if (blockMatches(file, report)) {
+    console.log(`[ok] ${label} matches (${report.total} tokens).`);
+    return 0;
+  }
+  const found = blockIn(file);
+  const drift = contextDrift(found ? parseContextBlock(found.block) : null, report);
+  console.error(
+    `[x] ${label} is stale: its context baseline does not match this tree.\n` +
+      (drift.length ? `${formatDrift(drift)}\n` : '') +
+      '    Run `npm run context:write` and commit the result.',
+  );
+  return 1;
+}
+
 function main() {
   const { args } = gateArgs({
     argv: process.argv.slice(2),
@@ -338,15 +360,7 @@ function main() {
     process.exit(0);
   }
   if (args.check) {
-    if (!blockMatches(path.resolve(args.check), report)) {
-      console.error(
-        `[x] ${args.check} is stale: its context baseline does not match this tree.\n` +
-          '    Run `npm run context:write` and commit the result.',
-      );
-      process.exit(1);
-    }
-    console.log(`[ok] ${args.check} matches (${report.total} tokens).`);
-    process.exit(0);
+    process.exit(checkContextBaseline(path.resolve(args.check), report, args.check));
   }
 
   if (args.json) {

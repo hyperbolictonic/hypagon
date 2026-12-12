@@ -303,6 +303,13 @@ console.log(`[ok] Modularity check passed (${files.length} files within budgets)
   process.exit(0);
 }
 
+// The arming line comes before the baseline exit: a baseline-accepted run
+// scanned and passed, so silence here would report a working gate as `unknown`
+// (#94).
+const arming = args.reportOnly
+  ? { state: 'report-only', reason: 'flag', scanned: files.length }
+  : { state: 'armed', scanned: files.length };
+
 // --- baseline (ratchet) mode ---------------------------------------------------
 const decision = baselineGate({
   args,
@@ -313,8 +320,14 @@ const decision = baselineGate({
   showKind: true,
   fixLine: 'Fix: split by responsibility (see the modular-architecture skill).',
 });
-if (decision === 'ok') process.exit(0);
-if (decision === 'fail') process.exit(1);
+if (decision === 'ok') {
+  reportArming(arming);
+  process.exit(0);
+}
+if (decision === 'fail') {
+  reportArming(arming);
+  process.exit(1);
+}
 
 console.log(`\n${violations} size-budget violation(s) in ${files.length} file(s).`);
 console.error(

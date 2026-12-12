@@ -178,7 +178,6 @@ function report({ owners, undeclared, scanned }, allow, mode = 'full') {
   const collisions = findCollisions(owners);
   const stray = untagged(undeclared, allow);
   if (collisions.length === 0 && stray.length === 0) {
-    reportArming({ state: 'armed', scanned });
     console.log(
       `[ok] Affordances owned once (${owners.length} owner(s), ${scanned} file(s) scanned).`,
     );
@@ -291,6 +290,13 @@ function main() {
     process.exit(0);
   }
 
+  // Reported once, before the verdict: the findings path can exit 0 under
+  // --report-only, and that run still scanned and judged.
+  reportArming(
+    args.reportOnly
+      ? { state: 'report-only', reason: 'flag', scanned: found.scanned }
+      : { state: 'armed', scanned: found.scanned },
+  );
   const failures = report(found, allow, mode);
   if (failures > 0) process.exit(args.reportOnly ? 0 : 1);
   process.exit(0);

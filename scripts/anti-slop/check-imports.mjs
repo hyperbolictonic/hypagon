@@ -261,7 +261,7 @@ const isMain =
  * Returns the violation count. Deny-rule violations are never baselined:
  * rules are declared deliberately, so violating one is new debt by definition.
  */
-function evaluateBoundaries(graph, cycles, deny, baseline, mode = 'full') {
+function evaluateBoundaries(graph, cycles, deny, baseline, mode = 'full', scanRoot = '') {
   let violations = 0;
   const cycleKeys = cycles.map((chain) => [...chain.slice(0, -1)].sort().join('~'));
   // Rendering only: rows are collected in order, then printed through the
@@ -297,10 +297,15 @@ function evaluateBoundaries(graph, cycles, deny, baseline, mode = 'full') {
       continue;
     }
     for (const [from, edges] of graph) {
-      if (!matchesAnyGlob(from, [rule.from])) continue;
+      // Graph keys are scan-relative (`shared/x.ts`); deny rules are documented
+      // repo-relative (`src/shared/**`). Matching only one of them made every
+      // starter rule inert under the default `imports.src` (#101), so test both.
+      const repoFrom = scanRoot ? `${scanRoot}/${from}` : from;
+      if (!matchesAnyGlob(from, [rule.from]) && !matchesAnyGlob(repoFrom, [rule.from])) continue;
       for (const to of edges) {
-        if (matchesAnyGlob(to, [rule.forbid])) {
-          rows.push({ text: `Layer violation: ${from} imports ${to} (deny: from '${rule.from}' forbid '${rule.forbid}')` });
+        const repoTo = scanRoot ? `${scanRoot}/${to}` : to;
+        if (matchesAnyGlob(to, [rule.forbid]) || matchesAnyGlob(repoTo, [rule.forbid])) {
+          rows.push({ text: `Layer violation: ${repoFrom} imports ${repoTo} (deny: from '${rule.from}' forbid '${rule.forbid}')` });
           violations++;
         }
       }
@@ -315,6 +320,39 @@ function evaluateBoundaries(graph, cycles, deny, baseline, mode = 'full') {
   }
   printHidden(hidden, 'violation(s)');
   return violations;
+}
+
+/** The green line, in the three shapes the gate has always printed. */
+function reportClean(size, denyCount, quiet) {
+  if (quiet) {
+    console.log(`[ok] imports: no cycles (${size} files${denyCount ? `, ${denyCount} rule(s)` : ''})`);
+    return;
+  }
+  if (denyCount === 0) {
+    console.log(
+      `[ok] No cycles (${size} files). Cycles-only gate: no imports.deny rules ` +
+      'configured — declare some (see README "Tuning per repo") to enforce layer direction.',
+    );
+    return;
+  }
+  console.log(`[ok] Import-boundary check passed (${size} files, no cycles, ${denyCount} layer rule(s)).`);
+}
+
+/**
+ * Vacuous-green guard: this gate parses JS/TS import syntax. A real codebase
+ * with zero internal import edges means the gate is inert for that language
+ * (e.g. a C++/#include preset), so say so instead of passing silently.
+ */
+function warnIfNoEdges(graph) {
+  let totalEdges = 0;
+  for (const edges of graph.values()) totalEdges += edges.size;
+  if (graph.size > 0 && totalEdges === 0) {
+    console.error(
+      `[warn] No internal imports found in ${graph.size} file(s) — the import gate\n` +
+      'parses JS/TS import syntax and is likely INERT for this language. A green\n' +
+      'result here is not architectural enforcement.',
+    );
+  }
 }
 
 function main() {
@@ -343,19 +381,8 @@ function main() {
   const graph = buildImportGraph(files, src, aliases);
   const deny = Array.isArray(cfgImports.deny) ? cfgImports.deny : [];
 
-  // Vacuous-green guard: this gate parses JS/TS import syntax. A real
-  // codebase with zero internal import edges means the gate is inert for
-  // that language (e.g. a C++/#include preset) — say so instead of passing
-  // silently.
-  let totalEdges = 0;
-  for (const edges of graph.values()) totalEdges += edges.size;
-  if (graph.size > 0 && totalEdges === 0) {
-    console.error(
-      `[warn] No internal imports found in ${graph.size} file(s) — the import gate\n` +
-      'parses JS/TS import syntax and is likely INERT for this language. A green\n' +
-      'result here is not architectural enforcement.'
-    );
-  }
+  // Vacuous-green guard: this gate parses JS/TS import syntax.
+  warnIfNoEdges(graph);
 
   const cycles = findCycles(graph);
   const cycleKeys = cycles.map((chain) => [...chain.slice(0, -1)].sort().join('~'));
@@ -375,17 +402,14 @@ function main() {
   }
 
   const baseline = loadBaseline(args.baseline);
-  const violations = evaluateBoundaries(graph, cycles, deny, baseline, mode);
+  const scanRoot = path.relative(process.cwd(), src).split(path.sep).join('/');
+  const violations = evaluateBoundaries(graph, cycles, deny, baseline, mode, scanRoot);
+
+  // Reported before the verdict: a failing run scanned too (#102).
+  reportArming({ state: 'armed', scanned: graph.size });
 
   if (violations === 0) {
-    reportArming({ state: 'armed', scanned: graph.size });
-    if (args.quiet) {
-      console.log(`[ok] imports: no cycles (${graph.size} files${deny.length ? `, ${deny.length} rule(s)` : ''})`);
-    } else if (deny.length === 0) {
-      console.log(`[ok] No cycles (${graph.size} files). Cycles-only gate: no imports.deny rules configured — declare some (see README "Tuning per repo") to enforce layer direction.`);
-    } else {
-      console.log(`[ok] Import-boundary check passed (${graph.size} files, no cycles, ${deny.length} layer rule(s)).`);
-    }
+    reportClean(graph.size, deny.length, Boolean(args.quiet));
     process.exit(0);
   }
 

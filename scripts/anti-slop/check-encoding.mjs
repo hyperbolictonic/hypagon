@@ -196,8 +196,10 @@ function main() {
   for (const line of shown) console.log(line);
   printHidden(hidden, 'file(s)');
   const broken = rows.length;
+  // Reported before the verdict: a failing run scanned too, and the batch must
+  // not call the gate unknown exactly when its result matters (#102).
+  reportArming({ state: 'armed', scanned: files.length });
   if (broken === 0) {
-    reportArming({ state: 'armed', scanned: files.length });
 console.log(`[ok] Encoding check passed (${files.length} text file(s), no BOM, no double-encoded UTF-8).`);
     process.exit(0);
   }

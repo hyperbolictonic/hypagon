@@ -144,3 +144,15 @@ test('index: --check verifies both files', () => {
   assert.match(stale.stderr, /COMPONENT_INDEX\.digest\.md is stale/);
   rmSync(dir, { recursive: true, force: true });
 });
+
+test('index: --check reports arming, so a gates.extra entry is not unknown (#98)', () => {
+  const dir = fixture(2);
+  try {
+    generate(dir);
+    const check = spawnSync(process.execPath, [GATE, '--src', 'src', '--check'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(check.status, 0, check.stderr);
+    assert.match(check.stdout, /\[arming\] \{"state":"armed","scanned":2\}/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

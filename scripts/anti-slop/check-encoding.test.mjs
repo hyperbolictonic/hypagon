@@ -176,3 +176,16 @@ test('gate: .opencode skills are scanned (they are products, not tooling)', () =
   assert.match(broken.stdout, /\.opencode\/skills\/x\/SKILL\.md/);
   rmSync(dir, { recursive: true, force: true });
 });
+
+test('CLI: a failing encoding run still reports arming (#102)', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'antislop-enc-arming-'));
+  try {
+    writeFileSync(path.join(dir, 'canary.md'), '\uFEFFcanary\n');
+    const run = spawnSync(process.execPath, [GATE], { cwd: dir, encoding: 'utf8' });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /\[x\] Encoding check FAILED/);
+    assert.match(run.stdout, /\[arming\] \{"state":"armed","scanned":1\}/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

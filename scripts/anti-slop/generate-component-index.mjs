@@ -27,6 +27,7 @@ import { applyIgnorePaths } from './cli.mjs';
 import { loadConfig } from './config.mjs';
 import { collectSurfaces } from './surface-extract.mjs';
 import { readContextMode } from './context-mode.mjs';
+import { reportArming } from './arming.mjs';
 
 // --- args -------------------------------------------------------------------
 function parseArgs(argv) {
@@ -250,6 +251,13 @@ if (args.check) {
       process.exit(1);
     }
   }
+  // `--check` is a gate when it is listed in gates.extra, so it states whether
+  // it judged anything; a generator run without --check is not a check (#98).
+  reportArming(
+    filtered.length === 0
+      ? { state: 'inert', reason: 'no-sources', scanned: 0 }
+      : { state: 'armed', scanned: filtered.length },
+  );
   console.log(`[ok] Component index and digest are up to date (${OUT_FILE}, ${DIGEST_FILE}).`);
   process.exit(0);
 }
