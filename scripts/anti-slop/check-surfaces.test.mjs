@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { extractSurfaces, rankSurfaces } from './check-surfaces.mjs';
+import { catalogRowCount, sameCatalog } from './catalog-doc.mjs';
 import { scanDeclarations } from './surface-scan.mjs';
 import { analyseChromeFile, parseChromeTag } from './check-chrome.mjs';
 
@@ -418,6 +419,54 @@ test('CLI: no chrome config is inert, not a failure', () => {
     const run = spawnSync(process.execPath, [CHROME_GATE], { cwd: root, encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /no contract configured/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('catalog-doc: CRLF and LF of the same catalog compare equal; row counting ignores the header', () => {
+  assert.equal(sameCatalog('a\r\nb\r\n', 'a\nb\n'), true);
+  assert.equal(sameCatalog('a\nb\n', 'a\nc\n'), false);
+  const table = '| Capability | Surface | What it does |\n|---|---|---|\n| `x` | `Y` | z |\n';
+  assert.equal(catalogRowCount(table), 1);
+});
+
+test('gate: --check verifies the committed catalog and fails when missing or stale', () => {
+  const root = fixture({ 'src/one.tsx': dialog('OneDialog', 'conversation.start') });
+  try {
+    const missing = run(root, ['--check']);
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /SURFACES\.md is missing/);
+
+    assert.equal(run(root, ['--write']).status, 0);
+    const clean = run(root, ['--check']);
+    assert.equal(clean.status, 0, clean.stderr);
+    assert.match(clean.stdout, /\[ok\] .*SURFACES\.md matches \(1 surface\)/);
+
+    writeFileSync(path.join(root, 'src', 'one.tsx'), dialog('OneDialog', 'chat.open'));
+    const stale = run(root, ['--check']);
+    assert.equal(stale.status, 1);
+    assert.match(stale.stderr, /is stale: counts agree \(1 surface\)/);
+    assert.match(stale.stderr, /--write/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('gate: --write refuses to blank a catalog when the scan finds nothing', () => {
+  const root = fixture({ 'src/one.tsx': dialog('OneDialog', 'conversation.start') });
+  try {
+    assert.equal(run(root, ['--write']).status, 0);
+    mkdirSync(path.join(root, 'empty'), { recursive: true });
+
+    const refused = run(root, ['--src', 'empty', '--write']);
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /refusing to blank .*SURFACES\.md/);
+    assert.match(readFileSync(path.join(root, 'docs', 'SURFACES.md'), 'utf8'), /conversation\.start/);
+
+    const forced = run(root, ['--src', 'empty', '--write', '--force']);
+    assert.equal(forced.status, 0, forced.stderr);
+    assert.doesNotMatch(readFileSync(path.join(root, 'docs', 'SURFACES.md'), 'utf8'), /conversation\.start/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

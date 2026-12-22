@@ -118,6 +118,22 @@ export function buildRegistry(root, cfg = {}) {
   return entries.sort((a, b) => KIND_WEIGHT[a.kind] - KIND_WEIGHT[b.kind] || a.id.localeCompare(b.id));
 }
 
+/**
+ * A warning naming the scanned root when the registry holds no SOURCE entry,
+ * else null. Dependencies from package.json are always present, so a wrong
+ * `reuse.src` leaves a registry that looks armed and answers "new" for every
+ * job without having read any code (#103).
+ */
+export function noSourceWarning(registry, srcLabel) {
+  if (registry.some((entry) => entry.kind !== 'dependency')) return null;
+  const deps = registry.length;
+  const only = deps > 0 ? ` (${deps} package.json dependenc${deps === 1 ? 'y' : 'ies'} only)` : '';
+  return (
+    `[warn] find-reuse scanned no source files under '${srcLabel}'${only}: ` +
+    'every verdict is "new" for that reason alone. Set reuse.src or --src to your source root.'
+  );
+}
+
 /** The installed package's own description, when node_modules is present. */
 function dependencySummary(root, name) {
   const file = path.resolve(root, 'node_modules', name, 'package.json');

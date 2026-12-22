@@ -1,7 +1,7 @@
 # Gate arming and canaries
 
-- Kit: `0.7.15`, context `lean`
-- Date: 2026-12-12
+- Kit: `0.7.16`, context `lean`
+- Date: 2026-12-22
 
 Each gate below was canaried in a throwaway worktree: introduce the
 violation, run the gate, record the non-zero exit, then revert. Canaries never
@@ -11,8 +11,12 @@ reaches the branch.
 ## Batch
 
 ```
-[gates] 12 gates: 9 armed (modularity, imports, docs, duplicates, encoding, docs-links, surfaces, affordances, baseline-growth), 2 inert (class-literals, chrome), 1 report-only (ui-guidelines), 0 skipped, 0 unknown in 6.8s (tree a257431c).
+[gates] 14 gates: 11 armed (modularity, imports, docs, duplicates, encoding, docs-links, surfaces, affordances, baseline-growth, surfaces-doc, affordances-doc), 2 inert (class-literals, chrome), 1 report-only (ui-guidelines), 0 skipped, 0 unknown
 ```
+
+The two catalog gates (`surfaces-doc`, `affordances-doc`) are repo-owned
+`gates.extra` entries added in 0.7.16; they run the kit's
+`check-surfaces.mjs --check` and `check-affordances.mjs --check`.
 
 ## Inert and report-only
 
@@ -36,6 +40,8 @@ reaches the branch.
 | `surfaces` | two files declare `@surface canary.dup-surface - canary duplicate surface` | `node scripts/anti-slop/check-surfaces.mjs` | exit 1; clean run `[arming] {"state":"armed","scanned":439}` |
 | `affordances` | a second `@affordance canary.dup-owner - canary duplicate affordance` owner | `node scripts/anti-slop/check-affordances.mjs` | exit 1; clean run `[arming] {"state":"armed","scanned":439}` |
 | `baseline-growth` | add `canary-grown.ts: 1` to `duplicates.files` in `anti-slop.baseline.json` | `node scripts/anti-slop/check-baseline-growth.mjs` | exit 1 (`duplicates: 171 -> 172`); clean run `[arming] {"state":"armed","scanned":2}` |
+| `surfaces-doc` | edit a summary in the committed `docs/SURFACES.md` | `node scripts/anti-slop/check-surfaces.mjs --check` | exit 1 (`docs/SURFACES.md is stale: counts agree (31 surfaces)`); clean `[ok] ... matches (31 surfaces)` |
+| `affordances-doc` | add a fake owner row to `docs/AFFORDANCES.md` | `node scripts/anti-slop/check-affordances.mjs --check` | exit 1 (`docs/AFFORDANCES.md is stale: counts agree (3 owners)`); clean `[ok] ... matches (3 owners)` |
 
 Every gate above printed `[arming]` on its **failing** run as well as its clean
 one: 0.7.15 moves the line before the verdict on every path that judges, so no

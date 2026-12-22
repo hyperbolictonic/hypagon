@@ -296,6 +296,16 @@ test('askDecision: direct endpoint is the fallback when no CLI exists', async ()
   assert.equal(bodySeen.questions.match.type, 'choice');
 });
 
+test('askDecision: with no CLI and no key, the error points at the session, not at buying a key', async () => {
+  await assert.rejects(
+    askDecision('job', [{ id: 's:a', kind: 'surface', name: 'A', summary: 'a' }], {}, {
+      runner: null,
+      key: '',
+    }),
+    (err) => /opencode auth login/.test(err.message) && /no API key is needed when signed in/.test(err.message),
+  );
+});
+
 test('loadReuseConfig: the local file overrides only the reuse section', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'antislop-reuse-cfg-'));
   const original = process.cwd();
@@ -512,6 +522,21 @@ test('CLI: --preflight calls a genuinely unseen job new, still free', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+test('CLI: a missing src root warns instead of answering "new" from dependencies alone (#103)', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'antislop-nosrc-warn-'));
+  try {
+    writeFileSync(path.join(root, 'package.json'), JSON.stringify({ dependencies: { zod: '^3.0.0' } }));
+    const run = spawnSync(process.execPath, [GATE, '--preflight', '--json', 'quantum flux capacitor'], { cwd: root, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stderr, /scanned no source files under 'src'/);
+    assert.match(run.stderr, /1 package\.json dependency only/);
+    assert.match(run.stderr, /reuse\.src or --src/);
+    assert.equal(JSON.parse(run.stdout).registry.sources, 0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('buildRegistry: a missing src root still returns dependencies, not a crash', () => {
   // Next-style repos keep UI in app/ and may leave reuse.src at its default.
   // The registry must answer from package.json instead of scandir-throwing.

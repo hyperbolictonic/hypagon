@@ -25,7 +25,7 @@ import { pathToFileURL } from 'node:url';
 
 import { bootstrapGate } from './cli.mjs';
 import { embeddingOptions } from './config.mjs';
-import { buildRegistry, rankReuse, shortlist } from './reuse-registry.mjs';
+import { buildRegistry, noSourceWarning, rankReuse, shortlist } from './reuse-registry.mjs';
 import { cachedDecision, loadReuseConfig } from './reuse-decision.mjs';
 import { cachedCorpus, entryText, rankWithCorpus } from './embeddings.mjs';
 import { hybridOrdering, sourceExcerptReader, unionPool } from './reuse-arms.mjs';
@@ -437,9 +437,10 @@ async function main() {
   const registry = buildRegistry(process.cwd(), { src: args.src });
   const filtered = args.kind ? registry.filter((e) => e.kind === args.kind) : registry;
 
-  // An empty registry makes every verdict "new": "nothing was scanned".
-  const emptySrc = registry.length > 0 ? null : (args.src ?? 'src');
-  if (emptySrc) console.error(`[warn] the reuse registry is empty: nothing under '${emptySrc}'; every verdict is "new" for that reason alone.`);
+  // A dependency-only registry looks armed but has not read any code (#103).
+  const noSource = noSourceWarning(registry, args.src ?? 'src');
+  const emptySrc = noSource ? (args.src ?? 'src') : null;
+  if (noSource) console.error(noSource);
   if (args.list) printList(filtered, args.kind, Boolean(args.brief));
   if (args.unused) printUnused(filtered);
 
@@ -447,7 +448,7 @@ async function main() {
     const results = [];
     for (const one of jobs) results.push(await preflight(one, filtered, cfg, args));
     if (args.json) {
-      const meta = { entries: registry.length, src: args.src ?? 'src' };
+      const meta = { entries: registry.length, sources: registry.filter((e) => e.kind !== 'dependency').length, src: args.src ?? 'src' };
       const payload = results.map((result) => ({ ...result, registry: meta }));
       console.log(JSON.stringify(results.length === 1 ? payload[0] : payload, null, 2));
     } else {
@@ -460,7 +461,7 @@ async function main() {
   for (const one of jobs) results.push(await evaluate(one, filtered, cfg, args));
 
   if (args.json) {
-    const meta = { entries: registry.length, src: args.src ?? 'src' };
+    const meta = { entries: registry.length, sources: registry.filter((e) => e.kind !== 'dependency').length, src: args.src ?? 'src' };
     const payload = results.map((result) => ({
       job: result.job, mode: result.mode, candidates: result.shown, decision: result.decision,
       advice: advise(result.decision, result.candidates, emptySrc), registry: meta,

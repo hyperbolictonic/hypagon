@@ -47,5 +47,11 @@
       { "from": "src/preload/**", "forbid": "src/main/**" },
       { "from": "src/main/**", "forbid": "src/renderer/**" }
     ]
+  },
+  "gates": {
+    "extra": [
+      { "name": "surfaces-doc", "script": "scripts/anti-slop/check-surfaces.mjs", "args": ["--check"] },
+      { "name": "affordances-doc", "script": "scripts/anti-slop/check-affordances.mjs", "args": ["--check"] }
+    ]
   }
 }

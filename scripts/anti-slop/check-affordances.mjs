@@ -29,6 +29,7 @@ import { gateArgs, resolveScanTarget, matchesAnyGlob, outputMode } from './cli.m
 import { loadConfig } from './config.mjs';
 import { reportArming } from './arming.mjs';
 import { capRows, printHidden } from './gate-report.mjs';
+import { checkCatalog, guardEmptyWrite } from './catalog-doc.mjs';
 
 /** A role implemented as JSX (`role="dialog"`) or imperatively (`setAttribute`). */
 function rolePattern(name) {
@@ -235,13 +236,49 @@ function reportCandidates({ undeclared, scanned }, allow) {
   for (const entry of stray) console.log(`  ${entry.file}  ${describe(entry.kinds)}`);
 }
 
+/**
+ * `--check` / `--write`: verify or regenerate the ledger. Returns an exit code,
+ * or null when neither flag is set. `--write` refuses to blank a non-empty
+ * ledger from an inert scan unless `--force` is passed.
+ */
+function catalogMode(args, cfg, found) {
+  const label = cfg.reportPath ?? 'docs/AFFORDANCES.md';
+  if (args.check) {
+    reportArming({ state: 'armed', scanned: found.scanned });
+    return checkCatalog({
+      target: path.resolve(label),
+      label,
+      expected: renderLedger(found.owners),
+      rows: found.owners.length,
+      unit: 'owner',
+      srcLabel: args.src,
+      run: 'node scripts/anti-slop/check-affordances.mjs',
+    });
+  }
+  if (!args.write) return null;
+  const target = path.resolve(label);
+  const refuse = guardEmptyWrite({
+    target,
+    rows: found.owners.length,
+    force: Boolean(args.force),
+    label,
+    unit: 'owner',
+    srcLabel: args.src,
+  });
+  if (refuse) return 1;
+  mkdirSync(path.dirname(target), { recursive: true });
+  writeFileSync(target, renderLedger(found.owners), 'utf8');
+  console.log(`[ok] Wrote ${path.relative(process.cwd(), target)} (${found.owners.length} owner(s)).`);
+  return 0;
+}
+
 function main() {
   const config = loadConfig();
   const cfg = config.affordances ?? {};
   const { args } = gateArgs({
     argv: process.argv.slice(2),
     usage:
-      'Usage: node check-affordances.mjs [--src src] [--list] [--write] [--candidates] [--report-only] [--summary] [--no-summary]\n' +
+      'Usage: node check-affordances.mjs [--src src] [--list] [--write [--force]] [--check] [--candidates] [--report-only] [--summary] [--no-summary]\n' +
       'Config: anti-slop.config.json "affordances" section (src, reportPath, allow).\n' +
       'A component that implements a drag, split, tab strip, modal or menu must own it\n' +
       'with `@affordance <capability> - <summary>`; two owners of one capability fail.',
@@ -249,6 +286,8 @@ function main() {
       '--src': 'string',
       '--list': 'flag',
       '--write': 'flag',
+      '--check': 'flag',
+      '--force': 'flag',
       '--candidates': 'flag',
       '--report-only': 'flag',
       '--summary': 'flag',
@@ -269,13 +308,8 @@ function main() {
   const allow = Array.isArray(cfg.allow) ? cfg.allow : [];
   const found = collectAffordances(srcAbs);
 
-  if (args.write) {
-    const target = path.resolve(cfg.reportPath ?? 'docs/AFFORDANCES.md');
-    mkdirSync(path.dirname(target), { recursive: true });
-    writeFileSync(target, renderLedger(found.owners), 'utf8');
-    console.log(`[ok] Wrote ${path.relative(process.cwd(), target)} (${found.owners.length} owner(s)).`);
-    process.exit(0);
-  }
+  const docExit = catalogMode(args, cfg, found);
+  if (docExit !== null) process.exit(docExit);
 
   if (args.list) {
     for (const owner of [...found.owners].sort((a, b) => a.capability.localeCompare(b.capability))) {

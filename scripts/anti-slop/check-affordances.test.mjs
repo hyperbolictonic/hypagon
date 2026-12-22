@@ -193,3 +193,63 @@ test('CLI: --report-only with findings reports report-only, not silence', () => 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('CLI: --check verifies docs/AFFORDANCES.md and fails when missing or stale', () => {
+  const root = fixture({
+    'src/handle.tsx': [
+      '/**',
+      ' * @affordance column.edge - Resize a column and show or hide it.',
+      ' */',
+      'export function ColumnHandle() { el.setPointerCapture(id); }',
+    ].join('\n'),
+  });
+  try {
+    const missing = run(root, '--check');
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /AFFORDANCES\.md is missing/);
+
+    assert.equal(run(root, '--write').status, 0);
+    const clean = run(root, '--check');
+    assert.equal(clean.status, 0, clean.stderr);
+    assert.match(clean.stdout, /\[ok\] .*AFFORDANCES\.md matches \(1 owner\)/);
+
+    writeFileSync(path.join(root, 'src', 'handle.tsx'), [
+      '/**',
+      ' * @affordance column.edge - A different summary now.',
+      ' */',
+      'export function ColumnHandle() { el.setPointerCapture(id); }',
+    ].join('\n'));
+    const stale = run(root, '--check');
+    assert.equal(stale.status, 1);
+    assert.match(stale.stderr, /is stale: counts agree \(1 owner\)/);
+    assert.match(stale.stderr, /--write/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CLI: --write refuses to blank an existing ledger from an empty scan', () => {
+  const root = fixture({
+    'src/handle.tsx': [
+      '/**',
+      ' * @affordance column.edge - Resize a column and show or hide it.',
+      ' */',
+      'export function ColumnHandle() { el.setPointerCapture(id); }',
+    ].join('\n'),
+  });
+  try {
+    assert.equal(run(root, '--write').status, 0);
+    mkdirSync(path.join(root, 'empty'), { recursive: true });
+
+    const refused = run(root, '--src', 'empty', '--write');
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /refusing to blank .*AFFORDANCES\.md/);
+    assert.match(readFileSync(path.join(root, 'docs', 'AFFORDANCES.md'), 'utf8'), /column\.edge/);
+
+    const forced = run(root, '--src', 'empty', '--write', '--force');
+    assert.equal(forced.status, 0, forced.stderr);
+    assert.doesNotMatch(readFileSync(path.join(root, 'docs', 'AFFORDANCES.md'), 'utf8'), /column\.edge/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
