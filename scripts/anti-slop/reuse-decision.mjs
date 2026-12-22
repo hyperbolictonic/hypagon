@@ -282,7 +282,12 @@ export async function askDecision(job, candidates, cfg = {}, deps = {}) {
     }
   }
 
-  throw new Error(errors.length ? errors.join(' | ') : 'no decision provider configured (no opencode CLI, no key)');
+  throw new Error(
+    errors.length
+      ? errors.join(' | ')
+      : 'no decision provider: opencode CLI not found or not signed in ' +
+          '(`opencode auth login` - no API key is needed when signed in), and no apiKeyEnv/key is set',
+  );
 }
 
 /** The direct key from the environment or the local override, never printed. */

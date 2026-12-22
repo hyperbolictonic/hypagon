@@ -32,8 +32,16 @@ node scripts/anti-slop/check-ui-guidelines.mjs --update-baseline
 
 ## 2. Turn on the paid path deliberately
 
-- Embeddings and decision models belong in `anti-slop.config.json`; the key
-  belongs in `anti-slop.local.json` or the environment, never in git.
+- **A key is not required when OpenCode is signed in.** The session already
+  carries the credential for embeddings and decision models; check it with
+  `opencode auth list` (or `--doctor`: `credential: opencode session`). Never
+  tell the user a paid path needs an API key without running the probe below
+  first — a `lexical` tier in a signed-in session means the config is off, not
+  that a key is missing.
+- Embeddings and decision models belong in `anti-slop.config.json`. If a key
+  is genuinely needed (CI, another machine, a custom endpoint, `useSession:
+  false`), it belongs in `anti-slop.local.json` or the environment, never in
+  git.
 - The command you use to run `find-reuse` must pass `--semantic` (via the
   `reuse` script or directly), or the embedding index is built and never used.
 - Prove one semantic call rather than trusting the config:

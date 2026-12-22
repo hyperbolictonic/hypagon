@@ -44,6 +44,7 @@ import { classifyCandidates } from './surface-classify.mjs';
 import { printGroups, suggestGroups } from './surface-groups.mjs';
 import { loadReuseConfig } from './reuse-decision.mjs';
 import { reportArming } from './arming.mjs';
+import { checkCatalog, guardEmptyWrite } from './catalog-doc.mjs';
 
 // The parsing and ranking live in their own modules, but downstream scripts
 // (and this kit's reuse registry) import them from the gate entry point, so the
@@ -51,8 +52,8 @@ import { reportArming } from './arming.mjs';
 export { collectSurfaces, extractSurfaces } from './surface-extract.mjs';
 export { jobTokens, rankSurfaces } from './surface-rank.mjs';
 
-/** Write the catalog markdown next to the component index. */
-function writeCatalog(target, surfaces) {
+/** The catalog markdown next to the component index, as a string. */
+function renderCatalog(surfaces) {
   const lines = [
     '# Surfaces',
     '',
@@ -72,8 +73,13 @@ function writeCatalog(target, surfaces) {
     'Find one before building one: `node scripts/anti-slop/check-surfaces.mjs --find "<job>"`.',
     '',
   ];
+  return `${lines.join('\n')}\n`;
+}
+
+/** Write the catalog markdown next to the component index. */
+function writeCatalog(target, surfaces) {
   mkdirSync(path.dirname(target), { recursive: true });
-  writeFileSync(target, `${lines.join('\n')}\n`, 'utf8');
+  writeFileSync(target, renderCatalog(surfaces), 'utf8');
 }
 
 /** Print the ranked catalog for a job description. */
@@ -177,7 +183,7 @@ function ratchet(missing, args) {
 }
 
 const USAGE =
-  'Usage: node check-surfaces.mjs [--src src] [--list] [--write] [--report-only] [--quiet] [--summary] [--no-summary]\n' +
+  'Usage: node check-surfaces.mjs [--src src] [--list] [--write [--force]] [--check] [--report-only] [--quiet] [--summary] [--no-summary]\n' +
   '       node check-surfaces.mjs [--baseline file] [--update-baseline [--dry-run] [--force]]\n' +
   '       node check-surfaces.mjs --find "add a chat"\n' +
   '       node check-surfaces.mjs --candidates\n' +
@@ -205,6 +211,7 @@ function parseArgs(cfg) {
       '--src': 'string',
       '--list': 'flag',
       '--write': 'flag',
+      '--check': 'flag',
       '--find': 'string',
       '--report-only': 'flag',
       '--quiet': 'flag',
@@ -291,6 +298,38 @@ async function reportCandidates(surfaces, primitives, srcAbs, options) {
   }
 }
 
+/** `--check` / `--write`: verify or regenerate the catalog. Returns an exit code,
+ * or null when neither flag is set. `--write` refuses to blank a non-empty
+ * catalog from an inert scan unless `--force` is passed. */
+function catalogMode(args, cfg, surfaces, scanned) {
+  const target = cfg.reportPath ?? 'docs/SURFACES.md';
+  if (args.check) {
+    reportArming({ state: 'armed', scanned });
+    return checkCatalog({
+      target: path.resolve(target),
+      label: target,
+      expected: renderCatalog(surfaces),
+      rows: surfaces.length,
+      unit: 'surface',
+      srcLabel: args.src,
+      run: 'node scripts/anti-slop/check-surfaces.mjs',
+    });
+  }
+  if (!args.write) return null;
+  const refuse = guardEmptyWrite({
+    target: path.resolve(target),
+    rows: surfaces.length,
+    force: Boolean(args.force),
+    label: target,
+    unit: 'surface',
+    srcLabel: args.src,
+  });
+  if (refuse) return 1;
+  writeCatalog(path.resolve(target), surfaces);
+  console.log(`Wrote ${target} (${surfaces.length} surface(s)).`);
+  return 0;
+}
+
 async function main() {
   const config = loadConfig();
   const cfg = config.surfaces ?? {};
@@ -324,12 +363,8 @@ async function main() {
     });
     process.exit(0);
   }
-  if (args.write) {
-    const target = cfg.reportPath ?? 'docs/SURFACES.md';
-    writeCatalog(path.resolve(target), surfaces);
-    console.log(`Wrote ${target} (${surfaces.length} surface(s)).`);
-    process.exit(0);
-  }
+  const docExit = catalogMode(args, cfg, surfaces, scanned);
+  if (docExit !== null) process.exit(docExit);
 
   // A collision is a design error in a surface that is already declared. It is
   // never accepted by a baseline: baselines grandfather missing declarations,
